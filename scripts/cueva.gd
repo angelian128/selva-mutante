@@ -340,7 +340,7 @@ func construir(ya: bool) -> void:
 		u["usar"] = _encender.bind(i)
 		juego.interactivos.append(u)
 		_usos.append(u)
-	var v := {"pos": global_transform * (Vector3(2.7, 0.6 + _alt(2.7, -2.4), -2.4)), "radio": 2.0, "texto": "Mirar la pintura", "activo": true}
+	var v := {"pos": global_transform * (Vector3(2.7, 0.6 + _alt(2.7, -2.4), -2.4)), "radio": 2.0, "texto": "Mirar la pintura", "activo": true, "nota": "cueva"}
 	v["usar"] = func(): juego.historia.leer_nota("cueva")
 	juego.interactivos.append(v)
 	# el mural del fondo solo se ve con los tres fuegos
