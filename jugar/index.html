@@ -45,15 +45,18 @@ canvas{display:block;outline:none;touch-action:none}
 <div id="carga"><img src="../ui/logo.png" alt="Selva Mutante"><div id="barra"><i></i></div><p id="dice">Descargando el valle...</p></div>
 <div id="gira"><div></div><b>Gira el teléfono</b><p>Se juega acostado. Si no gira, quita el bloqueo de rotación.</p></div>
 <dialog id="archivo"><b></b><p></p><button class="si" id="guarda">Guardar el archivo</button><label class="si" id="elige">Elegir el archivo<input type="file" hidden></label><button class="si" id="pone">Usar esta partida</button><button id="cierra">Cerrar</button></dialog>
-<script src="index.js?v=0.26"></script>
+<script src="index.js?v=0.27"></script>
 <script>
-const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":37982392,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},$=s=>document.querySelector(s),version='0.26';
+const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":38577588,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},$=s=>document.querySelector(s),version='0.27';
 // cada versión pide sus propios archivos, para no juntar la página nueva con un juego viejo guardado en el navegador
 const pide=window.fetch.bind(window);
 window.fetch=(u,o)=>pide(u==='index.pck'?u+'?v='+version:u==='index.wasm'?u+'?v='+config.fileSizes[u]:u,o);
 // el menú avisa si ya se publicó otra versión: se mira al abrir, al volver a la página y cada diez minutos
 const mira=()=>pide('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():version).then(t=>{window.hayNueva=t.trim()!==version},()=>{});
 mira();setInterval(mira,6e5);document.addEventListener('visibilitychange',()=>document.hidden||mira());
+// tope de cuadros: el juego pone window.tope (30 en el celular). Se saltan cuadros enteros de la pantalla, así el paso queda parejo
+{const pinta=window.requestAnimationFrame.bind(window);let antes=0;window.tope=0;
+window.requestAnimationFrame=f=>pinta(function va(t){if(window.tope&&t>antes&&t-antes<1000/window.tope-5)return pinta(va);antes=t;f(t)})}
 // orillas que tapa la cámara del iPhone, para que ningún botón quede debajo
 window.margenes=()=>{const e=document.createElement('div');e.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(e);const c=getComputedStyle(e),r=[c.paddingLeft,c.paddingTop,c.paddingRight,c.paddingBottom].map(parseFloat);e.remove();return r};
 for(const t of['gesturestart','dblclick','contextmenu'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
