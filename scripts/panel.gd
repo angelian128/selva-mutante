@@ -417,6 +417,18 @@ func hacer_mapa() -> void:
 func _en_mapa(p: Vector3) -> Vector2:
 	return _marco.position + Vector2((p.x + 512) / 1024.0, (p.z + 512) / 1024.0) * _marco.size
 
+func _toca_mapa() -> void:
+	# poner la marca propia, o quitarla si se toca la que ya está
+	var h = juego.historia
+	var m = h.marca_mia()
+	if m != null and _raton.distance_to(_en_mapa(m) - Vector2(0, 20)) < (52 if Estado.tactil else 26):
+		Estado.partida.mia = []
+		Estado.son("cierra", -6)
+		return
+	var p := (_raton - _marco.position) / _marco.size * 1024.0 - Vector2(512, 512)
+	h.poner_marca(p.x, p.y)
+	Estado.son("equipa", -4)
+
 func _pinta_mapa() -> void:
 	draw_rect(_marco.grow(8), Color(0, 0, 0, 0.8))
 	draw_texture_rect(_mapa, _marco, false, Color(0.92, 0.88, 0.8))
@@ -426,6 +438,9 @@ func _pinta_mapa() -> void:
 		draw_line(_marco.position + Vector2(0, q), _marco.position + Vector2(_marco.size.x, q), Color(0, 0, 0, 0.12), 1)
 	if juego.historia.tex_niebla:
 		draw_texture_rect(juego.historia.tex_niebla, _marco, false)
+	# va antes que las fogatas: si tocas una, ganan ellas
+	if not _usa_mando:
+		zona(_marco, "marca", _toca_mapa)
 	if "radio" in Estado.partida.encargos_hechos:
 		var vistos := {}
 		for a in juego.manadas.seres:
@@ -457,6 +472,9 @@ func _pinta_mapa() -> void:
 	var m = juego.historia.marca()
 	if m != null:
 		rombo(_en_mapa(m), 12 + 2 * sin(reloj * 4), ORO, Color.BLACK)
+	m = juego.historia.marca_mia()
+	if m != null:
+		alfiler(_en_mapa(m), 15)
 	var j := _en_mapa(juego.jugador.global_position)
 	var g: float = -juego.jugador.giro
 	var f := Vector2(sin(g), -cos(g))
@@ -467,14 +485,17 @@ func _pinta_mapa() -> void:
 func _dibuja_mapa() -> void:
 	_pinta_mapa()
 	texto(Vector2(80, 200), "EL VALLE", 44, HUESO, "cinzel-700", 0, 0, 4)
-	parrafo(Vector2(80, 252), "Elige un campamento encendido para viajar hasta él.", 400, 25, Color(0.8, 0.76, 0.68))
-	var y := 372.0
+	parrafo(Vector2(80, 252), "Elige un campamento encendido para viajar hasta él. Haz clic en otro lugar para poner tu marca.", 400, 25, Color(0.8, 0.76, 0.68))
+	var y := 412.0
 	for q in [["campfire", "Campamento", ORO], ["crystal-growth", "Nido de cristal", Color(0.8, 0.5, 1)]]:
 		icono(q[0], Vector2(100, y), 34, q[2])
 		texto(Vector2(132, y + 9), q[1], 25, HUESO, "rajdhani-500")
 		y += 52
 	rombo(Vector2(100, y), 11, ORO)
 	texto(Vector2(132, y + 9), "Objetivo", 25, HUESO, "rajdhani-500")
+	alfiler(Vector2(100, y + 64), 9)
+	texto(Vector2(132, y + 61), "Tu marca", 25, HUESO, "rajdhani-500")
+	y += 52
 	draw_rect(Rect2(86, y + 40, 28, 18), Color(0.42, 0.22, 0.55))
 	texto(Vector2(132, y + 58), "Agua contaminada", 25, HUESO, "rajdhani-500")
 	texto(Vector2(80, y + 150), "Explorado: %d%%" % int(100.0 * Estado.partida.descubierto.size() / 1024.0), 29, ORO)

@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 17
 # sonido: que nada pida un archivo que no existe, pasos según el suelo, ambiente según la hora y música según lo que pasa
 var E
 var g

@@ -1,4 +1,5 @@
 extends "res://modelos/fuente/pruebas/prueba6.gd"
+# todas: --movil --tactil --iphone = 31
 # Mover los botones y el modo zurdo, solo con toques: se arrastran, no se enciman, se guardan y responden en su lugar nuevo
 var T
 func arrastra_a(b: String, p: Vector2): await arrastra(T.lugar(b, g.mover._lug.get(b, Vector2.ZERO)), p, 0.1); await espera(0.1)

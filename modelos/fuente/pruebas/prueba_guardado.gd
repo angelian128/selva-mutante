@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 15
 # La partida no se pierde aunque el archivo quede dañado: siempre hay una copia anterior
 var E
 func ok(c: bool, t: String): print(("BIEN  " if c else "FALLA ") + t)

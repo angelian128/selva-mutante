@@ -2,6 +2,7 @@ extends SkeletonModifier3D
 # El cuerpo reacciona encima de la animación: se curva al girar, la cola llega tarde y el flechazo lo sacude
 
 var giro := 0.0          # qué tan rápido está dando la vuelta (radianes por segundo)
+var cola_alta := 0.0     # radianes que para la cola
 var _tronco := []
 var _cola := []
 var _curva := 0.0
@@ -34,12 +35,12 @@ func _process_modification_with_delta(d: float) -> void:
 	_lat += _lat_v * d
 	_go_v += (-_go * 170.0 - _go_v * 13.0) * d
 	_go += _go_v * d
-	if absf(_curva) + absf(_lat) + _go.length() < 0.004:
+	if absf(_curva) + absf(_lat) + _go.length() + cola_alta < 0.004:
 		return
 	for h in _tronco:
 		_gira(sk, h, Vector3(_go.x, _curva + _go.y, _go.z) / _tronco.size())
 	for h in _cola:
-		_gira(sk, h, Vector3(0, (_lat - _go.y * 0.8) / _cola.size() * 1.6, 0))
+		_gira(sk, h, Vector3(cola_alta / _cola.size(), (_lat - _go.y * 0.8) / _cola.size() * 1.6, 0))
 
 func _gira(sk: Skeleton3D, h: int, a: Vector3) -> void:
 	var p := sk.get_bone_global_pose(h)

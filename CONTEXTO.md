@@ -154,7 +154,7 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 1. **Saber si ya pudo hacer la venda** y seguir la historia, y **qué número marca el contador** en su iPhone. En PC: F4 dentro de la partida y quedarse quieto 35 segundos.
 2. Si el número es bajo, fluidez antes que nada.
 3. **Primeros 10 minutos impecables:** que nunca haya duda de qué hacer.
-4. Animaciones del cazador que siguen siendo de la 0.2: quieto, saltar y la postura base al apuntar. Las demás ya se rehicieron (falta que Ángel diga si le gustan).
+4. Animaciones: todas las del cazador ya son nuevas (falta que Ángel diga si le gustan). Siguen los movimientos propios de los ataques especiales y los gestos de usar las manos.
 5. Selva del celular: ya van sombras claras, pasto tupido, hojas más finas, rocas en laderas, monte pintado en suelo lejano y cerros (`terreno_movil`), arbustos (`mundo.matorrales`) y hojas sin amarillo de noche (dato global `luna`, solo celular). Los arbustos se apartan de recursos, de lo que se usa y de las huellas (`historia.a_la_vista`). Faltan más especies de árboles.
 6. Combate: más enemigos, jefes con su propia zona (pantano, cueva), más armas.
 7. Mundo: cuevas, cascadas, ruinas, zonas distintas.
@@ -176,7 +176,8 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `jugar/` | Versión de navegador **ya exportada**. No se edita a mano |
 | `mundo_movil.dat` | Valle precalculado para el celular (lo hace `hornear.gd`) |
 | `scripts/`, `shaders/` | Código y materiales |
-| `modelos/` | Modelos completos (PC). `ligero/` celular, `lejos/` a distancia, `tex/` texturas |
+| `modelos/` | Modelos completos (PC). `ligero/` celular, `lejos/` a distancia, `sombra/` malla gruesa que hace la sombra en el celular, `tex/` texturas |
+| `PESO.md` | Peso de seis lugares por versión y su tope. Medir con `peso.sh` antes de publicar |
 | `plantas/`, `texturas/`, `sonidos/`, `ui/` | Recursos del juego |
 | `capturas/`, `bocetos/` | Fotos para la página y diseños iniciales |
 | `PLAN.md`, `CREDITOS.md` | Plan original y créditos |
@@ -205,6 +206,7 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `panel_tactil.gd` | El mismo panel acomodado para el dedo. Letra de 11 puntos o más, botones de unos 44, nada pegado a la orilla de abajo |
 | `decision.gd` | La decisión final: detiene el juego, se elige y se confirma |
 | `mover_botones.gd` | Acomodar los controles arrastrándolos (Ajustes, Controles). Lo que se movió queda en `config.lugares`, en puntos y siempre como diestro; `config.zurdo` solo lo pone en espejo. Qué lugar se vale lo decide `cabe` en `tactil.gd` |
+| `regreso.gd` | Resumen al volver tras tres días o más. Usa `partida.visto` (fecha del último guardado) y `partida.usos` (cuántas veces se usó cada control de `CONTROLES`) |
 | `guia.gd` | Enseña cada control la primera vez que hace falta. Las lecciones están en `LECCIONES`; las vistas, en `partida.guia`. **Todo control nuevo debe agregarse ahí** y en `GUIA` de `panel_tactil.gd` |
 | `entrada.gd`, `contador.gd`, `calentar.gd` | Controles; cuadros por segundo y F4; preparar efectos en la carga |
 
@@ -266,7 +268,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba12` 20 en móvil, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, `prueba_recoger` 3 en móvil, `prueba_brujula` 5 en móvil, `prueba_pantano` 23 en móvil, `prueba_camara` 6 en móvil, `prueba_guardado` 15 en móvil, `prueba_lugares` 18 en móvil, `prueba_botones` 31 en iPhone simulado, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
+**Resultado esperado:** 0 FALLA. Cada `prueba*.gd` dice arriba con qué opciones se corre y cuántos BIEN espera, así: `# todas: --movil = 16`; `todas.sh` las encuentra solas y marca FALLA si el número no coincide. Para agregar una prueba basta esa línea, no hay que tocar `todas.sh`. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -281,6 +283,8 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba9` | El cazador reacciona: golpes sin dar la espalda, esquivar, curarse, caer vencido y apuntar caminando a los ocho lados |
 | `prueba_brujula` | Corre siguiendo solo la brújula en cuatro viajes largos: llega, casi no nada y no topa |
 | `prueba_botones` | Mover los botones y el modo zurdo, solo con toques: no se enciman, se guardan y responden en su lugar nuevo |
+| `prueba_marca` | La marca propia del mapa: se pone con un toque, la brújula lleva hasta ella y se quita al llegar |
+| `prueba_regreso` | El resumen al volver tras tres días o más: sale cuando toca, enseña lo que menos se usó y se quita al primer toque |
 | `prueba_camara` | La cámara no atraviesa los muros de la estación, ni el cazador tapa la pantalla de espaldas a uno |
 | `prueba_recoger` | Lo que se recoge siempre se puede tomar: la fibra junto al fuego, a donde manda la brújula para la venda, y lo que crece cerca de un letrero |
 | `prueba_ruinas` | Las ruinas: subir, cruzar y salir caminando, girar las cabezas, bajar con el piso, premio, nadar más rápido, y que siga abierto al volver |
@@ -289,10 +293,12 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba_lugares` | Lo que solo se oye en la cueva, la estación, las ruinas y el pantano: ambiente, pisadas y sonidos sueltos |
 | `prueba_cueva` | La cueva: entrar y salir caminando, orden equivocado, orden correcto, premio, y que siga hecha al volver |
 | `prueba_historia` | La historia fuera de orden: recorre corriendo todo el rastro de huellas sin nadar, el Primero a la vista desde 24 lados, nidos y antenas antes de conocer a Inés, y la radio después de cada final |
+| `prueba_gestos` | El cazador parado (pies quietos, respira, voltea), saltando parado y corriendo, cayendo de alto y con la mano en la cuerda al apuntar |
 | `pelea.sh frente,salto,muere` | Retrata esas reacciones dentro del juego, sobre un piso liso |
 | `prueba10` | Peleas justas: turnos, estación, aturdidos, los del Primero, leyendas y nidos con el valle lleno |
 | `prueba11` | Ataques de cada mutante (embestida, onda, escupitajo, salto), piara, manada y crías |
 | `prueba12` | Momentos del Primero (cristales que lo cubren, coraza rota, reintento) y el caimán mutante contra quien nada |
+| `prueba13` | Avisos antes de que un animal te descubra: recela a 1.4 veces la distancia a la que te nota, se le pasa, cuello y cola |
 | `duelo.gd` | No es prueba, mide: un jugador simulado pelea y dice cuánto dura, cuántas flechas pide y cuánto lastima (`--quien=alfa --mano=normal --equipo=nada --flechas=12`) |
 | `cruce.gd` | No es prueba, mide: cuánta vida cuesta cruzar el pantano nadando, con o sin impulso (`--esquiva`) |
 | `estudio.sh toma.json` | Retrata animaciones sin cargar el valle (tiras o cuadros para video) |
@@ -348,6 +354,7 @@ Se publica en https://angelian128.github.io/selva-mutante/ desde la rama `main` 
 | Grietas en la piel al doblarse | Al exportar solo caben 4 huesos por punto y se perdía el quinto | `animar/piel.py` junta huesos y reparte el quinto |
 | Vientre y pecho plegados en felinos encogidos | El codo se volteaba al revés y los brazos no tenían piel propia | Bisagra fija en `dos()` de `huesos.py` y `hombros()` en `piel.py` |
 | Al golpearlo de frente daba la espalda | El cuerpo se volteaba hacia donde lo empujaban | Mientras dura el empujón solo voltea si el jugador mueve la palanca (`_golpeado` en `jugador.gd`) |
+| El salto se veía flotar | La animación vieja ya subía el cuerpo y el juego lo subía otra vez | `jump` y `leap` no suben la cadera: la altura la pone solo `jugador.gd`, y `caer()` de `piernas.gd` dobla las rodillas al tocar suelo |
 | Muertos hundidos 30 cm | La caída no miraba el piso | `apoya()` en `huesos.py`; `mide.py` lo mide |
 | Animales quietos hundidos en laderas | Se quedaban horizontales | `_pegar_suelo(1.0)` en `mirar()` y `preparar()` |
 | Manchas negras en la cara | Se veían caras interiores de la cabeza | Dejar de dibujar las caras de atrás en la cabeza |

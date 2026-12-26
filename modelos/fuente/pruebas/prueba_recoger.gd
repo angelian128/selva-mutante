@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 3
 # Todo lo que se recoge se puede tomar: el botón nunca se queda en un letrero de al lado, y la venda del principio siempre sale
 var E
 var g

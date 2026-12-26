@@ -1,4 +1,6 @@
 extends SceneTree
+# todas: = 16
+# todas: --movil = 16
 # el cuerpo del cazador dentro del juego: cada marcha a su velocidad, pies que no resbalan, los tres golpes y las piernas que siguen andando
 var E
 var g

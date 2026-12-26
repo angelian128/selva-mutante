@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 18
 # cada rincón suena a lo suyo: ambiente, pisadas y sonidos sueltos en la cueva, la estación, las ruinas y el pantano
 var E
 var g
