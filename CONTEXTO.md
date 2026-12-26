@@ -264,7 +264,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
+**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, `prueba_camara` 6 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -277,6 +277,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba7` | Marchas del cazador sin resbalar, tres golpes y piernas que siguen andando |
 | `prueba8` | Sonido y música: pasos según el suelo, voces de animales y música que cambia |
 | `prueba9` | El cazador reacciona: golpes sin dar la espalda, esquivar, curarse, caer vencido y apuntar caminando a los ocho lados |
+| `prueba_camara` | La cámara no atraviesa los muros de la estación, ni el cazador tapa la pantalla de espaldas a uno |
 | `prueba_ruinas` | Las ruinas: subir, cruzar y salir caminando, girar las cabezas, bajar con el piso, premio, nadar más rápido, y que siga abierto al volver |
 | `prueba_cueva` | La cueva: entrar y salir caminando, orden equivocado, orden correcto, premio, y que siga hecha al volver |
 | `prueba_historia` | La historia fuera de orden: recorre corriendo todo el rastro de huellas sin nadar, el Primero a la vista desde 24 lados, nidos y antenas antes de conocer a Inés, y la radio después de cada final |
