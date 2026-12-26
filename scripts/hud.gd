@@ -380,8 +380,9 @@ func _ocupa(r: Rect2) -> void:
 
 func _brujula() -> void:
 	var g: float = juego.jugador.giro
-	if juego.historia.marca_encargo() != null:
-		var v: Vector3 = juego.historia.marca_encargo() - juego.jugador.global_position
+	var azul = juego.historia.rumbo(true)
+	if azul != null:
+		var v: Vector3 = azul[0] - juego.jugador.global_position
 		var x := 960 + clampf(angle_difference(-g, atan2(v.x, -v.z)), -1.08, 1.08) * 270
 		icono(juego.historia.ENCARGOS[Estado.partida.sigue][1], Vector2(x, 88), 27, Color(0.6, 0.9, 1.0))
 		azul_en = _des + Vector2(x, 88 + _baja) * _esc
@@ -397,13 +398,13 @@ func _brujula() -> void:
 			else:
 				draw_line(Vector2(x, 48), Vector2(x, 56), Color(HUESO, al * 0.6), 2)
 	var j: Vector3 = juego.jugador.global_position
-	var m = juego.historia.marca()
+	var m = juego.historia.rumbo()
 	var l := []
 	for c in juego.historia.campamentos().values():
 		if c.fuego and c.pos.distance_to(j) < 260:
 			l.append([c.pos, "campfire", Color(1, 0.6, 0.3), false])
 	if m != null:
-		l.append([m, "", ORO, true])
+		l.append([m[0], "", ORO, true])
 	for q in l:
 		var v: Vector3 = q[0] - j
 		var d := angle_difference(-g, atan2(v.x, -v.z))
@@ -411,7 +412,7 @@ func _brujula() -> void:
 		if q[3]:
 			rombo(Vector2(x, 86), (12 if Estado.tactil else 9) + 2 * sin(reloj * 4), ORO)
 			rombo_en = _des + Vector2(x, 86 + _baja) * _esc
-			texto(Vector2(x, 126 if Estado.tactil else 122), "%d m" % int(Vector2(v.x, v.z).length()), 30 if Estado.tactil else 21, ORO, "rajdhani-700", 1)
+			texto(Vector2(x, 126 if Estado.tactil else 122), "%d m" % int(m[1]), 30 if Estado.tactil else 21, ORO, "rajdhani-700", 1)
 		elif absf(d) < 1.05:
 			icono(q[1], Vector2(x, 88), 24, q[2])
 

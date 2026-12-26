@@ -58,6 +58,7 @@ var _escena := false
 var _estacion
 var _cueva
 var _ruinas
+var _ruta = preload("res://scripts/ruta.gd").new()
 var _lugares := []  # {encargo, i, pos, hecho, ...}
 
 func paso() -> int:
@@ -132,8 +133,8 @@ func _hay_despojo() -> bool:
 
 func _cerca_de(que: String, f: Callable):
 	# buscar entre cientos de cosas dos veces por segundo basta
-	var ya := Time.get_ticks_msec()
-	if que != _busca_que or ya - _busca_t > 500:
+	var ya := Engine.get_physics_frames()
+	if que != _busca_que or ya - _busca_t > (12 if que == "rastro" else 30):
 		_busca_que = que
 		_busca_t = ya
 		_busca = f.call()
@@ -214,6 +215,15 @@ func marca():
 		12: return s.arena
 		14: return _alfa.global_position if is_instance_valid(_alfa) else null
 	return null
+
+func rumbo(encargo := false):
+	# [a dónde apunta la brújula, metros que faltan], o null. El rastro ya trae su propio camino
+	var m = marca_encargo() if encargo else marca()
+	if m == null:
+		return null
+	if not encargo and paso() == 5:
+		return [m, m.distance_to(juego.jugador.global_position)]
+	return _ruta.hacia("encargo" if encargo else "mision", juego.jugador.global_position, m)
 
 func marca_encargo():
 	# lugar del encargo que se está siguiendo, o null
@@ -296,14 +306,15 @@ func montar() -> void:
 	_cueva.colocar()
 	_cueva.construir(_hecho("cueva", 0))
 	_cueva.al_lograr = cumplir.bind("cueva", 0)
-	_lugar("cueva", 0, _cueva.global_position, "", Callable())
+	_lugar("cueva", 0, _cueva.global_transform * Vector3(0, 0, -12), "", Callable())
 	_ruinas = load("res://scripts/ruinas.gd").new()
 	_ruinas.juego = juego
 	juego.add_child(_ruinas)
 	_ruinas.colocar()
 	_ruinas.construir(_hecho("ruinas", 0))
 	_ruinas.al_lograr = cumplir.bind("ruinas", 0)
-	_lugar("ruinas", 0, _ruinas.global_position, "", Callable())
+	_lugar("ruinas", 0, _ruinas.global_position + Vector3(0, 0, 13), "", Callable())
+	_ruta.preparar(m, juego.manadas.seres.filter(func(x): return x.t.get("agua", false)).map(func(x): return x.pos))
 	_hacer_huellas()
 	_despegar_cosas()
 	if paso() == 3:
@@ -557,7 +568,12 @@ func _rastro_adelante() -> Vector3:
 	# la marca va por el rastro, no en línea recta sobre el lago
 	var k := _en_rastro()
 	if _huellas[k].global_position.distance_to(juego.jugador.global_position) < 30.0:
-		k += 11
+		# hasta once huellas adelante, mientras se pueda ir derecho; en las curvas la marca se acerca
+		var n := k + 11
+		var j := Vector2(juego.jugador.global_position.x, juego.jugador.global_position.z)
+		while n > k + 3 and n < _huellas.size() and not _ruta.despejado(j, Vector2(_huellas[n].global_position.x, _huellas[n].global_position.z)):
+			n -= 1
+		k = n
 	return _huellas[k].global_position if k < _huellas.size() else juego.mundo.sitios.mirador
 
 func empezar() -> void:
@@ -938,6 +954,8 @@ func _hablar() -> void:
 			orden = [["Tú", "Había tres nidos. Ya los rompí."], ["Inés", "¿Tú solo? ...Entonces falta el antídoto. Tres muestras y cuatro hierbas azules. Luego hablamos de para quién es."]]
 		elif faltan < 3:
 			orden = [["Tú", "Ya rompí %s." % ("uno" if faltan == 2 else "dos")], ["Inés", "Entonces %s. Rómpelos y luego hablamos de para quién es." % "quedan dos" if faltan == 2 else "Entonces queda uno. Rómpelo y luego hablamos de para quién es."]]
+		# por esto se le oye en todo el valle y no solo junto a la mesa
+		orden = orden + [["Inés", "En la mesa debe haber una radio de mano. Llévatela, así te sigo escuchando."]]
 		hud.platica([["Radio", "...aquí Inés Montiel, en la frecuencia de siempre. Once años llamando. Si alguien me escucha..."], ["Tú", "Te escucho."], ["Inés", "¿Quién habla? ¿Dónde está mi mamá?"], ["Tú", "Aquí no hay nadie desde hace mucho. Dejó su bitácora."]] + luces + [["Inés", "...El cachorro que menciona dormía a los pies de mi cama. Yo le puse Primero."], ["Tú", "Mi hermana tiene la fiebre. ¿El antídoto la cura?"], ["Inés", "Sí. Pero alcanza para uno. Y mientras haya nidos, el agua va a seguir enfermando gente."]] + orden, func():
 				empezar_encargo("radio")
 				empezar_encargo("agua")
