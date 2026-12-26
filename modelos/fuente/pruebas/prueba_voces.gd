@@ -1,5 +1,5 @@
 extends SceneTree
-# todas: --movil = 15
+# todas: --movil = 16
 # voces: cada línea grabada existe en el juego, se oye con su letrero, se corta cuando debe y se puede apagar o cambiar de tono
 var E
 var g
@@ -44,6 +44,7 @@ func _initialize():
 	h.decir("Ahí estás.", 3); ok(S._voz.playing and is_equal_approx(S._voz.pitch_scale, S.GRAVE), "el cazador suena grave"); h.callar()
 	E.config.cazador = 1; h.decir("Ahí estás.", 3); ok(S._voz.pitch_scale == 1.0, "o joven, con el ajuste"); h.callar(); E.config.cazador = 0
 	h.decir("Una línea que nadie grabó.", 2); ok(not S._voz.playing and h._frase[0] != "", "sin grabar, queda el texto"); h.callar()
+	h.decir("Ahí estás.", 3); g.pantano._nota(0); ok(not S._voz.playing and h._frase[0] != "", "un cristal del pantano corta la voz y deja el letrero"); h.callar()
 	# --- una escena: se pasa de línea y se corta la voz anterior
 	h.escena(["Bajé el arco.", "No supe qué contestarle."], func(): pass); var p1 = S._dicho.packet_sequence; h._t_linea = 1.0; h.tocar(); await espera(0.2)
 	ok(h._linea == 1 and S._voz.playing and S._dicho.packet_sequence != p1, "al adelantar una escena sigue la otra línea"); h._t_linea = 1.0; h.tocar(); await espera(0.2)

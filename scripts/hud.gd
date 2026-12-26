@@ -80,7 +80,7 @@ func callar() -> void:
 	# lo que quedaba por decir ya no viene al caso; lo que iba a pasar al terminar sí pasa
 	_dialogo.clear()
 	_frase = ["", 0.0, ""]
-	juego.sonido.calla()
+	juego.sonido.corta_voz()
 	if _fin_dialogo.is_valid():
 		var f := _fin_dialogo
 		_fin_dialogo = Callable()
@@ -205,7 +205,7 @@ func _process(d: float) -> void:
 			_t_linea = 0
 			if _linea >= _lineas.size():
 				_linea = -1
-				juego.sonido.calla()
+				juego.sonido.corta_voz()
 				_fin.call()
 			else:
 				_dur_linea = _dura()
