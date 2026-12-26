@@ -476,9 +476,7 @@ func _elegir_especial(dist: float, j: Vector3) -> bool:
 		"pisa": _anima("attack", 0.7)
 		"escupe": _anima("roar", 1.6)
 		"salta": _anima("stalk", 0.3)
-	Estado.son3d("aviso", global_position, 0.0)
-	if _especial in ["embiste", "pisa"]:
-		juego.sonido.voz(self, "ruge")
+	Estado.son3d("va_" + _especial, global_position, 2.0)  # el rugido va al soltarlo, para no taparlo
 	juego.primera("esp_" + _especial, {"embiste": "Embiste en línea recta. Si me quito, se estrella.", "pisa": "Cuando golpea el suelo hay que saltar la onda.",
 		"escupe": "Escupe agua morada. El círculo marca dónde cae.", "salta": "Se encoge antes de saltar. Hay que moverse de ahí."}[_especial])
 	return true
@@ -492,6 +490,8 @@ func _dar_especial(d: float, dist: float, j: Vector3, hacia: Vector3) -> void:
 		if _pega > 0.12:
 			_girar(hacia, d, 5.0)
 		if _pega <= 0:
+			if _especial != "escupe":
+				juego.sonido.voz(self, "ruge")
 			match _especial:
 				"embiste": _saco = 1.35
 				"salta":
