@@ -155,6 +155,9 @@ func _ready() -> void:
 	historia.empezar()
 	if Estado.fuera >= 3.0:
 		regreso.saludar()
+	if Estado.recuperada:
+		Estado.recuperada = false
+		hud.aviso_corto("La última partida se dañó. Sigues desde la anterior")
 
 func tapado() -> bool:
 	# hay una pantalla encima del juego
@@ -1095,8 +1098,10 @@ func guardar() -> void:
 	Estado.partida.pos = [p.x, p.y, p.z]
 	Estado.partida.vida = jugador.vida
 	Estado.partida.hora = hora
-	Estado.guardar()
-	hud.guardado = 2.0
+	if Estado.guardar():
+		hud.guardado = 2.0
+	else:
+		hud.aviso_corto("No se pudo guardar. Revisa si queda espacio")
 
 func perseguido() -> bool:
 	for a in animales:

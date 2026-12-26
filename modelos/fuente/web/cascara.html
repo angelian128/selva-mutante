@@ -36,9 +36,15 @@ canvas{display:block;outline:none;touch-action:none}
 <canvas id="canvas" tabindex="-1">Tu navegador no puede mostrar el juego.</canvas>
 <div id="carga"><img src="../ui/logo.png" alt="Selva Mutante"><div id="barra"><i></i></div><p id="dice">Descargando el valle...</p></div>
 <div id="gira"><div></div><b>Gira el teléfono</b><p>Se juega acostado. Si no gira, quita el bloqueo de rotación.</p></div>
-<script src="$GODOT_URL"></script>
+<script src="$GODOT_URL?v=__VERSION__"></script>
 <script>
-const config=$GODOT_CONFIG,$=s=>document.querySelector(s);
+const config=$GODOT_CONFIG,$=s=>document.querySelector(s),version='__VERSION__';
+// cada versión pide sus propios archivos, para no juntar la página nueva con un juego viejo guardado en el navegador
+const pide=window.fetch.bind(window);
+window.fetch=(u,o)=>pide(u==='index.pck'?u+'?v='+version:u==='index.wasm'?u+'?v='+config.fileSizes[u]:u,o);
+// el menú avisa si ya se publicó otra versión: se mira al abrir, al volver a la página y cada diez minutos
+const mira=()=>pide('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():version).then(t=>{window.hayNueva=t.trim()!==version},()=>{});
+mira();setInterval(mira,6e5);document.addEventListener('visibilitychange',()=>document.hidden||mira());
 // orillas que tapa la cámara del iPhone, para que ningún botón quede debajo
 window.margenes=()=>{const e=document.createElement('div');e.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(e);const c=getComputedStyle(e),r=[c.paddingLeft,c.paddingTop,c.paddingRight,c.paddingBottom].map(parseFloat);e.remove();return r};
 for(const t of['gesturestart','dblclick','contextmenu'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
