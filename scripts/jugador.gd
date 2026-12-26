@@ -520,6 +520,7 @@ func _camara(d: float) -> void:
 	_pivote.global_position = _pivote.global_position.lerp(global_position + Vector3(0, _alto, 0), minf(20 * real, 1)) if _pivote.global_position.distance_to(global_position) < 6 else global_position + Vector3(0, _alto, 0)
 	_pivote.rotation = Vector3(0, giro, 0)
 	_brazo.rotation = Vector3(alza, 0, 0)
+	_lado = minf(_lado, _hueco_hombro())
 	_brazo.position = Vector3(_lado, 0.08, 0)
 	_brazo.spring_length = _dist
 	temblor = maxf(0, temblor - real * 1.6)
@@ -532,6 +533,19 @@ func _camara(d: float) -> void:
 		cam.global_position.y = min_y
 	else:
 		cam.position.y = lerpf(cam.position.y, 0.0, minf(10 * real, 1))
+	# sin espacio detrás la cámara quedaría metida en su cabeza: mientras tanto no se dibuja
+	var lejos := cam.global_position.distance_to(_pivote.global_position)
+	cuerpo.visible = not cam.current or lejos > (0.75 if cuerpo.visible else 0.9)
+
+func _hueco_hombro() -> float:
+	# el brazo de la cámara sale del hombro: pegado a un muro, el hombro ya quedaría del otro lado
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _brazo.shape
+	q.collision_mask = _brazo.collision_mask
+	q.exclude = [get_rid()]
+	q.transform = _pivote.global_transform.translated_local(Vector3(0, 0.08, 0))
+	q.motion = _pivote.global_basis.x * (_lado + _brazo.margin)
+	return maxf((_lado + _brazo.margin) * get_world_3d().direct_space_state.cast_motion(q)[0] - _brazo.margin, 0.0)
 
 func golpe_de(quien, cuanto: float) -> void:
 	if _sin_dano > 0.02 and _sin_dano <= 0.4 and _esquiva > -0.1 and not muerto and libre:
