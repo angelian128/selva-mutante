@@ -42,7 +42,7 @@ func margen() -> Vector2:
 	return Vector2(_m.x, _m.y) * _u
 
 func activo() -> bool:
-	return Estado.tactil and juego.listo and not juego.panel.visible
+	return Estado.tactil and juego.listo and not juego.panel.visible and not juego.decision.visible
 
 func _jugando() -> bool:
 	return activo() and juego.jugador.libre and not juego.hud.ocupado() and not juego.hud.cine and not juego.hud.caido
@@ -133,12 +133,20 @@ func _disparar() -> void:
 
 func _limpiar() -> void:
 	_dedos.clear()
+	for s in _soltar:
+		Input.action_release(s[0])
 	_soltar.clear()
 	_palanca = Vector2.ZERO
 	for a in ["adelante", "atras", "izquierda", "derecha", "correr", "atacar", "apuntar"]:
 		Input.action_release(a)
 
 func _process(d: float) -> void:
+	# primero, para que ningún botón se quede apretado al abrirse un menú
+	for s in _soltar.duplicate():
+		s[1] -= d
+		if s[1] <= 0:
+			Input.action_release(s[0])
+			_soltar.erase(s)
 	visible = activo()
 	if not visible:
 		if not _dedos.is_empty():
@@ -146,11 +154,6 @@ func _process(d: float) -> void:
 		return
 	if not _jugando() and not _dedos.is_empty():
 		_limpiar()
-	for s in _soltar.duplicate():
-		s[1] -= d
-		if s[1] <= 0:
-			Input.action_release(s[0])
-			_soltar.erase(s)
 	if _t_fuego >= 0:
 		_t_fuego += d
 	var v := Vector2.ZERO
@@ -177,7 +180,7 @@ func _process(d: float) -> void:
 	var j = juego.jugador
 	var h = juego.hud
 	var k: Dictionary = juego.cerca if juego.cerca != null else {}
-	var e := [_dedos.keys(), _dedos.values().map(func(q): return q[0]), _m, _palanca, _corre, _u, size, j.arma, j.agachado, j.libre, snappedf(j.tension, 0.05), snappedf(juego.instinto / juego.instinto_max, 0.05), Estado.partida.inv.hash(), Estado.partida.puntos, k.get("que", ""), k.get("texto", ""), k.get("texto2", ""), h.ocupado(), h.cine, h.caido, h.cargando >= 0, juego.historia.pide(), Time.get_ticks_msec() / 300 % 2 if juego.historia.pide() != "" else 0]
+	var e := [_dedos.keys(), _dedos.values().map(func(q): return q[0]), _m, _palanca, _corre, _u, size, j.arma, j.agachado, j.libre, snappedf(j.tension, 0.05), snappedf(juego.instinto / juego.instinto_max, 0.05), Estado.partida.inv.hash(), Estado.partida.puntos, k.get("que", ""), k.get("texto", ""), h.ocupado(), h.cine, h.caido, h.cargando >= 0, juego.historia.pide(), Time.get_ticks_msec() / 300 % 2 if juego.historia.pide() != "" else 0]
 	if e != _estado:
 		_estado = e
 		queue_redraw()
@@ -197,6 +200,10 @@ func _arriba(i: int) -> Vector2:
 
 func _centro_palanca() -> Vector2:
 	return Vector2((_m.x + 78) * _u, size.y - (_m.w + 82) * _u)
+
+func hueco() -> Vector2:
+	# franja libre entre la palanca y los botones, para que ninguna frase quede debajo
+	return Vector2((_m.x + 78 + 46 + 10) * _u, _donde("curar").x - (BOTONES.curar[2] + 10) * _u)
 
 func ancla(n: String) -> Array:
 	# [centro, radio] de un control, para que la guía lo señale; vacío si ahora no se ve
@@ -298,8 +305,6 @@ func _draw() -> void:
 		var s: String = "Recoger " + Estado.RECURSOS[k.que][0].to_lower() if k.has("que") else k.texto
 		var p := Vector2(size.x * 0.5, size.y - (_m.w + 36) * _u)
 		_pildora(s, p, ORO, _accion.bind("usar"))
-		if k.has("usar2") and Estado.partida.inv.antidoto > 0:
-			_pildora(k.texto2, p - Vector2(0, 46 * _u), Color(0.6, 0.95, 0.7), _accion.bind("usar2"))
 
 func _llama(c: Vector2, r: float) -> void:
 	# late alrededor del botón que pide la misión; si la guía ya lo está señalando, no hace falta

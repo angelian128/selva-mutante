@@ -66,7 +66,7 @@ func _initialize():
 	if await leccion("curar"): await toque(T._donde("curar")); await espera(0.3); ok(h.paso() == 4, "la cruz cura y la misión avanza")
 	# el otro camino: curarse desde la mochila
 	E.partida.paso = 3; E.partida.cuenta = 0; E.partida.inv.vendas = 1; g.jugador.vida = 50; g.panel.abrir("INVENTARIO"); await espera(0.4); await en_panel("curarse"); ok(not g.panel.visible and not paused and g.jugador.vida > 90 and h.paso() == 4, "\"Curarme ahora\" cierra, cura y avanza")
-	E.partida.puntos = 1; if await leccion("habilidad", 7.0): await toque(T._arriba(2)); await espera(0.4); ok(g.panel.pag == "HABILIDADES" and g.panel.visible, "abre habilidades")
+	E.partida.puntos = 1; if await leccion("habilidad", 14.0): await toque(T._arriba(2)); await espera(0.4); ok(g.panel.pag == "HABILIDADES" and g.panel.visible, "abre habilidades")
 	await revisa("caminos"); await en_panel("c_1"); await revisa("rama del arquero"); await en_panel("n_tiempo"); ok(not E.tiene("tiempo"), "tocar una habilidad solo la muestra"); await en_panel("n_pulso"); await en_panel("aprender"); ok(E.tiene("pulso"), "Aprender la aprende")
 	await en_panel("reasignar"); ok(E.tiene("pulso"), "recuperar puntos pide confirmar"); await en_panel("reasignar"); ok(not E.tiene("pulso") and E.partida.puntos == 1, "y al segundo toque los regresa"); await en_panel("n_pulso"); await en_panel("aprender")
 	await en_panel("atras"); ok(g.panel.visible and g.panel._camino < 0, "Volver regresa a los caminos")
@@ -89,4 +89,13 @@ func _initialize():
 	g.quitar_animal(a); v = 0
 	for k in 12: await toque(T._arriba(k % 4), 0.05); await espera(0.3); v += int(g.panel.visible); await en_panel("atras"); v += int(not g.panel.visible and not paused)
 	ok(v == 24, "abre y cierra 12 veces seguidas (%d de 24)" % v)
+	# la decisión final: ningún toque suelto decide
+	E.partida.paso = 13; E.partida.inv.antidoto = 1; a = g.crear_animal("alfa", g.mundo.suelo(g.jugador.global_position.x + 2, g.jugador.global_position.z)); a.fijo = true; h.evento("jefe", a); await espera(0.5); ok(not T._letrero.has_area() or g.cerca.texto != "Decidir", "Decidir no sale mientras Inés habla")
+	v = 0
+	while (g.cerca == null or g.cerca.get("texto", "") != "Decidir") and v < 60: await espera(0.5); v += 1
+	await letrero(); await espera(0.4); ok(g.decision.visible, "abre la decisión"); var D = g.decision
+	var zd := func(id): return D.zonas.filter(func(z): return z[1] == id)
+	ok(zd.call("confirmar").is_empty(), "sin elegir no hay qué confirmar"); await toque(zd.call("o_0")[0][0].get_center() * D._esc); await espera(0.2); ok(E.partida.final == "" and D.visible and not zd.call("confirmar").is_empty(), "tocar uno solo lo elige")
+	await toque(zd.call("luego")[0][0].get_center() * D._esc); await espera(0.3); ok(E.partida.final == "" and not D.visible and not paused, "\"Todavía no\" regresa"); await letrero(); await espera(0.4)
+	await toque(zd.call("o_1")[0][0].get_center() * D._esc); await espera(0.2); await toque(zd.call("confirmar")[0][0].get_center() * D._esc); await espera(0.2); ok(E.partida.final == "antidoto", "confirmar decide")
 	quit()
