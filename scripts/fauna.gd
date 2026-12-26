@@ -254,7 +254,7 @@ func _process(d: float) -> void:
 func _canto(j: Vector3) -> void:
 	var l := []
 	for k in _vivos:
-		if _vivos[k][0].que in ["guacamaya", "tucan", "mono"] and _vivos[k][0].e == "":
+		if not _vivos[k].is_empty() and _vivos[k][0].que in ["guacamaya", "tucan", "mono"] and _vivos[k][0].e == "":
 			l.append(_vivos[k][0])
 	if not l.is_empty():
 		var s: Dictionary = l[randi() % l.size()]
