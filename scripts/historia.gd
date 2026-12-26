@@ -842,7 +842,7 @@ func _silueta(p: Vector3) -> void:
 	_escena = true
 	Estado.partida.silueta = true
 	var jug = juego.jugador
-	create_tween().tween_property(juego.sonido, "calla", 0.0, 1.2)
+	create_tween().tween_property(juego.sonido, "fondo", 0.0, 1.2)
 	juego.hud.decir("De pronto se callaron todos los pájaros.", 3)
 	await get_tree().create_timer(2.4, false).timeout
 	var a = juego.crear_animal("alfa", p)
@@ -882,7 +882,7 @@ func _silueta(p: Vector3) -> void:
 	jug.libre = true
 	_escena = false
 	juego.hud.decir("Eso no era un jaguar. Los jaguares no brillan.", 5)
-	create_tween().tween_property(juego.sonido, "calla", 1.0, 5.0)
+	create_tween().tween_property(juego.sonido, "fondo", 1.0, 5.0)
 	juego.guardar()
 	await get_tree().create_timer(3.0, false).timeout
 	juego.animales.erase(a)
