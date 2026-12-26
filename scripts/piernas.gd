@@ -16,12 +16,20 @@ var plano := 0.0       # metros por segundo sobre el suelo
 var arma := 0          # 0 machete (mano derecha), 1 arco (mano izquierda), -1 manos libres
 var _peso := 0.0
 var _fase := 0.0       # 0 a 1 dentro del paso
+var perfil := 0.0      # 1 = pasos con los pies en postura de tiro
+var _hunde := 0.0     # cuánto baja el cuerpo al caer de un salto
+var _t_hunde := 9.0
 var _p_pasos := 0.0
 var _f_pasos := 0.0
 var _dir := Vector3(0, 0, 1)
 var _r := {}
 var _pistas := {}      # animación -> [hueso, pista de giro, pista de lugar]
 var _puno := []        # [dedos, giro cerrado, dedos a medias, giro] de cada mano
+
+func caer(hondo: float) -> void:
+	# las rodillas reciben la caída, encima de la animación que siga
+	_hunde = hondo
+	_t_hunde = 0.0
 
 func _montar(sk: Skeleton3D) -> void:
 	for q in [["r", 1.95], ["l", -2.3]]:
@@ -65,6 +73,9 @@ func _process_modification_with_delta(d: float) -> void:
 	_p_pasos = move_toward(_p_pasos, 1.0 if anda else 0.0, d * (10.0 if anda else 5.0))
 	if _p_pasos > 0.0:
 		_con_pasos(sk, d)
+	_t_hunde += d
+	if _t_hunde < 0.7:
+		_recibir(sk)
 
 func _con_clip(sk: Skeleton3D, d: float) -> void:
 	var c := marcha if marcha != "" else ("walk" if plano < 2.2 else "jog")
@@ -84,11 +95,35 @@ func _con_clip(sk: Skeleton3D, d: float) -> void:
 	p.basis = antes
 	sk.set_bone_global_pose(tronco, p)
 
-func _con_pasos(sk: Skeleton3D, d: float) -> void:
-	# cada pie se queda clavado en el suelo mientras carga y luego vuela hacia donde se mueve el cuerpo
+func _reposo(sk: Skeleton3D) -> void:
 	if _r.is_empty():
 		for n in ["hips", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r"]:
 			_r[n] = sk.get_bone_global_rest(sk.find_bone(n))
+
+func _recibir(sk: Skeleton3D) -> void:
+	# baja rápido y sube despacio; los pies se quedan donde los puso la animación
+	_reposo(sk)
+	var u := _t_hunde / 0.09
+	var h := _hunde * u * exp(1.0 - u) * (1.0 - smoothstep(0.5, 0.7, _t_hunde))
+	var pies := []
+	for l in ["l", "r"]:
+		pies.append(sk.get_bone_global_pose(sk.find_bone("foot_" + l)))
+	var hc := sk.find_bone("hips")
+	var pc := sk.get_bone_global_pose(hc)
+	pc.origin += Vector3(0, -h, -0.35 * h)
+	pc.basis = Basis(Vector3.RIGHT, h * 0.7) * pc.basis
+	sk.set_bone_global_pose(hc, pc)
+	for k in 2:
+		_pierna(sk, ["l", "r"][k], pies[k].origin, pies[k].basis, 1.0)
+	for q in [["spine", 0.6], ["chest", 0.5], ["neck", -0.8]]:
+		var i := sk.find_bone(q[0])
+		var p := sk.get_bone_global_pose(i)
+		p.basis = Basis(Vector3.RIGHT, h * q[1]) * p.basis
+		sk.set_bone_global_pose(i, p)
+
+func _con_pasos(sk: Skeleton3D, d: float) -> void:
+	# cada pie se queda clavado en el suelo mientras carga y luego vuela hacia donde se mueve el cuerpo
+	_reposo(sk)
 	var v: Vector3 = sk.global_basis.inverse() * rumbo
 	v.y = 0.0
 	if v.length() > 0.2:
@@ -106,7 +141,7 @@ func _con_pasos(sk: Skeleton3D, d: float) -> void:
 	var c: Vector3 = _r.hips.origin + Vector3(0.018 * carga, -0.055 - 0.05 * lado * largo + 0.012 * cos(2.0 * TAU * (_f_pasos - 0.3)), 0.0)
 	pc.origin = pc.origin.lerp(c, w)
 	var hacia := clampf(_dir.x * (1.0 if _dir.z > -0.2 else -1.0), -1.0, 1.0)
-	pc.basis = Basis(pc.basis.get_rotation_quaternion().slerp((Basis(Vector3.UP, 0.30 * hacia) * _r.hips.basis).get_rotation_quaternion(), w))
+	pc.basis = Basis(pc.basis.get_rotation_quaternion().slerp((Basis(Vector3.UP, 0.30 * hacia - 0.40 * perfil) * _r.hips.basis).get_rotation_quaternion(), w))
 	sk.set_bone_global_pose(hc, pc)
 	for l in ["l", "r"]:
 		var m := 1.0 if l == "l" else -1.0
@@ -123,8 +158,8 @@ func _con_pasos(sk: Skeleton3D, d: float) -> void:
 			punta = sin(PI * u) * 0.45 * (1.0 - u * 0.7)
 		var r: Transform3D = _r["foot_" + l]
 		# de lado los pies van más abiertos y uno pasa por delante del otro
-		var meta := Vector3(m * (0.11 + 0.08 * lado), r.origin.y + alza + 0.03 * punta, r.origin.z + 0.03 + m * 0.07 * lado) + _dir * q * largo
-		_pierna(sk, l, meta, Basis(Vector3.UP, m * 0.10 + 0.25 * hacia) * Basis(Vector3.RIGHT, punta) * r.basis, w)
+		var meta := Vector3(m * (0.11 + 0.08 * lado), r.origin.y + alza + 0.03 * punta, r.origin.z + 0.03 + m * (0.07 * lado + 0.12 * perfil * (1.0 - 0.4 * lado))) + _dir * q * largo
+		_pierna(sk, l, meta, Basis(Vector3.UP, m * 0.10 + 0.25 * hacia - perfil * (0.25 if l == "l" else 0.55)) * Basis(Vector3.RIGHT, punta) * r.basis, w)
 	var p := sk.get_bone_global_pose(tronco)
 	p.basis = antes
 	sk.set_bone_global_pose(tronco, p)
