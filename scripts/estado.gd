@@ -38,7 +38,7 @@ const RECETAS := [
 	["botas", 0, "Botas suaves", "sprint", {"cuero": 3, "fibra": 4}, "Haces 20% menos ruido."],
 	["filo", 0, "Filo de cristal", "machete", {"muestra": 3, "piedra": 6}, "El machete hace 30% más daño."],
 ]
-const REGALOS := {"arco_guia": ["Arco de Tomás", "high-shot", "25% más daño con el arco."], "manto": ["Manto de leyenda", "tiger-head", "12% menos daño."], "raiz": ["Raíz del valle", "health-normal", "25 puntos más de vida."], "mano": ["Mano pintada", "grab", "Tu instinto dura más y llega más lejos."], "concha": ["Concha del lago", "drop", "Nadas más rápido."]}
+const REGALOS := {"arco_guia": ["Arco de Tomás", "high-shot", "25% más daño con el arco."], "manto": ["Manto de leyenda", "tiger-head", "12% menos daño."], "raiz": ["Raíz del valle", "health-normal", "25 puntos más de vida."], "mano": ["Mano pintada", "grab", "Tu instinto dura más y llega más lejos."], "concha": ["Concha del lago", "drop", "Nadas más rápido."], "claro": ["Cristal claro", "crystal-growth", "El agua morada ya no te quema."]}
 const RECURSOS := {
 	"madera": ["Madera", "wood-pile"], "piedra": ["Piedra", "stone-pile"], "fibra": ["Fibra", "high-grass"], "hierba": ["Hierba curativa", "herbs-bundle"],
 	"carne": ["Carne", "meat"], "cuero": ["Cuero", "animal-hide"], "muestra": ["Muestra mutante", "test-tubes"],

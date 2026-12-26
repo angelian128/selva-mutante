@@ -673,7 +673,7 @@ func _physics_process(d: float) -> void:
 	_buscar_cerca()
 	if not jugador.libre or jugador.muerto:
 		return
-	if jugador.nadando and mundo.contaminado(jugador.global_position):
+	if jugador.nadando and mundo.contaminado(jugador.global_position) and not Estado.lleva("claro"):
 		# el agua morada enferma a todo el valle: a ti también
 		jugador.vida = maxf(jugador.vida - 2.5 * d, 5.0)
 		primera("agua_mala", "El agua morada quema. Tengo que salir de aquí.")
