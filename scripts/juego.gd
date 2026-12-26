@@ -548,6 +548,11 @@ func agregar_cosa(que: String, p: Vector3) -> void:
 	cosas.append(c)
 	_celdas.get_or_add(Vector2i(floori(p.x / 32.0), floori(p.z / 32.0)), []).append(c)
 
+func mover_cosa(c: Dictionary, p: Vector3) -> void:
+	_celdas[Vector2i(floori(c.pos.x / 32.0), floori(c.pos.z / 32.0))].erase(c)
+	c.pos = p
+	_celdas.get_or_add(Vector2i(floori(p.x / 32.0), floori(p.z / 32.0)), []).append(c)
+
 func _ver_luces() -> void:
 	# un foco lejano no se nota, pero obliga al teléfono a calcularlo en cada planta
 	var j: Vector3 = jugador.global_position
@@ -709,8 +714,10 @@ func _buscar_cerca() -> void:
 	for u in interactivos:
 		if u.activo:
 			var x: float = u.pos.distance_to(j)
-			if x < u.radio and x - 1.0 < mejor:
-				mejor = x - 1.0
+			# un letrero gana un metro sobre lo que se recoge; una nota ya leída deja pasar primero todo lo demás
+			var v := x + (3.0 if u.get("nota", "") in Estado.partida.notas else -1.0)
+			if x < u.radio and v < mejor:
+				mejor = v
 				cerca = u
 	for k in _mostradas:
 		for c in _celdas[k]:
