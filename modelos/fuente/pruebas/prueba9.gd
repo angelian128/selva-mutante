@@ -1,4 +1,6 @@
 extends SceneTree
+# todas: = 27
+# todas: --movil = 27
 # el cazador reacciona al pelear: se dobla con los golpes sin dar la espalda, esquiva, se cura, cae vencido y camina de lado al apuntar
 var E
 var g

@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 11
 # Avisos antes de que un animal te descubra: recela, se le pasa si te agachas, y su cuerpo lo dice
 var E
 var g

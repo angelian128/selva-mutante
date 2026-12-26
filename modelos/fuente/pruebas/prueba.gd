@@ -1,4 +1,6 @@
 extends SceneTree
+# todas: = 37
+# todas: --movil = 37
 # Juega la historia completa sin pantalla
 var E
 var g

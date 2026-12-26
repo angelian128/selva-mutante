@@ -206,6 +206,7 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `panel_tactil.gd` | El mismo panel acomodado para el dedo. Letra de 11 puntos o más, botones de unos 44, nada pegado a la orilla de abajo |
 | `decision.gd` | La decisión final: detiene el juego, se elige y se confirma |
 | `mover_botones.gd` | Acomodar los controles arrastrándolos (Ajustes, Controles). Lo que se movió queda en `config.lugares`, en puntos y siempre como diestro; `config.zurdo` solo lo pone en espejo. Qué lugar se vale lo decide `cabe` en `tactil.gd` |
+| `regreso.gd` | Resumen al volver tras tres días o más. Usa `partida.visto` (fecha del último guardado) y `partida.usos` (cuántas veces se usó cada control de `CONTROLES`) |
 | `guia.gd` | Enseña cada control la primera vez que hace falta. Las lecciones están en `LECCIONES`; las vistas, en `partida.guia`. **Todo control nuevo debe agregarse ahí** y en `GUIA` de `panel_tactil.gd` |
 | `entrada.gd`, `contador.gd`, `calentar.gd` | Controles; cuadros por segundo y F4; preparar efectos en la carga |
 
@@ -267,7 +268,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba12` 20 en móvil, `prueba13` 11 en móvil, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, `prueba_recoger` 3 en móvil, `prueba_brujula` 5 en móvil, `prueba_pantano` 23 en móvil, `prueba_camara` 6 en móvil, `prueba_guardado` 15 en móvil, `prueba_botones` 31 en iPhone simulado, `prueba_gestos` 21 en PC y 21 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
+**Resultado esperado:** 0 FALLA. Cada `prueba*.gd` dice arriba con qué opciones se corre y cuántos BIEN espera, así: `# todas: --movil = 16`; `todas.sh` las encuentra solas y marca FALLA si el número no coincide. Para agregar una prueba basta esa línea, no hay que tocar `todas.sh`. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -282,6 +283,8 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba9` | El cazador reacciona: golpes sin dar la espalda, esquivar, curarse, caer vencido y apuntar caminando a los ocho lados |
 | `prueba_brujula` | Corre siguiendo solo la brújula en cuatro viajes largos: llega, casi no nada y no topa |
 | `prueba_botones` | Mover los botones y el modo zurdo, solo con toques: no se enciman, se guardan y responden en su lugar nuevo |
+| `prueba_marca` | La marca propia del mapa: se pone con un toque, la brújula lleva hasta ella y se quita al llegar |
+| `prueba_regreso` | El resumen al volver tras tres días o más: sale cuando toca, enseña lo que menos se usó y se quita al primer toque |
 | `prueba_camara` | La cámara no atraviesa los muros de la estación, ni el cazador tapa la pantalla de espaldas a uno |
 | `prueba_recoger` | Lo que se recoge siempre se puede tomar: la fibra junto al fuego, a donde manda la brújula para la venda, y lo que crece cerca de un letrero |
 | `prueba_ruinas` | Las ruinas: subir, cruzar y salir caminando, girar las cabezas, bajar con el piso, premio, nadar más rápido, y que siga abierto al volver |

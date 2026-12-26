@@ -1,4 +1,6 @@
 extends SceneTree
+# todas: = 21
+# todas: --movil = 21
 # el cazador parado, saltando y apuntando: pies quietos, respiración, saltos que suben lo de siempre, caída con las rodillas y mano en la cuerda
 var E
 var g

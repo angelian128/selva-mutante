@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: = 18
 var E
 func espera(s: float): await create_timer(s, true).timeout
 func ok(c: bool, t: String): print(("BIEN  " if c else "FALLA ") + t)
