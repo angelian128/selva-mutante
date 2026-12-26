@@ -63,6 +63,11 @@ func _presa(radio: float) -> bool:
 	var m = juego.historia.marca() if juego.historia.paso() == 4 and not juego.jugador.nadando and not juego.historia._hay_despojo() else null
 	return m != null and m.distance_to(juego.jugador.global_position) < radio
 
+func _tranquilo() -> bool:
+	# lo que puede esperar no interrumpe una plática, una pelea ni un momento de la historia
+	var h = juego.hud
+	return h.callado() and h._corto[1] <= 0 and h.mision_nueva <= 0 and juego.jefe == null and not juego.historia.paso() in [5, 9, 12, 13, 14] and not _enemigo(40.0)
+
 func toca(id: String) -> bool:
 	# ¿hace falta ahora mismo?
 	var inv: Dictionary = Estado.partida.inv
@@ -78,7 +83,7 @@ func toca(id: String) -> bool:
 		"fogata": return p == 2 and _letrero("Encender")
 		"venda": return juego.historia.pide() == "vendas"
 		"curar": return juego.historia.pide() == "curar"
-		"habilidad": return p >= 4 and Estado.partida.puntos > 0 and Estado.partida.habilidades.is_empty()
+		"habilidad": return _tranquilo() and p >= 4 and Estado.partida.puntos > 0 and Estado.partida.habilidades.is_empty()
 		"agacharse": return _presa(45.0)
 		"arco": return _presa(32.0) and juego.jugador.arma == 1 and inv.flechas > 0
 		"despojar": return juego.cerca != null and is_instance_valid(juego.cerca.get("animal"))
@@ -86,10 +91,10 @@ func toca(id: String) -> bool:
 		"flechas": return inv.flechas == 0 and inv.madera >= 2 and inv.piedra >= 1
 		"antidoto": return juego.historia.pide() == "antidoto"
 		"machete": return _enemigo(5.0) and juego.jugador.arma == 1
-		"trampa": return inv.trampas > 0
+		"trampa": return _tranquilo() and inv.trampas > 0
 		"rugir": return Estado.tiene("rugido") and _enemigo(14.0)
-		"viajar": return Estado.partida.campamentos.size() >= 2
-		"encargo": return p >= 4 and juego.historia.marca_encargo() != null
+		"viajar": return _tranquilo() and Estado.partida.campamentos.size() >= 2
+		"encargo": return _tranquilo() and p >= 4 and juego.historia.marca_encargo() != null
 	return false
 
 func _hizo(id: String) -> bool:
@@ -248,6 +253,13 @@ func _con_dedo(l: Array, a: float) -> void:
 		# a la izquierda de los botones, para no taparlos
 		p = Vector2(juego.tactil._donde("curar").x - 46 * u - an, clampf(c.y - alto / 2, 0, size.y - m.w - 104 * u))
 	var caja := Rect2(p, Vector2(an, alto))
+	# nunca encima de la misión ni de lo que alguien está diciendo
+	var corrido := false
+	for z in ([juego.hud.caja_mision] if abajo else juego.hud.ocupa):
+		if z.intersects(caja):
+			corrido = true
+			p.y = z.end.y + 8 * u if abajo else z.position.y - alto - 6 * u
+			caja.position = p
 	var e := StyleBoxFlat.new()
 	e.bg_color = Color(0.07, 0.065, 0.055, 0.93 * a)
 	e.border_color = Color(col, a)
@@ -259,7 +271,7 @@ func _con_dedo(l: Array, a: float) -> void:
 	if l[3] in ["fuego", "esquivar", "agacharse", "instinto", "curar", "cambiar", "trampa", "rugir"]:
 		de = Vector2(caja.end.x, caja.get_center().y)
 	var v := c - de
-	if v.length() > r + 14 * u:
+	if v.length() > r + 14 * u and not (corrido and l[3] == "letrero"):
 		draw_line(de, c - v.normalized() * (r + 11 * u), Color(col, a), 2.5 * u, true)
 	draw_string(fu, p + Vector2(16 * u, alto / 2 + t * 0.33), s, HORIZONTAL_ALIGNMENT_LEFT, -1, t, Color(HUESO, a))
 	if hecho:

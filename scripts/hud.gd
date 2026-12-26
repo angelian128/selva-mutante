@@ -26,6 +26,11 @@ var _dir_dolor := Vector3.ZERO
 var rombo_en := Vector2.ZERO
 var azul_en := Vector2.ZERO
 var _baja := 0.0
+var _lado := 0.0
+# lo que ya está escrito en la pantalla, para que la guía no se le encime
+var ocupa := []
+var caja_mision := Rect2()
+var _fin_mision := 0.0
 var _xp := 0.0
 var _lineas := []
 var _linea := -1
@@ -64,6 +69,16 @@ func platica(l: Array, fin := Callable()) -> void:
 	_dialogo.append_array(l)
 	if fin.is_valid():
 		_fin_dialogo = fin
+
+func callar() -> void:
+	# lo que quedaba por decir ya no viene al caso; lo que iba a pasar al terminar sí pasa
+	_dialogo.clear()
+	_frase = ["", 0.0, ""]
+	if _fin_dialogo.is_valid():
+		var f := _fin_dialogo
+		_fin_dialogo = Callable()
+		f.call()
+	_dialogo.clear()
 
 func callado() -> bool:
 	return _dialogo.is_empty() and _frase[1] <= 0.0
@@ -139,7 +154,8 @@ func _process(d: float) -> void:
 	acierto = maxf(0, acierto - d * 4)
 	curado = maxf(0, curado - d)
 	guardado = maxf(0, guardado - d)
-	mision_nueva = maxf(0, mision_nueva - d * 0.25)
+	if _avisos.is_empty():
+		mision_nueva = maxf(0, mision_nueva - d * 0.25)
 	_dolor = maxf(0, _dolor - d * 1.2)
 	_xp = maxf(0, _xp - d)
 	_corto[1] -= d
@@ -199,6 +215,7 @@ func _toca_dibujar(d: float) -> bool:
 
 func _grupo(x := 0.0, y := 0.0) -> void:
 	_baja = y
+	_lado = x
 	draw_set_transform(_des + Vector2(x, y) * _esc, 0.0, Vector2.ONE * _esc)
 
 func _draw() -> void:
@@ -237,15 +254,21 @@ func _draw() -> void:
 	if _cine > 0:
 		franja(-_des.y / _esc - 4, (_des.y / _esc) + 4 + 110 * _cine, Color.BLACK)
 		franja(1080 - 110 * _cine, 110 * _cine + _des.y / _esc + 4, Color.BLACK)
-	var ver: bool = not cine and not juego.panel.visible and _nota.is_empty() and not caido
+	var ver: bool = not cine and not juego.panel.visible and not juego.decision.visible and _nota.is_empty() and not caido
 	if ver:
-		if t:
-			_grupo(0, ar - 14)
-		_brujula()
+		if not t:
+			_brujula()
 		if t:
 			_grupo(iz - 40, ar + 62)
+			caja_mision = Rect2()
 		if t:
-			_mision_dedo()
+			# un letrero de capítulo ocupa ese lugar unos segundos; al irse, la misión vuelve resaltada
+			if _avisos.is_empty():
+				_mision_dedo()
+			else:
+				_fin_mision = 0.0
+			_grupo(0, ar - 14)  # encima de la sombra de la misión
+			_brujula()
 		else:
 			_mision()
 		if t:
@@ -257,10 +280,14 @@ func _draw() -> void:
 		_marcas()
 		if juego.cerca != null and j.libre and not t:
 			_accion_cerca()
-		if t:
-			_grupo(iz - 1440, -190)
 		var y := 560.0
-		for r in _recogidos:
+		var l := _recogidos
+		if t:
+			# debajo de la misión, mida lo que mida, y arriba de la palanca
+			_grupo(iz - 1440)
+			y = maxf(370, ar + 62 + _fin_mision + 58)
+			l = _recogidos.slice(-maxi(1, int((640 - y) / 38)))
+		for r in l:
 			var a := clampf(minf(r[2] * 5, 3.2 - r[2]), 0, 1)
 			icono(r[1], Vector2(1500, y - 8), 30, Color(ORO, a))
 			texto(Vector2(1526, y), r[0], 25, Color(HUESO, a), "rajdhani-700")
@@ -273,31 +300,43 @@ func _draw() -> void:
 			draw_rect(Rect2(560, 983, 800 * clampf(jefe.vida / jefe.vida_total(), 0, 1), 11), Color(0.6, 0.2, 0.95))
 	if t:
 		_grupo()
-	if _corto[1] > 0 and not juego.panel.visible:
-		var a := clampf(_corto[1] * 2, 0, 1)
-		var tam := 34 if t else 28
-		var fu := fuente("rajdhani-700")
-		var w := fu.get_string_size(_corto[0], 0, -1, tam).x
-		if t:
-			w = minf(w, 720)  # en dos renglones, para no quedar debajo de los botones
-		var h := fu.get_multiline_string_size(_corto[0], HORIZONTAL_ALIGNMENT_CENTER, w + 2, tam).y
-		var y := 706 - h
-		imagen("fila.png", Rect2(960 - w / 2 - 34, y - 8, w + 68, h + 18), Color(0, 0, 0, 0.6 * a))
-		parrafo(Vector2(960 - w / 2 - 1, y + tam * 0.86), _corto[0], w + 2, tam, Color(HUESO, a), "rajdhani-700", HORIZONTAL_ALIGNMENT_CENTER)
+	# en el celular las frases van en la franja libre entre la palanca y los botones
+	var cx := 960.0
+	var ancho := 1080.0
+	if t:
+		var hu: Vector2 = juego.tactil.hueco()
+		cx = ((hu.x + hu.y) / 2 - _des.x) / _esc
+		ancho = maxf((hu.y - hu.x) / _esc - 60, 460)
+	var tope := 706.0
+	ocupa.clear()
 	if _frase[1] > 0 and Estado.config.subtitulos and not juego.panel.visible and _nota.is_empty():
 		var a := clampf(_frase[1] * 3, 0, 1)
 		var fu := fuente("barlow-500")
-		var w: float = minf(fu.get_string_size(_frase[0], 0, -1, 32).x, 1080.0)
+		var w: float = minf(fu.get_string_size(_frase[0], 0, -1, 32).x, ancho)
 		var h: float = fu.get_multiline_string_size(_frase[0], HORIZONTAL_ALIGNMENT_CENTER, w + 2, 32).y
 		var y := 908.0 - h - ((112.0 if juego.cerca != null else 62.0) if t else 0.0)
-		imagen("fila.png", Rect2(960 - w / 2 - 44, y - 12, w + 88, h + 22), Color(0, 0, 0, 0.6 * a))
-		parrafo(Vector2(960 - w / 2 - 1, y + 30), _frase[0], w + 2, 32, Color(HUESO, a), "barlow-500", HORIZONTAL_ALIGNMENT_CENTER)
+		tope = minf(tope, y - (66 if _frase[2] != "" else 34))
+		_ocupa(Rect2(cx - w / 2 - 30, y - (54 if _frase[2] != "" else 12), w + 60, h + (64 if _frase[2] != "" else 22)))
+		imagen("fila.png", Rect2(cx - w / 2 - 30, y - 12, w + 60, h + 22), Color(0, 0, 0, 0.6 * a))
+		parrafo(Vector2(cx - w / 2 - 1, y + 30), _frase[0], w + 2, 32, Color(HUESO, a), "barlow-500", HORIZONTAL_ALIGNMENT_CENTER)
 		if _frase[2] != "":
 			var q: String = _frase[2].to_upper()
 			var wq: float = fuente("rajdhani-700").get_string_size(q, 0, -1, 24).x
+			imagen("fila.png", Rect2(cx - wq / 2 - 44, y - 48, wq + 88, 36), Color(0, 0, 0, 0.6 * a))
 			if q != "TÚ":
-				draw_circle(Vector2(960 - wq / 2 - 20, y - 26), 6 + 1.5 * sin(reloj * 9), Color(1, 0.5, 0.25, a))
-			texto(Vector2(960, y - 18), q, 24, Color(ORO, a), "rajdhani-700", 1, 0, 3)
+				draw_circle(Vector2(cx - wq / 2 - 20, y - 26), 6 + 1.5 * sin(reloj * 9), Color(1, 0.5, 0.25, a))
+			texto(Vector2(cx, y - 18), q, 24, Color(ORO, a), "rajdhani-700", 1, 0, 3)
+	if _corto[1] > 0 and not juego.panel.visible:
+		# arriba de la frase, si hay una
+		var a := clampf(_corto[1] * 2, 0, 1)
+		var tam := 34 if t else 28
+		var fu := fuente("rajdhani-700")
+		var w := minf(fu.get_string_size(_corto[0], 0, -1, tam).x, minf(ancho, 720) if t else 1800.0)
+		var h := fu.get_multiline_string_size(_corto[0], HORIZONTAL_ALIGNMENT_CENTER, w + 2, tam).y
+		var y := tope - h
+		_ocupa(Rect2(cx - w / 2 - 34, y - 8, w + 68, h + 18))
+		imagen("fila.png", Rect2(cx - w / 2 - 34, y - 8, w + 68, h + 18), Color(0, 0, 0, 0.6 * a))
+		parrafo(Vector2(cx - w / 2 - 1, y + tam * 0.86), _corto[0], w + 2, tam, Color(HUESO, a), "rajdhani-700", HORIZONTAL_ALIGNMENT_CENTER)
 	if not _avisos.is_empty() and not juego.panel.visible:
 		var v: Array = _avisos[0]
 		var a := clampf(minf(v[3] * 2.5, (4.2 - v[3]) * 2), 0, 1)
@@ -335,6 +374,9 @@ func _borde(c: Color) -> void:
 	for q in [[o, o + Vector2(s.x, 0), o + Vector2(s.x - g, g), o + Vector2(g, g)], [o + Vector2(0, s.y), o + s, o + s - Vector2(g, g), o + Vector2(g, s.y - g)],
 			[o, o + Vector2(0, s.y), o + Vector2(g, s.y - g), o + Vector2(g, g)], [o + Vector2(s.x, 0), o + s, o + s - Vector2(g, g), o + Vector2(s.x - g, g)]]:
 		draw_polygon(PackedVector2Array(q), PackedColorArray([c, c, t, t]))
+
+func _ocupa(r: Rect2) -> void:
+	ocupa.append(Rect2(_des + r.position * _esc, r.size * _esc))
 
 func _brujula() -> void:
 	var g: float = juego.jugador.giro
@@ -406,12 +448,14 @@ func _mision_dedo() -> void:
 	var p: Array = juego.historia.dato()
 	var ta: Array = juego.historia.tarea()
 	var an := 640.0
-	var consejo: String = ta[1] if _avisos.is_empty() else ""
+	var consejo: String = ta[1]
 	var alto := fuente("rajdhani-700").get_multiline_string_size(ta[0], HORIZONTAL_ALIGNMENT_LEFT, an, 36).y
 	var alto2 := fuente("barlow-500").get_multiline_string_size(consejo, HORIZONTAL_ALIGNMENT_LEFT, an, 30).y if consejo != "" else 0.0
 	var id: String = Estado.partida.sigue
 	var va: bool = id != "" and Estado.partida.encargos.has(id)
 	var fin := 84.0 + alto + alto2 + (52.0 if va else 0.0)
+	_fin_mision = fin
+	caja_mision = Rect2(0, _des.y + (24 + _baja) * _esc, _des.x + (_lado + 90 + an) * _esc, fin * _esc)
 	var f := Color(0, 0, 0, 0.55)
 	var nada := Color(0, 0, 0, 0)
 	for q in [[24.0, 60.0, nada, f], [60.0, fin, f, f], [fin, fin + 40, f, nada]]:
@@ -524,11 +568,6 @@ func _accion_cerca() -> void:
 	imagen("fila.png", Rect2(960 - w / 2 - 30, 738, w + 60, 62), Color(0, 0, 0, 0.6))
 	tecla(Vector2(960 - w / 2, 750), "E")
 	texto(Vector2(960 - w / 2 + 54, 779), s, 29, HUESO)
-	if c.has("usar2") and Estado.partida.inv.antidoto > 0:
-		w = fuente("rajdhani-700").get_string_size(c.texto2, 0, -1, 29).x + 60
-		imagen("fila.png", Rect2(960 - w / 2 - 30, 806, w + 60, 62), Color(0, 0, 0, 0.6))
-		tecla(Vector2(960 - w / 2, 818), "F")
-		texto(Vector2(960 - w / 2 + 54, 847), c.texto2, 29, Color(0.6, 0.95, 0.7))
 
 func _dibuja_nota() -> void:
 	todo(Color(0, 0, 0, 0.62 * minf(_t_nota * 4, 1)))

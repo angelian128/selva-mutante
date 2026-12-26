@@ -96,8 +96,11 @@ func _initialize():
 	al.recibir(900, g.jugador.global_position); await espera(0.3)
 	ok(g.historia.paso() == 14, "jefe vencido, paso %d" % g.historia.paso())
 	ir(al.global_position + Vector3(3, 0, 0)); await physics_frame; await physics_frame; g._buscar_cerca()
-	for u in g.interactivos.duplicate():
-		if u.has("usar2"): u.usar2.call()
+	var dec = g.interactivos.filter(func(u): return u.get("texto", "") == "Decidir")[0]; ok(not dec.activo, "la decisión espera a que Inés termine")
+	var td := 0.0
+	while not dec.activo and td < 40: await espera(0.5); td += 0.5
+	ok(dec.activo, "y sale cuando ya terminó (%.0f s)" % td); dec.usar.call(); await process_frame; await process_frame; ok(g.decision.visible and paused, "abre la decisión")
+	g.decision._va = 1; await process_frame; g.decision._confirmar(); ok(not paused and E.partida.final == "antidoto", "decide al confirmar")
 	await espera(9.5); await pasar(); await espera(0.3); ok(g.historia.paso() == 15 and E.partida.final == "antidoto", "final"); ok(g.mundo.mancha.z < 2, "agua limpia")
 	print("   mutantes tras el final ", g.manadas.seres.filter(func(x): return x.t.get("mutante", false)).size()); g.poner_trampa(); g.panel.abrir("HABILIDADES")
 	for p in g.panel.PAGINAS: g.panel._ir(p); await process_frame; await process_frame
