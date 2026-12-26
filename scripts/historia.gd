@@ -163,9 +163,21 @@ func _fibra_junto_al_fuego() -> void:
 	for k in 40:
 		var a := k * 2.4 + 0.7
 		var p: Vector3 = juego.mundo.suelo(c.x + cos(a) * (6.0 + k * 0.25), c.z + sin(a) * (6.0 + k * 0.25))
-		if n < 5 and p.y > 0.6 and juego.mundo.pendiente(p.x, p.z) < 0.4:
+		if n < 5 and p.y > 0.6 and juego.mundo.pendiente(p.x, p.z) < 0.4 and _sin_letrero(p):
 			juego.agregar_cosa("fibra", p)
 			n += 1
+
+func _sin_letrero(p: Vector3) -> bool:
+	return juego.interactivos.all(func(u): return u.pos.distance_to(p) > u.radio + 1.0)
+
+func _despegar_cosas() -> void:
+	# lo que se recoge y quedó pegado a un letrero se corre a un lado: ahí el botón siempre era el del letrero
+	for c in juego.cosas.filter(func(x): return not _sin_letrero(x.pos)):
+		for k in range(1, 60):
+			var p: Vector3 = juego.mundo.suelo(c.pos.x + cos(k * 2.4) * k * 0.15, c.pos.z + sin(k * 2.4) * k * 0.15)
+			if p.y > 0.3 and juego.mundo.pendiente(p.x, p.z) < 0.4 and _sin_letrero(p):
+				juego.mover_cosa(c, p)
+				break
 
 func marca():
 	# lugar al que apunta la brújula, o null
@@ -293,6 +305,7 @@ func montar() -> void:
 	_ruinas.al_lograr = cumplir.bind("ruinas", 0)
 	_lugar("ruinas", 0, _ruinas.global_position, "", Callable())
 	_hacer_huellas()
+	_despegar_cosas()
 	if paso() == 3:
 		_fibra_junto_al_fuego()
 	if Estado.partida.final == "antidoto":
@@ -349,7 +362,7 @@ func _nota(id: String, p: Vector3, texto: String, radio := 2.2) -> void:
 	l.omni_range = 1.8
 	l.position.y = 0.5
 	n.add_child(l)
-	var u := {"pos": p, "radio": radio, "texto": texto, "activo": true}
+	var u := {"pos": p, "radio": radio, "texto": texto, "activo": true, "nota": id}
 	u["usar"] = func():
 		var nueva: bool = not id in Estado.partida.notas
 		if nueva:

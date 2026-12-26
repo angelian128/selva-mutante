@@ -283,7 +283,7 @@ func construir(ya: bool) -> void:
 	add_child(pm)
 	_bloque(_st, piedra, Vector3(1.3, 1.7, 0.35), 0.06)
 	_choque(c, piedra, Vector3(1.3, 1.7, 0.35))
-	var v := {"pos": global_position + Vector3(3.8, y + 0.2, 10.0), "radio": 2.2, "texto": "Leer la piedra", "activo": true}
+	var v := {"pos": global_position + Vector3(3.8, y + 0.2, 10.0), "radio": 2.2, "texto": "Leer la piedra", "activo": true, "nota": "ruinas"}
 	v["usar"] = func(): juego.historia.leer_nota("ruinas")
 	juego.interactivos.append(v)
 	# pedestal del estanque: asoma cuando baja el piso
