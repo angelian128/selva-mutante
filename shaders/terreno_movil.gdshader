@@ -19,9 +19,14 @@ void fragment() {
 	vec2 u = w.xz * 0.28; float n = texture(ruido, w.xz * 0.021).r; float n2 = texture(ruido, w.xz * 0.13).r;
 	vec3 ho = texture(hojas, u * 1.25).rgb * vec3(0.86, 0.86, 0.78); vec3 pa = texture(pasto, u * 0.8).rgb * mix(vec3(0.24, 0.33, 0.15), vec3(0.32, 0.35, 0.17), n);
 	vec3 base = mix(ho, pa, smoothstep(0.30, 0.56, n * 0.7 + n2 * 0.3 + (pa.g - ho.g) * 0.8));
+	// donde ya no se dibuja el pasto, el suelo toma su color a manchas para no verse pelón
+	float verde = smoothstep(8.0, 20.0, length(VERTEX)); float mata = smoothstep(0.34, 0.62, n2 * 0.55 + texture(ruido, w.xz * 0.047 + 0.3).r * 0.45);
+	vec3 mt = mix(vec3(0.050, 0.082, 0.024), vec3(0.112, 0.172, 0.046), mata) * (0.65 + pa.g * 3.5);
+	base = mix(base, mt, verde * 0.8);
 	vec3 q = pow(abs(normalize(wn)), vec3(5.0)); q /= q.x + q.y + q.z;
 	vec3 rc = texture(roca, w.zy * 0.16).rgb * q.x + texture(roca, w.xz * 0.16).rgb * q.y + texture(roca, w.xy * 0.16).rgb * q.z;
 	rc = mix(vec3(rc.g), rc, 0.7) * vec3(0.60, 0.55, 0.48) * (0.7 + 0.6 * texture(ruido, vec2(w.y * 0.09 + n * 0.3, n)).r); rc = mix(rc, pa * 0.9, smoothstep(0.55, 0.8, wn.y + (n2 - 0.5) * 0.7 + (n - 0.5) * 0.5) * 0.85);
+	rc = mix(rc * 0.82, mt, smoothstep(0.42, 0.60, mata * 0.45 + wn.y * 0.38 + (n - 0.5) * 0.5) * 0.85); // el monte trepa por los cerros
 	vec3 ar = texture(arena, u).rgb;
 	base = mix(base, ar * vec3(0.40, 0.325, 0.235), smoothstep(0.35, 0.65, tin.g + (n2 - 0.5) * 0.6));
 	base = mix(base, ar * vec3(0.82, 0.74, 0.6), smoothstep(0.35, 0.65, tin.r + (n2 - 0.5) * 0.5));

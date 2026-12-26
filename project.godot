@@ -32,6 +32,10 @@ lluvia={
 "type": "float",
 "value": 0.0
 }
+luna={
+"type": "float",
+"value": 0.0
+}
 
 [rendering]
 

@@ -96,6 +96,7 @@ func _ready() -> void:
 	_poner_cosas()
 	if Estado.movil:
 		mundo.penascos(_celdas)
+		mundo.matorrales(_celdas)
 	manadas = load("res://scripts/manadas.gd").new()
 	manadas.juego = self
 	add_child(manadas)
@@ -337,6 +338,8 @@ func _luz(d: float) -> void:
 	lluvia = move_toward(lluvia, _llueve_meta, d * 0.05)
 	_mojado = move_toward(_mojado, lluvia, d * (0.05 if lluvia > _mojado else 0.012))  # el suelo tarda en secarse
 	RenderingServer.global_shader_parameter_set("lluvia", _mojado)
+	if Estado.movil:
+		RenderingServer.global_shader_parameter_set("luna", 1.0 - smoothstep(0.0, 0.35, dia))  # de noche las hojas pierden el amarillo
 	if _gotas:
 		_gotas.emitting = lluvia > 0.25
 		if _gotas is GPUParticles3D:
