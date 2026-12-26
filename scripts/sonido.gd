@@ -29,6 +29,10 @@ var _t_lejos := 5.0
 var _t_trueno := 12.0
 var _t_calma := 9.0
 var _t_corazon := 0.0
+var _t_lugar := 2.0
+var _t_nota := 6.0
+var _k_nota := 0
+var _lugar := ""         # cueva, estacion, ruinas, pantano o nada
 var _estados := {}
 var _trote := {}
 var _estaba_en_aire := false
@@ -75,13 +79,17 @@ func _medir() -> void:
 	var seco: float = 1.0 - juego.lluvia
 	var mala: bool = juego.mundo.contaminado(j)
 	var vida := 0.35 if mala else 1.0  # en lo contaminado casi no canta nada
+	_lugar = lugar(j)
+	var techo: float = {"cueva": 0.3, "estacion": 0.55}.get(_lugar, 1.0)  # bajo techo la selva se oye lejos
+	vida *= techo
 	_mete("selva_dia", 0.24 * dia * (0.3 + 0.7 * seco) * vida)
 	_mete("selva_noche", 0.26 * (1.0 - dia) * (0.45 + 0.55 * seco) * vida)
 	_mete("cigarras", 0.13 * smoothstep(0.55, 0.95, alt) * seco * vida)
-	_mete("lluvia", 0.4 * juego.lluvia)
-	_mete("viento", 0.3 * smoothstep(18.0, 45.0, j.y))
+	_mete("lluvia", 0.4 * juego.lluvia * maxf(techo, 0.5))
+	_mete("viento", maxf(0.3 * smoothstep(18.0, 45.0, j.y), 0.16 if _lugar == "estacion" else 0.0))
+	_mete("viento_piedra", 0.3 * smoothstep(30.0, 9.0, j.distance_to(juego.historia._ruinas.global_position)))
 	_mete("contaminado", 0.4 if mala else 0.0)
-	_mete("agua", 0.3 * _cerca_del_agua(j))
+	_mete("agua", 0.3 * _cerca_del_agua(j) * techo)
 
 func _mete(n: String, v: float) -> void:
 	if _vol.has(n):
@@ -113,13 +121,60 @@ func _sueltos(d: float) -> void:
 	_t_lejos -= d
 	if _t_lejos < 0.0:
 		_t_lejos = randf_range(4.0, 13.0) * (2.5 if juego.lluvia > 0.4 else 1.0)
-		if not juego.mundo.contaminado(juego.jugador.global_position):
+		if _lugar != "cueva" and not juego.mundo.contaminado(juego.jugador.global_position):
 			_llamado()
 	_t_trueno -= d
 	if _t_trueno < 0.0:
 		_t_trueno = randf_range(14.0, 38.0)
 		if juego.lluvia > 0.6:
-			Estado.son("trueno", randf_range(-14.0, -4.0), randf_range(0.85, 1.05))
+			Estado.son("trueno", randf_range(-14.0, -4.0), randf_range(0.72, 1.05))
+	_del_lugar(d)
+
+func lugar(p: Vector3) -> String:
+	# los rincones que suenan distinto; las medidas son las de cada construcción
+	var h = juego.historia
+	var q: Vector3 = p - juego.mundo.sitios.estacion
+	if absf(q.x) < 6.7 and absf(q.z) < 4.2 and absf(q.y) < 3.5:
+		return "estacion"
+	q = h._cueva.to_local(p)
+	if Vector2(q.x / 5.7, q.z / 6.1).length() < 1.0 and absf(q.y) < 5.0:
+		return "cueva"
+	q = h._ruinas.to_local(p)
+	if absf(q.x) < 6.0 and absf(q.z) < 5.5:
+		return "ruinas"
+	q = h._pantano.to_local(p)
+	if absf(q.z) < 3.2 and absf(q.x) < 3.2 or absf(q.z) < 1.0 and q.x > 0.0 and q.x < 19.0:
+		return "pantano"
+	return ""
+
+func _del_lugar(d: float) -> void:
+	# lo que suena suelto en cada rincón: gotas, madera que cruje, burbujas
+	if _lugar == "":
+		return
+	var j: Vector3 = juego.jugador.global_position
+	_t_lugar -= d
+	if _t_lugar < 0.0:
+		var a := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
+		match _lugar:
+			"cueva":
+				_t_lugar = randf_range(0.8, 3.2)
+				Estado.son3d("gota", juego.historia._cueva.global_position + a * randf_range(1.0, 4.5), randf_range(-6.0, 1.0))
+			"estacion":
+				_t_lugar = randf_range(5.0, 14.0)
+				Estado.son3d("cruje", juego.mundo.sitios.estacion + a * 4.0 + Vector3(0, 2.5, 0), randf_range(-12.0, -5.0), randf_range(0.8, 1.1))
+			"pantano":
+				_t_lugar = randf_range(1.2, 4.5)
+				Estado.son3d("burbuja", Vector3(j.x, 0, j.z) + a * randf_range(4.0, 9.0), randf_range(-10.0, -3.0), randf_range(0.7, 1.15))
+			_:
+				_t_lugar = 2.0
+	# resuelto el reto, el pantano se queda tarareando la canción, nota por nota
+	var pan = juego.historia._pantano
+	if _lugar == "pantano" and pan.hecho and not pan.sonando:
+		_t_nota -= d
+		if _t_nota < 0.0:
+			_t_nota = 1.3 if _k_nota % 7 != 6 else 14.0
+			pan._nota(pan.CANTO[_k_nota % 7], -15.0)
+			_k_nota += 1
 
 func _llamado() -> void:
 	var col := 2 if juego.noche() else 1
@@ -150,10 +205,20 @@ func suelo(p: Vector3) -> String:
 		return "lodo"
 	return "hojas"
 
+func pisada(p: Vector3) -> String:
+	match lugar(p):
+		"cueva": return "roca"
+		"estacion", "pantano": return "madera"
+		"ruinas":
+			var r = juego.historia._ruinas
+			var q: Vector3 = r.to_local(p)
+			return "agua" if not r.abierto and absf(q.x) < r.POZO.x and absf(q.z) < r.POZO.y and q.y < r.ALTO - 0.13 else "roca"
+	return suelo(p)
+
 func paso(rapidez: float, agachado: bool) -> void:
 	var p: Vector3 = juego.jugador.global_position
 	var v := -17.0 if agachado else -10.0 + minf(rapidez, 6.0) * 0.9
-	Estado.son("paso_" + suelo(p), v, 0.94 if rapidez > 3.5 else 1.0)
+	Estado.son("paso_" + pisada(p), v, 0.94 if rapidez > 3.5 else 1.0)
 	if rapidez > 3.5 and randf() < 0.16:
 		Estado.son("roce", v - 4.0)
 

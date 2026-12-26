@@ -266,7 +266,7 @@ func aplicar_config() -> void:
 
 # ---------- sonido ----------
 # Cada sonido puede tener variantes: nombre, nombre1, nombre2... El .ogg se repite sin corte; el .mp3 es de los primeros
-const SE_REPITEN := ["selva_dia", "selva_noche", "cigarras", "agua", "lluvia", "viento", "contaminado", "fuego"]
+const SE_REPITEN := ["selva_dia", "selva_noche", "cigarras", "agua", "lluvia", "viento", "contaminado", "fuego", "cascada", "viento_piedra"]
 const MAX_VOCES := 18        # efectos sueltos a la vez: más que esto solo cansa al teléfono
 
 func _archivo(n: String) -> String:
