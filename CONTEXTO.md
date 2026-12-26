@@ -176,7 +176,8 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `jugar/` | Versión de navegador **ya exportada**. No se edita a mano |
 | `mundo_movil.dat` | Valle precalculado para el celular (lo hace `hornear.gd`) |
 | `scripts/`, `shaders/` | Código y materiales |
-| `modelos/` | Modelos completos (PC). `ligero/` celular, `lejos/` a distancia, `tex/` texturas |
+| `modelos/` | Modelos completos (PC). `ligero/` celular, `lejos/` a distancia, `sombra/` malla gruesa que hace la sombra en el celular, `tex/` texturas |
+| `PESO.md` | Peso de seis lugares por versión y su tope. Medir con `peso.sh` antes de publicar |
 | `plantas/`, `texturas/`, `sonidos/`, `ui/` | Recursos del juego |
 | `capturas/`, `bocetos/` | Fotos para la página y diseños iniciales |
 | `PLAN.md`, `CREDITOS.md` | Plan original y créditos |
