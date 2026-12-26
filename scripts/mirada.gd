@@ -2,6 +2,7 @@ extends SkeletonModifier3D
 # El cuello y la cabeza siguen lo que le interesa al animal (o al cazador), encima de la animación
 
 var meta = null          # Vector3 o null
+var cuello := 0.0        # > 0 lo levanta, < 0 lo agacha
 var tope := 1.05         # cuánto puede girar en total
 var _peso := 0.0
 var _ang := Vector2.ZERO
@@ -19,6 +20,12 @@ func _process_modification_with_delta(d: float) -> void:
 		return
 	var sk := get_skeleton()
 	_peso = move_toward(_peso, 1.0 if meta != null else 0.0, d * 2.2)
+	if absf(cuello) > 0.01 and _huesos.size() > 1:
+		# el cuello sube y la cabeza se queda nivelada
+		for k in 2:
+			var p := sk.get_bone_global_pose(_huesos[k])
+			p.basis = Basis(Vector3.RIGHT, [-cuello, cuello * 0.8][k]) * p.basis
+			sk.set_bone_global_pose(_huesos[k], p)
 	if _peso <= 0.0:
 		return
 	if meta != null:

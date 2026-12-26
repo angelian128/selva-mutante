@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 20
 # Ataques de cada mutante y conducta de los animales: embestida, onda, escupitajo, salto, piara, manada y crías
 var E
 var g

@@ -1,4 +1,5 @@
 extends "res://modelos/fuente/pruebas/prueba6.gd"
+# todas: --movil --tactil --iphone = 9
 # La marca propia del mapa: se pone con un toque, la brújula lleva hasta ella y se quita sola al llegar
 func toca_mapa(x: float, z: float): await toque(g.panel._en_mapa(Vector3(x, 0, z)) * g.panel._esc); await espera(0.2)
 func _initialize():

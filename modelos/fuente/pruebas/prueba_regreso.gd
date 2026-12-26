@@ -1,4 +1,5 @@
 extends "res://modelos/fuente/pruebas/prueba6.gd"
+# todas: --movil --tactil --iphone = 11
 # Al volver tras varios días sale el resumen; si pasó poco tiempo, no
 func juego_nuevo():
 	change_scene_to_file("res://juego.tscn"); await process_frame; await process_frame; g = current_scene

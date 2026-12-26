@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 15
 # animaciones nuevas dentro del juego: nado, ataques, rugido, caimán en el agua
 var E
 var g

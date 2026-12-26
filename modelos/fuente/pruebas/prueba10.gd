@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 20
 # Peleas justas y animales congruentes: turnos, estación, aturdidos, los del Primero, leyendas y nidos con el valle lleno
 var E
 var g

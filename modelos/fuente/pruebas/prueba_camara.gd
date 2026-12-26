@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 6
 # La cámara nunca queda del otro lado de un muro: pega al cazador a los muros de la estación, por fuera y por dentro, y lo hace mirar a todos lados
 var g
 var j

@@ -1,4 +1,5 @@
 extends "res://modelos/fuente/pruebas/prueba6.gd"
+# todas: --movil --tactil --iphone = 8
 # Con letra grande nada se corta ni se encima: todas las misiones con todos los encargos, frases largas y todas las notas
 func _initialize():
 	await process_frame; await process_frame; E = root.get_node("Estado"); E.probando = true; root.size = Vector2i(1280, 592); E.nueva(); change_scene_to_file("res://juego.tscn"); await process_frame; await process_frame; g = current_scene

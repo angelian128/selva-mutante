@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: = 14
 var E
 var g
 func espera(s: float): await create_timer(s, false).timeout
