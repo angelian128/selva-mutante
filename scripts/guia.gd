@@ -251,7 +251,8 @@ func _con_dedo(l: Array, a: float) -> void:
 		p.y += 12 * u
 	if l[3] in ["fuego", "esquivar", "agacharse", "instinto", "curar", "cambiar", "trampa", "rugir"]:
 		# a la izquierda de los botones, para no taparlos
-		p = Vector2(juego.tactil._donde("curar").x - 46 * u - an, clampf(c.y - alto / 2, 0, size.y - m.w - 104 * u))
+		var h: Vector2 = juego.tactil.hueco()
+		p = Vector2(h.y - 12 * u - an if c.x > size.x / 2 else h.x + 12 * u, clampf(c.y - alto / 2, 0, size.y - m.w - 104 * u))
 	var caja := Rect2(p, Vector2(an, alto))
 	# nunca encima de la misión ni de lo que alguien está diciendo
 	var corrido := false
@@ -269,7 +270,7 @@ func _con_dedo(l: Array, a: float) -> void:
 	# línea del letrero al control
 	var de := Vector2(clampf(c.x, caja.position.x + 12 * u, caja.end.x - 12 * u), caja.position.y if abajo else caja.end.y)
 	if l[3] in ["fuego", "esquivar", "agacharse", "instinto", "curar", "cambiar", "trampa", "rugir"]:
-		de = Vector2(caja.end.x, caja.get_center().y)
+		de = Vector2(caja.end.x if c.x > size.x / 2 else caja.position.x, caja.get_center().y)
 	var v := c - de
 	if v.length() > r + 14 * u and not (corrido and l[3] == "letrero"):
 		draw_line(de, c - v.normalized() * (r + 11 * u), Color(col, a), 2.5 * u, true)

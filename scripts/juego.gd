@@ -9,6 +9,7 @@ var hud
 var panel
 var guia
 var decision
+var mover
 var historia
 var manadas
 var fauna
@@ -83,6 +84,10 @@ func _ready() -> void:
 	decision.juego = self
 	decision.visible = false
 	capa.add_child(decision)
+	mover = load("res://scripts/mover_botones.gd").new()
+	mover.juego = self
+	mover.visible = false
+	capa.add_child(mover)
 	contador = load("res://scripts/contador.gd").new()
 	capa.add_child(contador)
 	await _avance(0.02)
