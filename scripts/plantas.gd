@@ -40,7 +40,7 @@ static func corteza(c := Color(0.62, 0.55, 0.47), textura := "corteza") -> Stand
 		_mats[clave] = m
 	return _mats[clave]
 
-static func _tubo(st: SurfaceTool, pts: Array, radios: Array, lados: int, aletas := 0, fase := 0.0) -> void:
+static func _tubo(st: SurfaceTool, pts: Array, radios: Array, lados: int, aletas := 0, fase := 0.0, vuelo := 1.7) -> void:
 	var filas := []
 	var largo := 0.0
 	for i in pts.size():
@@ -54,7 +54,7 @@ static func _tubo(st: SurfaceTool, pts: Array, radios: Array, lados: int, aletas
 			var a := TAU * k / lados
 			var r: float = radios[i]
 			if aletas > 0:
-				r *= 1.0 + 1.7 * exp(-maxf(pts[i].y, 0.0) * 0.95) * pow(absf(cos(a * aletas / 2.0 + fase)), 3.0)
+				r *= 1.0 + vuelo * exp(-maxf(pts[i].y, 0.0) * 0.95) * pow(absf(cos(a * aletas / 2.0 + fase)), 3.0)
 			var n := x * cos(a) + y * sin(a)
 			fila.append([pts[i] + n * r, n, Vector2(float(k) / lados * maxf(1.0, roundf(radios[0] * TAU * 0.6)), largo * 0.6)])
 			if i > 0:
@@ -85,6 +85,25 @@ static func _racimo(st: SurfaceTool, p: Vector3, n: Vector3, tam: float, tipo: i
 		# se curva un poco hacia abajo en las orillas
 		st.add_vertex(p + u * q[0] + w * q[1])
 
+# Las seis especies del juego, de a0 a a5: [alto, tipo]. Si cambia una, se vuelven a sacar las fotos lejanas (fotos_arbol.gd)
+enum {COMUN, LISO, MATAPALO, GUARUMO, CEIBA}
+const ESPECIES := [[17.0, COMUN], [18.0, MATAPALO], [14.0, LISO], [25.0, COMUN], [15.0, GUARUMO], [24.0, CEIBA]]
+const TINTES := [Color(0.78, 0.95, 0.62), Color(1.0, 1.0, 0.62), Color(0.66, 0.86, 0.56), Color(0.98, 1.08, 0.72), Color(0.84, 1.0, 0.6)]
+const CORTEZAS := [Color(0.66, 0.58, 0.5), Color(0.66, 0.58, 0.5), Color(0.6, 0.55, 0.49), Color(0.86, 0.84, 0.78), Color(0.76, 0.73, 0.66)]
+
+static func especie(k: int, lod: int) -> ArrayMesh:
+	return arbol(k * 31 + 5, ESPECIES[k][0], ESPECIES[k][1], lod)
+
+# Cómo se abren las ramas de los árboles con silueta propia: por cada rama, [altura en el tronco, largo, cuánto sube, tamaño de la copa]
+static func _porte(tipo: int, b: int, r: RandomNumberGenerator) -> Array:
+	match tipo:
+		CEIBA: # tronco limpio y un paraguas ancho hasta arriba
+			return [0.80 + 0.025 * b, r.randf_range(0.27, 0.36), r.randf_range(0.18, 0.34), r.randf_range(0.105, 0.14)]
+		GUARUMO: # candelabro: pocas ramas desnudas que terminan en un plato de hojas
+			return [0.56 + 0.065 * b, 0.27 - 0.022 * b, 0.75, 0.105]
+	# matapalo: ramas bajas y muy tendidas, copa ancha
+	return [0.44 + 0.065 * b, r.randf_range(0.31, 0.42) * (1.0 - 0.055 * b), r.randf_range(0.28, 0.45), r.randf_range(0.14, 0.18)]
+
 static func arbol(semilla: int, alto: float, tipo: int, lod: int) -> ArrayMesh:
 	var r := RandomNumberGenerator.new()
 	r.seed = semilla
@@ -95,14 +114,23 @@ static func arbol(semilla: int, alto: float, tipo: int, lod: int) -> ArrayMesh:
 	var inc := Vector3(r.randf_range(-0.12, 0.12), 0, r.randf_range(-0.12, 0.12))
 	var seg: int = [12, 6, 4][lod]
 	var grueso := alto * r.randf_range(0.020, 0.028)
+	match tipo:
+		MATAPALO: grueso = alto * 0.031
+		GUARUMO: grueso = alto * 0.0125
+		CEIBA:
+			grueso = alto * 0.024
+			inc *= 0.4
 	for i in seg + 1:
 		var t := pow(float(i) / seg, 1.35)
 		pts.append(Vector3(inc.x * alto * t * t + sin(t * 5.0 + semilla) * 0.25 * t, alto * 0.86 * t - 0.6, inc.z * alto * t * t + cos(t * 4.0 + semilla) * 0.25 * t))
 		rad.append(grueso * (1.0 - 0.68 * t))
-	_tubo(st, pts, rad, [18, 8, 5][lod], 5 if tipo != 2 else 0, r.randf() * 3.0)
+	_tubo(st, pts, rad, [18, 8, 5][lod], {LISO: 0, GUARUMO: 0, CEIBA: 4}.get(tipo, 5), r.randf() * 3.0, 2.5 if tipo == CEIBA else 1.7)
 	var copas := []
 	var ramas_ := []
 	var ramas := r.randi_range(6, 9)
+	var propio := tipo >= MATAPALO
+	if propio:
+		ramas = {MATAPALO: 7, GUARUMO: 6, CEIBA: 7}[tipo]
 	for b in ramas:
 		var t := lerpf(0.52, 0.98, float(b) / (ramas - 1))
 		var a := b * 2.4 + r.randf_range(-0.4, 0.4)
@@ -110,17 +138,30 @@ static func arbol(semilla: int, alto: float, tipo: int, lod: int) -> ArrayMesh:
 		var base: Vector3 = pts[int(i0)].lerp(pts[int(i0) + 1], i0 - int(i0))
 		var l := alto * lerpf(0.34, 0.16, float(b) / (ramas - 1)) * r.randf_range(0.8, 1.15)
 		var fin := base + Vector3(cos(a), r.randf_range(0.35, 0.65), sin(a)) * l
+		var copa := 0.0
+		if propio:
+			var q := _porte(tipo, b, r)
+			i0 = q[0] * seg
+			base = pts[int(i0)].lerp(pts[int(i0) + 1], i0 - int(i0))
+			l = alto * q[1]
+			fin = base + Vector3(cos(a), q[2], sin(a)) * l
+			copa = alto * q[3]
 		if lod < 2:
-			var medio := base.lerp(fin, 0.5) + Vector3(0, -0.12 * l, 0)
+			var medio := base.lerp(fin, 0.5) + Vector3(0, (-0.22 if tipo == GUARUMO else -0.12) * l, 0)
 			ramas_.append(medio + Vector3(0, grueso * 0.2, 0))
-			_tubo(st, [base, medio, fin], [grueso * 0.30, grueso * 0.2, grueso * 0.08], [7, 5][lod])
-		copas.append([fin, alto * r.randf_range(0.125, 0.185)])
-	copas.append([pts[-1] + Vector3(0, alto * 0.05, 0), alto * 0.19])
+			_tubo(st, [base, medio, fin], [grueso * 0.30, grueso * 0.2, grueso * 0.08] if tipo != GUARUMO else [grueso * 0.55, grueso * 0.45, grueso * 0.3], [7, 5][lod])
+			if tipo == MATAPALO and b < 5:
+				# raíces que bajan de las ramas y se vuelven troncos delgados
+				var baja := base.lerp(medio, 0.75 + 0.12 * (b % 3))
+				var pie := Vector3(baja.x * 0.86, -0.6, baja.z * 0.86)
+				_tubo(st, [baja, baja.lerp(pie, 0.5) + Vector3(sin(b * 2.0), 0, cos(b * 2.0)) * 0.18, pie], [grueso * 0.08, grueso * 0.11, grueso * 0.17], [6, 4][lod])
+		copas.append([fin, copa if propio else alto * r.randf_range(0.125, 0.185)])
+	copas.append([pts[-1] + Vector3(0, alto * 0.05, 0), alto * {GUARUMO: 0.115, CEIBA: 0.15}.get(tipo, 0.19)])
 	if lod < 2:
 		perchas[semilla] = ramas_.slice(0, 5)
 	st.generate_tangents()
 	var malla := st.commit()
-	malla.surface_set_material(0, corteza(Color(0.66, 0.58, 0.5) if tipo != 1 else Color(0.8, 0.78, 0.72)))
+	malla.surface_set_material(0, corteza(CORTEZAS[tipo]))
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var centro := Vector3.ZERO
@@ -130,26 +171,41 @@ static func arbol(semilla: int, alto: float, tipo: int, lod: int) -> ArrayMesh:
 	# en el celular las copas cercanas llevan más racimos y más chicos: con pocos y grandes se veían como parches
 	var por: int = [58, 32 if Estado.movil else 20, 12 if Estado.movil else 8][lod]
 	var tam: float = alto * [0.042, 0.056 if Estado.movil else 0.068, 0.094 if Estado.movil else 0.112][lod]
+	if tipo == GUARUMO:
+		_platos(st, copas, tam, por / 2, r)
+		copas = []
+	var plano := 0.40 if tipo == CEIBA else 0.62
 	for c in copas:
 		for k in por:
 			var d := Vector3(r.randfn(), r.randfn() * 0.62, r.randfn()).normalized()
 			var rr: float = c[1] * pow(r.randf(), 0.35)
-			var p: Vector3 = c[0] + Vector3(d.x, d.y * 0.62, d.z) * rr
+			var p: Vector3 = c[0] + Vector3(d.x, d.y * plano, d.z) * rr
 			var fuera := (p - centro).normalized()
 			var ao := clampf(0.42 + 0.5 * (rr / c[1]) * (0.55 + 0.45 * d.y) + 0.25 * fuera.y, 0.25, 1.15)
 			var n := (d + Vector3(r.randf_range(-0.8, 0.8), r.randf_range(-0.2, 1.0), r.randf_range(-0.8, 0.8))).normalized()
-			_racimo(st, p, n, tam * r.randf_range(0.75, 1.3), (r.randi() % 2) + (2 if tipo == 1 else 0), ao, (d * 0.55 + fuera * 0.6 + Vector3(0, 0.45, 0)).normalized(), r)
+			_racimo(st, p, n, tam * r.randf_range(0.75, 1.3), r.randi() % 2, ao, (d * 0.55 + fuera * 0.6 + Vector3(0, 0.45, 0)).normalized(), r)
 	# lianas que cuelgan
-	if lod == 0:
-		for k in 7:
+	if (lod == 0 and tipo != GUARUMO) or (lod == 1 and tipo == MATAPALO and Estado.movil):
+		for k in 7 if lod == 0 else 4:
 			var c: Array = copas[r.randi() % copas.size()]
 			var arriba: Vector3 = c[0] + Vector3(r.randf_range(-1, 1), -0.2, r.randf_range(-1, 1)) * c[1] * 0.6
 			var largo := r.randf_range(0.25, 0.6) * arriba.y
 			for q in int(largo / 0.5):
 				_racimo(st, arriba - Vector3(sin(q * 0.4) * 0.15, q * 0.5, 0), Vector3(r.randf() - 0.5, 0.15, r.randf() - 0.5).normalized(), 0.3, 0, 0.6, Vector3(0.3, 0.7, 0.3).normalized(), r)
 	st.commit(malla)
-	malla.surface_set_material(1, hojas("texturas/racimos.webp", 1.0, 0.45, [Color(0.78, 0.95, 0.62), Color(0.9, 1.05, 0.75), Color(1.0, 1.0, 0.62)][tipo]))
+	malla.surface_set_material(1, hojas("texturas/racimos.webp", 1.0, 0.45, TINTES[tipo]))
 	return malla
+
+# hojas grandes en rueda, un plato por rama: es lo que hace distinto al guarumo de lejos
+static func _platos(st: SurfaceTool, copas: Array, tam: float, por: int, r: RandomNumberGenerator) -> void:
+	for c in copas:
+		for k in por:
+			var a := k * 2.4 + r.randf_range(-0.2, 0.2)
+			var lejos_ := sqrt((k + 0.5) / por)
+			var fuera := Vector3(cos(a), 0, sin(a))
+			var p: Vector3 = c[0] + fuera * c[1] * lejos_ + Vector3(0, c[1] * (0.32 - 0.5 * lejos_ * lejos_), 0)
+			var n := (Vector3.UP + fuera * (0.25 + 0.75 * lejos_) + Vector3(r.randf_range(-0.2, 0.2), 0, r.randf_range(-0.2, 0.2))).normalized()
+			_racimo(st, p, n, tam * r.randf_range(0.95, 1.3), 2 + k % 2, 0.62 + 0.4 * lejos_, (n + Vector3.UP * 0.4).normalized(), r)
 
 static func arbusto() -> ArrayMesh:
 	# mata redonda de un metro de radio, con los mismos racimos de las copas
@@ -166,6 +222,36 @@ static func arbusto() -> ArrayMesh:
 		_racimo(st, p, n, r.randf_range(0.30, 0.46), r.randi() % 4, 0.45 + 0.6 * sube, (d + Vector3(0, 0.5, 0)).normalized(), r)
 	var malla := st.commit()
 	malla.surface_set_material(0, hojas("texturas/racimos.webp", 1.0, 0.45, Color(0.78, 0.95, 0.62)))
+	return malla
+
+static func helecho() -> ArrayMesh:
+	# mata de helecho de metro y cuarto de radio: frondas que salen del centro y se doblan
+	var r := RandomNumberGenerator.new()
+	r.seed = 41
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f in 9:
+		var a := f * 2.4 + r.randf_range(-0.2, 0.2)
+		var fuera := Vector3(cos(a), 0, sin(a))
+		var lado := Vector3(-sin(a), 0, cos(a)) * r.randf_range(0.23, 0.31)
+		var largo := r.randf_range(1.2, 1.6)
+		var ang := lerpf(1.25, 0.65, f / 8.0)
+		var p := fuera * 0.05
+		var ant := []
+		for k in 4:
+			var t := k / 3.0
+			var fila := [p + lado, p - lado, 0.98 - t * 0.96, (Vector3.UP * cos(ang) - fuera * sin(ang) + Vector3.UP * 0.5).normalized(), Color.WHITE * (0.5 + 0.55 * t)]
+			if k > 0:
+				for q in [[ant, 0], [fila, 0], [ant, 1], [ant, 1], [fila, 0], [fila, 1]]:
+					st.set_color(q[0][4])
+					st.set_normal(q[0][3])
+					st.set_uv(Vector2(q[1], q[0][2]))
+					st.add_vertex(q[0][q[1]])
+			ant = fila
+			p += (fuera * cos(ang) + Vector3(0, sin(ang), 0)) * largo / 3.0
+			ang -= 0.75
+	var malla := st.commit()
+	malla.surface_set_material(0, hojas("texturas/fronda.webp", 1.0, 0.7, Color(0.9, 1.08, 0.72)))
 	return malla
 
 static func palma(semilla: int, alto: float, lod: int) -> ArrayMesh:
@@ -282,7 +368,7 @@ static func pasto(briznas := 62, ancho := 1.0, lejos := false) -> ArrayMesh:
 
 # ---------- árboles lejanos: una foto con relieve en lugar de miles de hojas ----------
 const FOTOS := {"a0": [0, 9], "a1": [1, 10], "a2": [2, 11], "a3": [3, 12], "a4": [4, 13], "a5": [5, 14], "p0": [6, 6], "p1": [7, 7], "p2": [8, 8]}
-const LADO := {"a0": 19.0, "a1": 23.0, "a2": 16.0, "a3": 27.0, "a4": 14.0, "a5": 21.0, "p0": 9.6, "p1": 11.6, "p2": 13.6}  # metros que cubre cada foto
+const LADO := {"a0": 19.0, "a1": 19.5, "a2": 16.0, "a3": 27.0, "a4": 16.5, "a5": 26.0, "p0": 9.6, "p1": 11.6, "p2": 13.6}  # metros que cubre cada foto
 
 static func semilla(clave: String) -> int:
 	var k := int(clave.substr(1))

@@ -667,6 +667,12 @@ func _config_dedo() -> void:
 	imagen("brocha.png", Rect2(x - 20, 180, _x1 - x + 20, 110), Color(0.32, 0.29, 0.26))
 	cabe(Vector2(x + 14, 250), act[1], _x1 - x - 50, 44, HUESO)
 	var alto := parrafo(Vector2(x, 346), act[3], _x1 - x, 37, Color(0.86, 0.82, 0.75))
+	if act[0] == "brillo":
+		# muestra: tres tonos de noche; con buen brillo se distinguen los tres
+		for k in 3:
+			var c: float = [0.035, 0.07, 0.13][k] * Estado.config.brillo / 100.0
+			placa(Rect2(x + k * 190, 400 + alto, 176, 150), Color(c * 0.8, c, c * 1.3), Color(HUESO, 0.12), 2)
+		parrafo(Vector2(x, 610 + alto), "Deja el brillo donde distingas los tres cuadros.", _x1 - x, 32, APAGADO)
 	if act[0] == "botones":
 		# muestra a escala de cómo van a quedar
 		boton_grande(self, "arco", Vector2((x + _x1) / 2, 480 + alto), 119.0 * Estado.config.botones / 100.0)
