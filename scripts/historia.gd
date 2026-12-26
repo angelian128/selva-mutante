@@ -57,6 +57,8 @@ var _alfa = null
 var _refugio: Node3D
 var _camp := {}
 var _escena := false
+const SOBRE_PASTO := Vector3(0, 0.9, 0)
+var _t_silueta := 7.0    # segundos tranquilos antes de que aparezca la silueta
 var _estacion
 var _cueva
 var _ruinas
@@ -719,6 +721,8 @@ func _process(_d: float) -> void:
 	if paso() == 7 and j.distance_to(s.estacion) < 24.0:
 		_avanzar()
 		juego.hud.decir("Paredes, en medio de la nada. Alguien trabajaba aquí.", 5)
+	if paso() == 4 and not _escena and not Estado.partida.get("silueta", false):
+		_esperar_silueta(_d)
 	if paso() == 5 and Engine.get_process_frames() % 30 == 0:
 		_pensar()
 	if paso() == 5 and not _escena and j.distance_to(s.mirador) < 13.0:
@@ -780,6 +784,109 @@ func _donde_se_vea() -> Vector3:
 				mp = n
 				mejor = p
 	return mejor
+
+func _esperar_silueta(d: float) -> void:
+	# solo en un momento tranquilo: en tierra, sin panel, sin nadie cerca que lo persiga
+	var jug = juego.jugador
+	var calma: bool = jug.libre and not jug.nadando and not jug.muerto and jug.is_on_floor() and not jug.apuntando and juego.hud.callado() and not juego.hud.ocupado() and not juego.panel.visible
+	if not calma or juego.animales.any(func(a): return a.vivo() and a.estado in ["persigue", "ataca"]):
+		_t_silueta = maxf(_t_silueta, 3.0)
+		return
+	_t_silueta -= d
+	if _t_silueta > 0.0:
+		return
+	var p = _lugar_silueta()
+	if p == null:
+		# aquí no hay vista; se intenta más adelante
+		_t_silueta = 4.0
+		return
+	_silueta(p)
+
+func _lugar_silueta():
+	# un punto en tierra, a lo lejos y a la vista, de preferencia un poco más alto y hacia donde ya se está mirando. null si no hay
+	var m = juego.mundo
+	var j: Vector3 = juego.jugador.global_position
+	var frente: Vector3 = -juego.jugador.cam.global_basis.z
+	var l := []
+	for k in 120:
+		var g := k * 2.4
+		var r := 24.0 + 16.0 * fmod(k * 0.618, 1.0)
+		var p: Vector3 = m.suelo(j.x + cos(g) * r, j.z + sin(g) * r)
+		# muy arriba, las copas de los árboles lo taparían
+		if p.y < 0.4 or m.pendiente(p.x, p.z) > 0.12 or p.y - j.y > 4.5 or p.y - j.y < -4.0:
+			continue
+		var v := Vector2(p.x - j.x, p.z - j.z).normalized()
+		l.append([v.dot(Vector2(frente.x, frente.z).normalized()) * 2.0 + clampf((p.y - j.y) * 0.25, -1.0, 1.5), p])
+	l.sort_custom(func(a, b): return a[0] > b[0])
+	for q in l.slice(0, 50):
+		var o := _ojo_escena(q[1]) + SOBRE_PASTO
+		if _tapado(o, q[1]) == 0.0 and _sin_ramas(o, q[1]):
+			return q[1]
+	return null
+
+func _sin_ramas(o: Vector3, p: Vector3) -> bool:
+	# ningún árbol pegado a la línea de vista: aunque el tronco no estorbe, las hojas sí
+	var a := Vector2(o.x, o.z)
+	var b := Vector2(p.x, p.z)
+	for k in 9:
+		var q := a.lerp(b, k / 8.0)
+		for x in range(floori((q.x - 4.0) / 16.0), floori((q.x + 4.0) / 16.0) + 1):
+			for z in range(floori((q.y - 4.0) / 16.0), floori((q.y + 4.0) / 16.0) + 1):
+				for t in juego.mundo.troncos.get(Vector2i(x, z), []):
+					if Geometry2D.get_closest_point_to_segment(Vector2(t.x, t.y), a, b).distance_to(Vector2(t.x, t.y)) < t.z + 3.2:
+						return false
+	return true
+
+func _silueta(p: Vector3) -> void:
+	# la selva se calla y algo con luces moradas mira desde lejos. No hay pelea: solo se va
+	_escena = true
+	Estado.partida.silueta = true
+	var jug = juego.jugador
+	create_tween().tween_property(juego.sonido, "calla", 0.0, 1.2)
+	juego.hud.decir("De pronto se callaron todos los pájaros.", 3)
+	await get_tree().create_timer(2.4, false).timeout
+	var a = juego.crear_animal("alfa", p)
+	a.fijo = true
+	a.mirar(jug.global_position)
+	a.animar("idle", 0.7)
+	# casi negro, solo se le ven las luces: su cara se guarda para el Mirador
+	for q in a._m.mats:
+		if q is ShaderMaterial:
+			q.set_shader_parameter("luz", 0.1)
+			q.set_shader_parameter("fuerza", 5.0)
+	jug.libre = false
+	jug.velocity = Vector3.ZERO
+	juego.hud.cine = true
+	var cam := Camera3D.new()
+	juego.add_child(cam)
+	cam.far = jug.cam.far
+	cam.fov = jug.cam.fov
+	var inicio: Transform3D = jug.cam.global_transform
+	var fin := Transform3D(Basis(), _ojo_escena(p) + SOBRE_PASTO).looking_at(p + Vector3(0, 1.3, 0), Vector3.UP)
+	cam.global_transform = inicio
+	cam.make_current()
+	Estado.son3d("ronca", p, 10.0, 0.6)
+	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_method(func(k): cam.global_transform = inicio.interpolate_with(fin, k), 0.0, 1.0, 1.3)
+	t.parallel().tween_property(cam, "fov", 17.0, 2.6)
+	await get_tree().create_timer(4.0, false).timeout
+	# da la vuelta y se va
+	a.fijo = false
+	a.estado = "huye"
+	a._espera = 60.0
+	await get_tree().create_timer(1.5, false).timeout
+	jug.mirar_a(p + Vector3(0, 1.3, 0))
+	jug.cam.make_current()
+	cam.queue_free()
+	juego.hud.cine = false
+	jug.libre = true
+	_escena = false
+	juego.hud.decir("Eso no era un jaguar. Los jaguares no brillan.", 5)
+	create_tween().tween_property(juego.sonido, "calla", 1.0, 5.0)
+	juego.guardar()
+	await get_tree().create_timer(3.0, false).timeout
+	juego.animales.erase(a)
+	a.queue_free()
 
 func _encuentro() -> void:
 	_escena = true
