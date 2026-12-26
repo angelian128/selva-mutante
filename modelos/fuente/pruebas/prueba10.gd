@@ -17,16 +17,18 @@ func _initialize():
 	while not g.listo: await process_frame
 	g.hud._linea = -1; g.jugador.libre = true; var j = g.jugador; var s: Dictionary = g.mundo.sitios; j._sin_dano = 1e9
 	# turnos: cuatro jaguares, nunca más de dos atacando, y todos acaban atacando
-	g.manadas.set_process(false); limpia(); ir(s.arena); var l := []; var quien := {}; var tope := 0
+	g.manadas.set_process(false); limpia(); ir(s.arena); var l := []; var quien := {}; var tope := 0; var junto := {}; var pega := 0.0
 	for k in 4: l.append(trae("jaguar_mutante", s.arena + Vector3(cos(k * PI / 2), 0, sin(k * PI / 2)) * 12.0))
 	for k in 900:
 		await physics_frame; var n := 0
-		for a in l: if a.estado == "ataca": n += 1; quien[a] = true
+		for a in l:
+			if a.estado == "ataca": n += 1; quien[a] = true
+			# el que acaba de morder tarda un momento en apartarse; lo malo sería que se quedara
+			var espera_cerca: bool = a.estado != "ataca" and not a in g.pelea._turnos and a.global_position.distance_to(j.global_position) < 1.8
+			junto[a] = junto.get(a, 0.0) + 1.0 / 60 if espera_cerca else 0.0; pega = maxf(pega, junto[a])
 		tope = maxi(tope, n)
 	ok(tope <= 2 and tope > 0, "de cuatro jaguares atacan a la vez %d" % tope); ok(quien.size() == 4, "en 15 s atacaron %d de 4" % quien.size())
-	var pega: float = 1e9
-	for a in l: if a.estado != "ataca" and not a in g.pelea._turnos: pega = minf(pega, a.global_position.distance_to(j.global_position))
-	ok(pega > 1.0, "los que esperan no se enciman (el más cercano a %.1f m)" % pega)
+	ok(pega < 1.2, "los que esperan no se quedan pegados (se apartan en %.1f s)" % pega)
 	# leyendo o platicando nadie ataca
 	j.libre = false; await espera(1.6); var n2 := 0
 	for k in 180: await physics_frame; for a in l: if a.estado == "ataca": n2 += 1
