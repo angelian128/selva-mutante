@@ -240,6 +240,36 @@ def ambientes():
     sale('trueno', [orillas(tr[:int(5.5 * R)], 0.01, 3.0)], 0.45, 1)
 
 
+# ---------- avisos de ataque: cada golpe especial se reconoce sin ver al animal ----------
+def avisos():
+    # se distinguen por el ritmo y la altura, que es lo que llega entre el ruido de la pelea y en la bocina del teléfono
+    arena = [recorta(lee(x)) for x in f('fantozzi/x/*/flac/*Sand*')]
+    def subida(seg, a, b):
+        t = np.arange(int(seg * R)) / R
+        return t, 2 * np.pi * np.cumsum(a * (b / a) ** (t / seg)) / R
+    # embestida: rasca el suelo dos veces y resopla
+    rasca = [orillas(nivel(banda(tono(arena[i], 0.8), 250, 4500), 1)[:int(0.17 * R)], 0.004, 0.05) for i in (0, 2)]
+    casco = nivel(golpe_grave(260, 130, 0.09), 1)
+    bufido = ruido(0.22, 500, 3200) * np.sin(np.linspace(0, np.pi, int(0.22 * R))) ** 0.7
+    sale('va_embiste', [suma((rasca[0], 0, 1), (casco, 0, 0.7), (rasca[1], 0.2, 1), (casco, 0.2, 0.7), (nivel(bufido, 1), 0.42, 0.9))], 0.42)
+    # pisotón: un solo bramido hondo que crece hasta el golpe
+    t, w = subida(0.68, 130, 330)
+    crece = (t / 0.68) ** 1.6
+    hondo = np.tanh(2.2 * (np.sin(w) + 0.8 * np.sin(2 * w) + 0.6 * np.sin(3 * w)) * (1 + 0.5 * np.sin(2 * np.pi * 27 * t)))
+    sale('va_pisa', [orillas(nivel(hondo, 1) * crece + nivel(ruido(0.68, 150, 700), 0.5) * crece, 0.01, 0.04)], 0.42)
+    # escupitajo: gárgaras, burbujas cada vez más seguidas y agudas
+    capas = []
+    for i, x in enumerate(np.cumsum([0, 0.11, 0.095, 0.08, 0.065, 0.055, 0.045])):
+        u, g = subida(0.075, 260 + 75 * i, 620 + 170 * i)
+        capas.append((np.sin(g) * np.sin(np.pi * u / 0.075) ** 0.6, x, 0.7 + 0.05 * i))
+    baba = banda(lee(f('agua40/x/**/slime_03.ogg')[0]), 300, 5000)
+    sale('va_escupe', [suma(*capas, (nivel(baba, 1)[:int(0.5 * R)], 0, 0.45))], 0.4)
+    # salto: siseo agudo que se tensa y se corta de golpe
+    t, w = subida(0.55, 900, 2300)
+    sis = nivel(ruido(0.55, 2800, 9000), 1) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * np.cumsum(18 + 40 * t) / R)))
+    sale('va_salta', [orillas((sis * 0.8 + 0.45 * np.sin(w)) * (0.25 + 0.75 * t / 0.55), 0.01, 0.012)], 0.36)
+
+
 # ---------- lugares: lo que solo se oye en la cueva, las ruinas, la estación y el pantano ----------
 def lugares():
     # cascada: golpe hondo, cortina y salpicadura
@@ -297,7 +327,7 @@ def menus():
     sale('aviso', [suma((nivel(banda(tono(m[3], 0.8), 200), 1), 0, 0.5), (cristal(0.4, 1174, 3), 0, 0.5))], 0.34)
 
 
-tareas = [pasos, armas, aves, fauna, fieras, ambientes, lugares, menus]
+tareas = [pasos, armas, aves, fauna, fieras, ambientes, lugares, avisos, menus]
 if __name__ == '__main__':
     os.makedirs(SAL, exist_ok=True)
     from concurrent.futures import ProcessPoolExecutor

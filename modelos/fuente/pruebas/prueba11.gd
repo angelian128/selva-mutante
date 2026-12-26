@@ -24,8 +24,8 @@ func _initialize():
 		limpia(); j._sin_dano = 1e9; var a = trae(par[0], Vector3(par[1], 0, 0)); a._descanso_esp = 0.0; var v := {}; var rojo := true
 		for k in 900:
 			await physics_frame
-			if a._especial != "" and not v.has(a._especial): v[a._especial] = true; rojo = rojo and a.aviso > 0.5
-		ok(not v.is_empty() and v.keys().all(func(x): return x in par[2]) and rojo, "%s: %s, con aviso" % [par[0], v.keys()])
+			if a._especial != "" and not v.has(a._especial): v[a._especial] = true; rojo = rojo and a.aviso > 0.5 and E._ultima.has("va_" + a._especial)
+		ok(not v.is_empty() and v.keys().all(func(x): return x in par[2]) and rojo, "%s: %s, con aviso propio" % [par[0], v.keys()])
 	# embestida: pega si te quedas, falla si te quitas, y no da la vuelta
 	limpia(); var c = trae("ciervo_mutante", Vector3(10, 0, 0)); await especial(c, "embiste"); await espera(1.6); ok(j.vida < 95, "la embestida pega a quien se queda (vida %d)" % j.vida)
 	limpia(); c = trae("ciervo_mutante", Vector3(10, 0, 0)); await especial(c, "embiste"); await espera(0.72); ir(s + Vector3(0, 0, 4)); var r0: float = c._rumbo; await espera(0.9); ok(j.vida > 99 and absf(angle_difference(r0, c._rumbo)) < 0.1, "si te quitas pasa de largo, sin corregir")

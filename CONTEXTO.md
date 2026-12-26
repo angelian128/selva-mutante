@@ -426,7 +426,8 @@ Cañón Rojo instala un programa (`sw.js`) que guarda copias de todo lo que hay 
 - `sonidos/` lo arman `modelos/fuente/sonido/fabricar.py` (efectos, animales y ambiente) y `musica.py` (música y frases), desde grabaciones **CC0** listadas en `fuentes.txt`. Los pocos `.mp3` que quedan son de antes.
 - `scripts/sonido.gd` decide qué se oye: ambiente según hora, lluvia y lugar; pasos según el suelo; voz de cada animal (`VOCES`); y la música. Explorar suena 80 segundos y luego descansa; peligro, pelea y jefe entran al compás.
 - Un animal nuevo necesita su línea en `VOCES`. Las variantes se llaman `nombre`, `nombre1`, `nombre2`... y nunca se repite la misma dos veces seguidas.
-- Cada lugar suena distinto (`lugar()`, `pisada()` y `_del_lugar()` en `sonido.gd`). Un lugar nuevo necesita su medida en `lugar()`. `bash oir.sh oir_lugares` los graba. Tope de memoria: 135 MB; en la última medida, 134 en navegador simulado.
+- Cada lugar suena distinto (`lugar()`, `pisada()` y `_del_lugar()` en `sonido.gd`). Un lugar nuevo necesita su medida en `lugar()`. `bash oir.sh oir_lugares` los graba. Tope de memoria: 135 MB, y ya se llegó: lo que se agregue obliga a quitar algo.
+- Cada ataque especial tiene su aviso, `va_` más el nombre del ataque (`va_embiste`, `va_pisa`, `va_escupe`, `va_salta`). Un ataque nuevo en `ESPECIALES` necesita el suyo; `prueba8` lo revisa.
 - En el navegador cada segundo de sonido ocupa unos 0.38 MB ya descomprimido, sin importar cuánto pese el archivo: cuidar la **duración**. `node modelos/fuente/pruebas/sonido.js <dirección>` lo mide.
 - `modelos/fuente/pruebas/oir.sh` graba lo que de verdad sale del juego.
 
