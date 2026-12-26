@@ -30,7 +30,7 @@ func _initialize():
 	await andar(o + Vector3(1.0, 0, 0), 6); ok(absf(g.jugador.global_position.y - 1.5) < 0.15 and not g.jugador.nadando, "piso firme en el estanque (%.2f)" % g.jugador.global_position.y)
 	d = await andar(o + Vector3(-3.9, 0, 0), 6); ok(d < 0.6 and g.jugador.global_position.y > 1.75, "sale del estanque caminando")
 	# quien lleva muchas vueltas recibe la respuesta de una cabeza
-	r._mira = [2, 0, 1]; r._giros = 13; g.hud._frase = ["", 0.0, ""]; r._girar(0); await espera(1.0); ok("mirar al" in str(g.hud._frase[0]) + str(g.hud._dialogo), "tras muchas vueltas dice hacia dónde va una"); r._mira = [2, 0, 1]; r._nodos[0].rotation.y += PI / 2; r._giros = 0; callar()
+	r._mira = [2, 0, 1]; r._giros = 13; g.hud._frase = ["", 0.0, ""]; r._girar(0); await espera(1.0); ok("El venado debe mirar al este." in str(g.hud._frase[0]) + str(g.hud._dialogo), "tras muchas vueltas dice hacia dónde va una"); r._mira = [2, 0, 1]; r._nodos[0].rotation.y += PI / 2; r._giros = 0; callar()
 	# un giro no basta; con las tres bien, se abre
 	await andar(o + Vector3(-3.6, 0, -2.9), 6); var v := 0
 	for q in [["el jaguar", Vector3(-3.6, 0, -2.9), 3], ["la serpiente", Vector3(3.6, 0, 2.9), 1], ["el venado", Vector3(3.6, 0, -2.9), 3]]:
