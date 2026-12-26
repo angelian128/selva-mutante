@@ -284,6 +284,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba_brujula` | Corre siguiendo solo la brújula en seis viajes largos, dos desde donde antes se atoraba: llega, casi no nada y casi no topa |
 | `prueba_botones` | Mover los botones y el modo zurdo, solo con toques: no se enciman, se guardan y responden en su lugar nuevo |
 | `prueba_marca` | La marca propia del mapa: se pone con un toque, la brújula lleva hasta ella y se quita al llegar |
+| `prueba_llamadas` | Inés llama por la radio de mano según el lugar o el momento: nunca a media pelea, ni seguido, ni repetido, y calla si cazaste al Primero |
 | `prueba_regreso` | El resumen al volver tras tres días o más: sale cuando toca, enseña lo que menos se usó y se quita al primer toque |
 | `prueba_letra` | Letra grande (Ajustes, General): ninguna misión con ningún encargo llega a la palanca, la frase más larga cabe con botones de 80 a 120 % y todas las notas entran en su hoja |
 | `prueba_camara` | La cámara no atraviesa los muros de la estación, ni el cazador tapa la pantalla de espaldas a uno |

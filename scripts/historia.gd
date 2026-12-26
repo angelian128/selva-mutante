@@ -19,6 +19,21 @@ const PASOS := [
 	["CAPÍTULO 4 · EL PRIMERO", "Decide para quién es el antídoto", 1],
 	["EL VALLE", "El valle es tuyo. Explora, caza y mejora", 1],
 ]
+const ENTRE_LLAMADAS := 100.0
+# lo que Inés dice por la radio de mano, cada cosa una sola vez. Primero lo que toca al lugar o al momento; al final, plática
+const LLAMADAS := {
+	"cueva": [["Inés", "Tu voz hace eco. ¿Es la cueva de la cascada? Mi mamá dibujó esas pinturas en la pared de mi cuarto."]],
+	"ruinas": [["Inés", "¿Estás junto a las tres cabezas? Mi mamá decía que cada una cuida algo distinto."]],
+	"pantano": [["Inés", "Se oye raro de tu lado, como copas de vidrio. ¿Dónde te metiste?"]],
+	"mirador": [["Inés", "Mi mamá me escribió de ese cerro. Decía que desde ahí el valle parece dormido."]],
+	"herida": [["Inés", "Respiras raro. Siéntate un momento y véndate. Te espero."]],
+	"lluvia": [["Inés", "¿Eso es lluvia? Hace once años que no oigo llover en el valle."]],
+	"noche": [["Inés", "Ya es de noche por allá. Deja la radio prendida, si quieres. No tienes que hablar."]],
+	"perdido": [["Inés", "Si no encuentras el camino, sigue tu brújula. Yo no me muevo de aquí."]],
+	"nela": [["Inés", "¿Cómo se llama tu hermana? Cuéntame de ella."], ["Tú", "Nela. Es terca, y se ríe de sus chistes antes de terminarlos."], ["Inés", "Ya me cayó bien."]],
+	"zapatos": [["Inés", "Cuando era cachorro, Primero dormía encima de mis zapatos para que no me fuera a la escuela."]],
+	"azul": [["Inés", "Hoy la lectura del río salió limpia por primera vez. Lloré un poquito. No le digas a nadie."]],
+}
 const NOTAS := {
 	"bote": ["Lo que le prometí a Nela", "Primero enfermó el río. Luego los peces, los venados y mi hermana: fiebre, y una luz morada bajo la piel.\n\nLo único nuevo eran unas huellas junto al agua. Cuatro dedos, demasiado grandes. Le prometí a Nela cazar a ese animal y volver con la cura.\n\nTres semanas río arriba. Anoche partió mi bote en dos. Tragué agua. Sabe a metal."],
 	"campamento": ["Marcas en un tronco", "Alguien acampó aquí antes que yo. Dejó una fecha de hace once años y una sola frase:\n\n\"No tomes del agua que brilla\"."],
@@ -57,6 +72,9 @@ var _alfa = null
 var _refugio: Node3D
 var _camp := {}
 var _escena := false
+var _t_llamada := 60.0   # segundos tranquilos hasta la próxima llamada de Inés
+var _t_sin_avance := 0.0
+var _mejor_meta := [-1, 1e9]
 const SOBRE_PASTO := Vector3(0, 0.9, 0)
 var _t_silueta := 7.0    # segundos tranquilos antes de que aparezca la silueta
 var _estacion
@@ -721,6 +739,7 @@ func _process(_d: float) -> void:
 	if paso() == 7 and j.distance_to(s.estacion) < 24.0:
 		_avanzar()
 		juego.hud.decir("Paredes, en medio de la nada. Alguien trabajaba aquí.", 5)
+	_ver_llamadas(_d)
 	if paso() == 4 and not _escena and not Estado.partida.get("silueta", false):
 		_esperar_silueta(_d)
 	if paso() == 5 and Engine.get_process_frames() % 30 == 0:
@@ -785,11 +804,63 @@ func _donde_se_vea() -> Vector3:
 				mejor = p
 	return mejor
 
+func _tranquilo() -> bool:
+	# el jaguar ciego ronda su cueva todo el tiempo: afuera, sin tenerlo cerca, no cuenta como pelea
+	var jug = juego.jugador
+	return not _escena and jug.libre and not jug.nadando and not jug.muerto and jug.is_on_floor() and not jug.apuntando and juego.hud.callado() and not juego.hud.ocupado() and not juego.hud.cine and not juego.panel.visible and not juego.animales.any(func(a): return is_instance_valid(a) and a.vivo() and a.estado in ["persigue", "ataca"] and not (a.guion and a.global_position.distance_to(jug.global_position) > 9.0))
+
+func _ver_llamadas(d: float) -> void:
+	# Inés habla de vez en cuando: nunca a media pelea, ni seguido, ni dos veces lo mismo
+	if not ines_habla() or paso() in [13, 14]:
+		return
+	_t_sin_avance += d
+	_t_llamada -= d
+	if _t_llamada > 0.0 or Engine.get_process_frames() % 20 != 0 or not _tranquilo():
+		return
+	var id := _que_llamada()
+	if id == "":
+		return
+	Estado.partida.get_or_add("llamadas", []).append(id)
+	_t_llamada = ENTRE_LLAMADAS
+	Estado.son("radio", -8)
+	juego.hud.platica(LLAMADAS[id].duplicate())
+
+func _que_llamada() -> String:
+	var ya: Array = Estado.partida.get("llamadas", [])
+	var j: Vector3 = juego.jugador.global_position
+	var retos := {"cueva": [_cueva, 13.0], "ruinas": [_ruinas, 19.0], "pantano": [_pantano, 24.0]}
+	for id in retos:
+		if retos[id][0].global_position.distance_to(j) < retos[id][1]:
+			if not id in ya:
+				return id
+			# ya comentó el lugar; lo demás estorbaría al reto
+			if not retos[id][0].hecho:
+				return ""
+	# si lleva rato sin acercarse a su misión
+	var m = marca()
+	if m != null:
+		var falta: float = m.distance_to(j)
+		if _mejor_meta[0] != paso() or falta < _mejor_meta[1] - 15.0 or falta < 30.0:
+			_mejor_meta = [paso(), falta]
+			_t_sin_avance = 0.0
+	var toca := {
+		"herida": juego.jugador.vida < Estado.vida_max() * 0.35,
+		"mirador": j.distance_to(juego.mundo.sitios.mirador) < 16.0,
+		"perdido": m != null and _t_sin_avance > 240.0,
+		"lluvia": juego.lluvia > 0.5,
+		"noche": juego.noche(),
+		"azul": Estado.partida.final == "antidoto",
+		"nela": paso() < 13,
+		"zapatos": paso() < 13,
+	}
+	for id in toca:
+		if toca[id] and not id in ya:
+			return id
+	return ""
+
 func _esperar_silueta(d: float) -> void:
 	# solo en un momento tranquilo: en tierra, sin panel, sin nadie cerca que lo persiga
-	var jug = juego.jugador
-	var calma: bool = jug.libre and not jug.nadando and not jug.muerto and jug.is_on_floor() and not jug.apuntando and juego.hud.callado() and not juego.hud.ocupado() and not juego.panel.visible
-	if not calma or juego.animales.any(func(a): return a.vivo() and a.estado in ["persigue", "ataca"]):
+	if not _tranquilo():
 		_t_silueta = maxf(_t_silueta, 3.0)
 		return
 	_t_silueta -= d
