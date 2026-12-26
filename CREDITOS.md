@@ -6,7 +6,7 @@
 - **Letras:** Cinzel, Rajdhani y Barlow (SIL Open Font License).
 - **Cazador, animales y mutantes:** diseños originales de este juego, pintados con Nano Banana Pro (Google) desde Higgsfield. La forma base en 3D salió de [SAM 3D](https://github.com/facebookresearch/sam-3d-objects) (Meta) y se limpió, pintó, articuló y animó en [Blender](https://www.blender.org). Los archivos fuente están en `modelos/fuente/personajes/`.
 - **Movimientos, armas, campamento, estación y nidos:** hechos para este juego con [Bob](https://github.com/Bndrwe/bob) (MIT). Los archivos fuente están en `modelos/fuente/`.
-- **Interior de la estación, tronco marcado, cueva, cascada y pinturas de la cueva:** hechos por código para este juego (`scripts/estacion.gd`, `scripts/historia.gd`, `scripts/cueva.gd`, `modelos/fuente/pinturas.py`).
+- **Interior de la estación, tronco marcado, cueva, cascada y pinturas de la cueva, y ruinas hundidas:** hechos por código para este juego (`scripts/estacion.gd`, `scripts/historia.gd`, `scripts/cueva.gd`, `scripts/ruinas.gd`, `modelos/fuente/pinturas.py`).
 - **Árboles, palmas, pasto, cielo y agua:** hechos por código para este juego.
 - **Animales, insectos y selva:** grabaciones de campo de [iNaturalist](https://www.inaturalist.org) que sus autores dejaron libres (CC0). El tapir, el carpincho y las voces de los mutantes se terminaron por código.
 - **Efectos:** de [OpenGameArt](https://opengameart.org), todos CC0: Fantozzi, TinyWorlds, rubberduck, Kenney, Ogrebane/artisticdude, qubodup, Independent.nu, pauliuw, Darsycho, WuxiaScrub, Thimras y Marwan Antonios. Algunos (fuego, comer, fabricar, viento, piedras) vienen de Cañón Rojo, también de grabaciones CC0. La lista completa, archivo por archivo, está en `modelos/fuente/sonido/fuentes.txt`.

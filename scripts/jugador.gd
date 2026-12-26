@@ -267,7 +267,7 @@ func _physics_process(d: float) -> void:
 	if agachado:
 		vel = 1.7
 	if nadando:
-		vel = 3.4 if corre else 2.2
+		vel = (3.4 if corre else 2.2) * (1.5 if Estado.lleva("concha") else 1.0)
 	if apuntando:
 		vel = 1.5
 	if _accion > 0 and _clip.begins_with("attack"):

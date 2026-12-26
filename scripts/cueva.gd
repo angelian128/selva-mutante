@@ -386,7 +386,7 @@ func _encender(i: int) -> void:
 	await get_tree().create_timer(0.8, false).timeout
 	_mural.visible = true
 	Estado.son("instinto", -2)
-	juego.hud.platica([["", "Con los tres fuegos aparece otra pintura. Alguien baja su arco frente a un jaguar."], ["", "Los dos beben de la misma agua."]])
+	juego.hud.platica([["", "Con los tres fuegos aparece otra pintura. Alguien baja su arco frente a un jaguar."], ["", "Los dos beben de la misma agua."], ["", "Abajo hay tres cabezas de piedra junto a un lago redondo. Al suroeste."]])
 	al_lograr.call()
 
 func _process(_d: float) -> void:
