@@ -653,7 +653,11 @@ func _config_dedo() -> void:
 			cabe(Vector2(r.end.x - 233, y + 76), _valor(a), 186, 42, ORO, "rajdhani-700", 1)
 		y += 136
 	if _op == "CONTROLES" and juego != null:
-		boton(Rect2(_x0, y + 8, an, 124), "Se repetirá al volver al juego" if Estado.partida.guia.is_empty() else "Repetir la guía de los primeros minutos", "repetir", func():
+		boton(Rect2(_x0, y + 4, an, 112), "Mover los botones", "mover", func():
+			cerrar()
+			juego.mover.abrir_editor())
+		y += 124
+		boton(Rect2(_x0, y + 4, an, 112), "Se repetirá al volver al juego" if Estado.partida.guia.is_empty() else "Repetir la guía de los primeros minutos", "repetir", func():
 			Estado.partida.guia = []
 			Estado.son("equipa", -6))
 	var x := _x0 + an + 50
@@ -683,7 +687,10 @@ func _guia_dedo() -> void:
 		else:
 			dedo(self, c + Vector2(sin(reloj * 2.4) * 34, 0), 30)
 		cabe(r.position + Vector2(186, al / 2 - 12), g[1], an - 210, 44, HUESO)
-		cabe(r.position + Vector2(186, al / 2 + 38), g[2], an - 210, 36, Color(0.85, 0.81, 0.74), "barlow-400")
+		var dice: String = g[2]
+		if Estado.config.zurdo and i < 2:
+			dice = ["Arrastra a la derecha. A fondo, corres.", "Arrastra en cualquier parte de la izquierda."][i]
+		cabe(r.position + Vector2(186, al / 2 + 38), dice, an - 210, 36, Color(0.85, 0.81, 0.74), "barlow-400")
 
 static func dedo(en: CanvasItem, c: Vector2, r: float, a := 1.0) -> void:
 	# una yema con su onda: "aquí va el dedo"

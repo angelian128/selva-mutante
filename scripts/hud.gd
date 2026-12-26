@@ -228,6 +228,12 @@ func _draw() -> void:
 		_grupo()
 	var iz: float = -_des.x / _esc + juego.tactil.margen().x / _esc if t else 0.0
 	var ar: float = -_des.y / _esc + 6.0 if t else 0.0
+	# la misión va del lado de la palanca; en modo zurdo es el derecho, debajo de los menús
+	var mx := iz - 40
+	var my := ar + 62
+	if t and Estado.config.zurdo:
+		mx = (size.x - _des.x - juego.tactil._m.z * juego.tactil._u) / _esc - 736
+		my = maxf(my, ((juego.tactil._m.y + 44) * juego.tactil._u - _des.y) / _esc - 42)
 	if cargando >= 0:
 		_dibuja_carga()
 		return
@@ -259,7 +265,7 @@ func _draw() -> void:
 		if not t:
 			_brujula()
 		if t:
-			_grupo(iz - 40, ar + 62)
+			_grupo(mx, my)
 			caja_mision = Rect2()
 		if t:
 			# un letrero de capítulo ocupa ese lugar unos segundos; al irse, la misión vuelve resaltada
@@ -284,8 +290,8 @@ func _draw() -> void:
 		var l := _recogidos
 		if t:
 			# debajo de la misión, mida lo que mida, y arriba de la palanca
-			_grupo(iz - 1440)
-			y = maxf(370, ar + 62 + _fin_mision + 58)
+			_grupo(mx - 1400)
+			y = maxf(370, my + _fin_mision + 58)
 			l = _recogidos.slice(-maxi(1, int((640 - y) / 38)))
 		for r in l:
 			var a := clampf(minf(r[2] * 5, 3.2 - r[2]), 0, 1)
@@ -457,11 +463,18 @@ func _mision_dedo() -> void:
 	var fin := 84.0 + alto + alto2 + (52.0 if va else 0.0)
 	_fin_mision = fin
 	caja_mision = Rect2(0, _des.y + (24 + _baja) * _esc, _des.x + (_lado + 90 + an) * _esc, fin * _esc)
+	var o := 1.0  # hacia dónde se desvanece la sombra
+	var ox := 0.0
+	if Estado.config.zurdo:
+		caja_mision.position.x = _des.x + (_lado + 30) * _esc
+		caja_mision.size.x = size.x - caja_mision.position.x
+		o = -1.0
+		ox = 772.0
 	var f := Color(0, 0, 0, 0.55)
 	var nada := Color(0, 0, 0, 0)
 	for q in [[24.0, 60.0, nada, f], [60.0, fin, f, f], [fin, fin + 40, f, nada]]:
-		draw_polygon(PackedVector2Array([Vector2(-400, q[0]), Vector2(420, q[0]), Vector2(420, q[1]), Vector2(-400, q[1])]), PackedColorArray([q[2], q[2], q[3], q[3]]))
-		draw_polygon(PackedVector2Array([Vector2(420, q[0]), Vector2(860, q[0]), Vector2(860, q[1]), Vector2(420, q[1])]), PackedColorArray([q[2], nada, nada, q[3]]))
+		draw_polygon(PackedVector2Array([Vector2(ox - 400 * o, q[0]), Vector2(ox + 420 * o, q[0]), Vector2(ox + 420 * o, q[1]), Vector2(ox - 400 * o, q[1])]), PackedColorArray([q[2], q[2], q[3], q[3]]))
+		draw_polygon(PackedVector2Array([Vector2(ox + 420 * o, q[0]), Vector2(ox + 860 * o, q[0]), Vector2(ox + 860 * o, q[1]), Vector2(ox + 420 * o, q[1])]), PackedColorArray([q[2], nada, nada, q[3]]))
 	texto(Vector2(52, 76), p[0], 26, ORO, "rajdhani-700", 0, 0, 2)
 	rombo(Vector2(60, 104), 9, ORO)
 	parrafo(Vector2(80, 116), ta[0], an, 36, HUESO.lerp(ORO, clampf(mision_nueva * 1.5, 0, 1)), "rajdhani-700")

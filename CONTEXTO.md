@@ -144,8 +144,6 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 - **Parecido con Gemini:** en el celular todavía está lejos.
 
 ### Fallas conocidas
-- Falta adjuntar el texto de la licencia OFL junto a las letras (ver sección 8).
-- `plantas/grass_medium_01.*` ya no lo usa ningún script.
 
 ### Sin comprobar por nadie
 - Cuadros por segundo y calor en el iPhone 16 y en la PC.
@@ -206,6 +204,7 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `menu.gd`, `panel.gd`, `hud.gd`, `tactil.gd` | Menú, panel (teclado y control), pantalla de juego y botones |
 | `panel_tactil.gd` | El mismo panel acomodado para el dedo. Letra de 11 puntos o más, botones de unos 44, nada pegado a la orilla de abajo |
 | `decision.gd` | La decisión final: detiene el juego, se elige y se confirma |
+| `mover_botones.gd` | Acomodar los controles arrastrándolos (Ajustes, Controles). Lo que se movió queda en `config.lugares`, en puntos y siempre como diestro; `config.zurdo` solo lo pone en espejo. Qué lugar se vale lo decide `cabe` en `tactil.gd` |
 | `guia.gd` | Enseña cada control la primera vez que hace falta. Las lecciones están en `LECCIONES`; las vistas, en `partida.guia`. **Todo control nuevo debe agregarse ahí** y en `GUIA` de `panel_tactil.gd` |
 | `entrada.gd`, `contador.gd`, `calentar.gd` | Controles; cuadros por segundo y F4; preparar efectos en la carga |
 
@@ -267,7 +266,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba12` 20 en móvil, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, `prueba_recoger` 3 en móvil, `prueba_brujula` 5 en móvil, `prueba_pantano` 23, `prueba_lugares` 18 en móvil, `prueba_camara` 6 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
+**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba12` 20 en móvil, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, `prueba_recoger` 3 en móvil, `prueba_brujula` 5 en móvil, `prueba_pantano` 23 en móvil, `prueba_camara` 6 en móvil, `prueba_guardado` 15 en móvil, `prueba_lugares` 18 en móvil, `prueba_botones` 31 en iPhone simulado, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -281,9 +280,11 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba8` | Sonido y música: pasos según el suelo, voces de animales y música que cambia |
 | `prueba9` | El cazador reacciona: golpes sin dar la espalda, esquivar, curarse, caer vencido y apuntar caminando a los ocho lados |
 | `prueba_brujula` | Corre siguiendo solo la brújula en cuatro viajes largos: llega, casi no nada y no topa |
+| `prueba_botones` | Mover los botones y el modo zurdo, solo con toques: no se enciman, se guardan y responden en su lugar nuevo |
 | `prueba_camara` | La cámara no atraviesa los muros de la estación, ni el cazador tapa la pantalla de espaldas a uno |
 | `prueba_recoger` | Lo que se recoge siempre se puede tomar: la fibra junto al fuego, a donde manda la brújula para la venda, y lo que crece cerca de un letrero |
 | `prueba_ruinas` | Las ruinas: subir, cruzar y salir caminando, girar las cabezas, bajar con el piso, premio, nadar más rápido, y que siga abierto al volver |
+| `prueba_guardado` | La partida no se pierde aunque el archivo quede a medias, vacío o con basura, ni si el juego se cierra mientras guarda |
 | `prueba_pantano` | El pantano de cristal: llegar con la brújula, subir a las tablas, equivocarse, contestar la canción entera, premio, agua morada sin daño, salir del agua, y que siga hecho al volver |
 | `prueba_lugares` | Lo que solo se oye en la cueva, la estación, las ruinas y el pantano: ambiente, pisadas y sonidos sueltos |
 | `prueba_cueva` | La cueva: entrar y salir caminando, orden equivocado, orden correcto, premio, y que siga hecha al volver |
@@ -296,7 +297,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `cruce.gd` | No es prueba, mide: cuánta vida cuesta cruzar el pantano nadando, con o sin impulso (`--esquiva`) |
 | `estudio.sh toma.json` | Retrata animaciones sin cargar el valle (tiras o cuadros para video) |
 | `navegador.sh ios` | Abre y cierra la mochila tres veces con toques como los del iPhone. **Hay que mirar `ios.png`**: arriba el panel, abajo el juego |
-| `navegador.sh partida`, `tirones`, `guarda` | Partida corta, tirones por efectos, y si la partida sobrevive al cambio de dirección |
+| `navegador.sh partida`, `tirones`, `guarda`, `version` | Partida corta, tirones por efectos, si la partida sobrevive al cambio de dirección, y si el menú avisa de una versión nueva y abre el respaldo |
 
 Las fotos necesitan `xvfb-run`; sin tarjeta de video son lentas.
 
@@ -380,6 +381,10 @@ Casi nada: el juego usa rutas relativas. **Comprobado:** se copió `selva/` a un
 ### ¿Se pierde la partida?
 La partida vive en el aparato, no en GitHub (`user://partida.json` y `config.json`).
 
+Al guardar se escribe primero `partida_nueva.json`; si quedó completa, la que había pasa a `partida_anterior.json` y la nueva toma su lugar. Al abrir se usa la primera sana, en este orden: `partida.json`, `partida_nueva.json`, `partida_anterior.json`.
+
+**Aviso de versión nueva:** `construir.py` escribe `jugar/version.txt`. La página abierta lo compara con su propia versión al abrir, al volver a ella y cada diez minutos; si cambió, el menú muestra "HAY VERSIÓN NUEVA: CARGARLA".
+
 | Dónde se juega | ¿Se conserva? |
 |---|---|
 | Navegador, nueva dirección en `angelian128.github.io` | **Sí.** El navegador guarda por sitio, no por carpeta. Comprobado en Chromium: aparece "Continuar" |
@@ -405,7 +410,7 @@ Cañón Rojo instala un programa (`sw.js`) que guarda copias de todo lo que hay 
 | `props.glb` (armas, bote, campamento, estación, nidos) | `props.pipe` con Bob | Propio; Bob es MIT |
 | `fauna.glb` | `fauna.py` | Propio |
 | Árboles, palmas, pasto, cielo, agua | Por código | Propio |
-| Plantas y rocas: `fern_02`, `pachira_aquatica_01`, `anthurium_botany_01`, `calathea_orbifolia_01`, `shrub_04`, `weed_plant_02`, `nettle_plant`, `grass_medium_01`, `rock_moss_set_01` y `02`, `dead_tree_trunk_02` | Poly Haven, aligeradas | CC0 |
+| Plantas y rocas: `fern_02`, `pachira_aquatica_01`, `anthurium_botany_01`, `calathea_orbifolia_01`, `shrub_04`, `weed_plant_02`, `nettle_plant`, `rock_moss_set_01` y `02`, `dead_tree_trunk_02` | Poly Haven, aligeradas | CC0 |
 | `texturas/corteza` / `palma` / `hojas` / `pasto` | Poly Haven: `bark_brown_02` / `palm_bark` / `forest_leaves_03` / `forrest_ground_01` | CC0 |
 | `texturas/barro` / `roca` / `arena` | Poly Haven: `brown_mud_leaves_01` / `mossy_rock` / `coast_sand_01` | CC0 |
 | `texturas/racimos`, `fronda` | `hojas.py`, con hojas de Poly Haven (`island_tree_01`) | CC0 |
@@ -413,7 +418,7 @@ Cañón Rojo instala un programa (`sw.js`) que guarda copias de todo lo que hay 
 | `ui/fondo_menu`, `fondo_arbol`, `roca` e iconos de la app | Escena propia en Blender (`bocetos/escena.py`) con recursos de Poly Haven | Propio, sobre CC0 |
 | Logo, pinceles, líneas, `botones.svg` | `bocetos/piezas.py`, `ui.py`, `botones.py` | Propio |
 | `ui/iconos/*.svg` | game-icons.net (Delapouite, Lorc y colaboradores), recoloreados | **CC BY 3.0: el crédito es obligatorio** |
-| Cinzel, Rajdhani, Barlow | Google Fonts / Fontsource | OFL. **Pendiente:** incluir el texto de la licencia junto a los `.ttf` |
+| Cinzel, Rajdhani, Barlow | Google Fonts / Fontsource | OFL. El texto completo está en `ui/LICENCIA-LETRAS.txt` |
 | `capturas/`, `v07_*.jpg` | Fotos del juego | Propio |
 | `gemini_*.jpg` | Hechas con Gemini por quien pidió el juego | Solo referencia; no van en el juego |
 

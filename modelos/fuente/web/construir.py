@@ -28,6 +28,8 @@ for base, dirs, archivos in os.walk(selva):
             s = datos.decode()
             if 'compress/mode' in s and re.match(r'texturas|modelos|plantas', r): s = re.sub(r'compress/mode=\d', 'compress/mode=4', s)
             elif 'compress/mode' in s and r.endswith('.png.import'): s = re.sub(r'compress/mode=\d', 'compress/mode=1', s)
+            # los fondos del menú venían sin comprimir: pesaban ocho veces más que la imagen original
+            elif 'compress/mode' in s and r.endswith('.webp.import'): s = re.sub(r'compress/mode=\d', 'compress/mode=1', s).replace('compress/lossy_quality=0.7', 'compress/lossy_quality=0.85')
             s = re.sub(r'path\.s3tc=.*\n|path=.*\n|"imported_formats".*\n', '', s).replace('"vram_texture": true', '"vram_texture": false')
             datos = s.encode()
         # solo se escribe lo que cambió, para que Godot no vuelva a importar todo
@@ -36,9 +38,11 @@ for base, dirs, archivos in os.walk(selva):
             open(d, 'wb').write(datos); hechas.append(r)
             if r.endswith('.import'): open(marca, 'wb').write(datos)
 print('cambiaron', len(hechas), flush=True)
-shutil.copy(os.path.join(selva, 'modelos/fuente/web/cascara.html'), os.path.join(copia, 'cascara.html'))
 shutil.copy(os.path.join(selva, 'modelos/fuente/web/export_presets.cfg'), os.path.join(copia, 'export_presets.cfg'))
 s = open(os.path.join(selva, 'project.godot')).read()
+version = re.search(r'config/version="([^"]+)"', s)[1]
+pagina = open(os.path.join(selva, 'modelos/fuente/web/cascara.html')).read().replace('__VERSION__', version)
+open(os.path.join(copia, 'cascara.html'), 'w').write(pagina)
 s = s.replace('[rendering]\n', '[rendering]\n\nrenderer/rendering_method="gl_compatibility"\ntextures/vram_compression/import_etc2_astc=false', 1)
 open(os.path.join(copia, 'project.godot'), 'w').write(s)
 def corre(*a):
@@ -47,4 +51,5 @@ def corre(*a):
 corre('--import')
 sal = os.path.join(selva, 'jugar'); os.makedirs(sal, exist_ok=True)
 corre('--export-release', 'Web', os.path.join(sal, 'index.html'))
+open(os.path.join(sal, 'version.txt'), 'w').write(version + '\n')
 for f in sorted(os.listdir(sal)): print(f, round(os.path.getsize(os.path.join(sal, f)) / 1e6, 2), 'MB')
