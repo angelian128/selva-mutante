@@ -5,6 +5,8 @@ var panel
 var _salida := 0.0
 var _destino := Callable()
 var _polvo := []
+var _hay_nueva := false  # ya se publicó una versión más nueva que esta
+var _mira := 0.0
 var _seguro := 0.0  # segundos para confirmar que se borra la partida
 
 func _ready() -> void:
@@ -25,6 +27,10 @@ func _ready() -> void:
 func _process(d: float) -> void:
 	super(d)
 	_seguro -= d
+	_mira -= d
+	if _mira <= 0.0 and OS.has_feature("web"):
+		_mira = 1.0
+		_hay_nueva = JavaScriptBridge.eval("window.hayNueva ? 1 : 0") == 1
 	if _destino.is_valid():
 		_salida += d * 1.4
 		if _salida >= 1.15:
@@ -52,6 +58,7 @@ func _nueva() -> void:
 		_ir(_jugar.bind(true))
 
 func _jugar(nueva: bool) -> void:
+	Estado.recuperada = false
 	if nueva or not Estado.cargar():
 		Estado.nueva()
 	get_tree().change_scene_to_file("res://juego.tscn")
@@ -77,6 +84,8 @@ func _draw() -> void:
 	imagen("logo.png", Rect2(610, 90, 800, 430))
 	var y := 690.0
 	var items := []
+	if _hay_nueva:
+		items.append(["version", "HAY VERSIÓN NUEVA: CARGARLA", _ir.bind(func(): JavaScriptBridge.eval("location.reload()"))])
 	if Estado.hay_partida():
 		items.append(["continuar", "CONTINUAR", _ir.bind(_jugar.bind(false))])
 	items.append(["nueva", "¿BORRAR TU PARTIDA? TOCA OTRA VEZ" if _seguro > 0 else "NUEVA PARTIDA", _nueva])
@@ -95,7 +104,7 @@ func _draw() -> void:
 		texto(Vector2(112, y + 2), it[1], tam, Color(0, 0, 0, 0.6), "rajdhani-700", 0, 0, 3)
 		texto(Vector2(110, y), it[1], tam, Color(0.95, 0.76, 0.3) if s else Color(0.96, 0.94, 0.9), "rajdhani-700", 0, 0, 3)
 		y += alto
-	texto(Vector2(1870, 1046), "Versión 0.22", 20, Color(1, 1, 1, 0.55), "barlow-400", 2)
+	texto(Vector2(1870, 1046), "Versión 0.23", 20, Color(1, 1, 1, 0.55), "barlow-400", 2)
 	if _salida > 0:
 		todo(Color(0, 0, 0, minf(_salida, 1)))
 		texto(Vector2(960, 560), "Cargando la selva...", 34, Color(1, 1, 1, minf(_salida, 1)), "rajdhani-500", 1, 0, 3)

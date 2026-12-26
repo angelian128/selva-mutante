@@ -9,6 +9,7 @@ var hud
 var panel
 var guia
 var decision
+var mover
 var historia
 var manadas
 var fauna
@@ -83,6 +84,10 @@ func _ready() -> void:
 	decision.juego = self
 	decision.visible = false
 	capa.add_child(decision)
+	mover = load("res://scripts/mover_botones.gd").new()
+	mover.juego = self
+	mover.visible = false
+	capa.add_child(mover)
 	contador = load("res://scripts/contador.gd").new()
 	capa.add_child(contador)
 	await _avance(0.02)
@@ -143,6 +148,9 @@ func _ready() -> void:
 	hud.cargando = -1.0
 	atrapar_raton()
 	historia.empezar()
+	if Estado.recuperada:
+		Estado.recuperada = false
+		hud.aviso_corto("La última partida se dañó. Sigues desde la anterior")
 
 func atrapar_raton() -> void:
 	if not Estado.tactil:
@@ -1076,8 +1084,10 @@ func guardar() -> void:
 	Estado.partida.pos = [p.x, p.y, p.z]
 	Estado.partida.vida = jugador.vida
 	Estado.partida.hora = hora
-	Estado.guardar()
-	hud.guardado = 2.0
+	if Estado.guardar():
+		hud.guardado = 2.0
+	else:
+		hud.aviso_corto("No se pudo guardar. Revisa si queda espacio")
 
 func perseguido() -> bool:
 	for a in animales:

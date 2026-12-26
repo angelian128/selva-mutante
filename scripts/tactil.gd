@@ -6,11 +6,13 @@ const HUESO := Color(0.96, 0.94, 0.88)
 # botón: [desde la derecha, desde abajo, radio, dibujo, acción]; medidas en puntos de pantalla
 const BOTONES := {"fuego": [96, 98, 43, "", ""], "saltar": [34, 40, 25, "saltar", "saltar"], "esquivar": [164, 42, 26, "correr", "esquivar"], "agacharse": [34, 156, 25, "agachado", "agacharse"],
 	"cambiar": [92, 180, 25, "", "cambiar"], "instinto": [177, 102, 25, "ojo", "instinto"], "curar": [222, 38, 24, "curar", "curar"], "trampa": [150, 158, 24, "trampa", "trampa"], "rugir": [208, 152, 23, "craneo", "rugir"]}
+const PALANCA := [78, 82, 46]  # lo mismo, pero desde la izquierda
 # arriba, de derecha a izquierda: dibujo y página que abre
 const ARRIBA := [["engrane", "MISIONES"], ["mapa", "MAPA"], ["rama", "HABILIDADES"], ["mochila", "INVENTARIO"]]
 
 var juego
 var _u := 1.0
+var _lugares := {}      # lo que el jugador movió, si cabe en esta pantalla
 var _m := Vector4.ZERO  # izquierda, arriba, derecha, abajo
 var _dedos := {}        # dedo -> [qué, dónde empezó, dónde va]
 var _palanca := Vector2.ZERO
@@ -37,19 +39,68 @@ func _medir() -> void:
 	var k: float = Estado.config.botones / 100.0
 	_m = o[0] / k
 	_u = clampf(size.y / o[1], size.y / 900.0, size.y / 330.0) * k
+	_lugares = {}
+	var g = Estado.config.lugares
+	if g is Dictionary:
+		for b in g:
+			if (BOTONES.has(b) or b == "palanca") and g[b] is Array and g[b].size() == 2:
+				_lugares[b] = Vector2(g[b][0], g[b][1])
+	# en otra pantalla, o con otro tamaño, puede que ya no quepan así: entonces van donde siempre
+	if not _lugares.keys().all(func(b): return cabe(b, _lugares)):
+		_lugares = {}
 
 func margen() -> Vector2:
 	return Vector2(_m.x, _m.y) * _u
 
 func activo() -> bool:
-	return Estado.tactil and juego.listo and not juego.panel.visible and not juego.decision.visible
+	return Estado.tactil and juego.listo and not juego.panel.visible and not juego.decision.visible and not juego.mover.visible
 
 func _jugando() -> bool:
 	return activo() and juego.jugador.libre and not juego.hud.ocupado() and not juego.hud.cine and not juego.hud.caido
 
 func _donde(b: String) -> Vector2:
-	var q: Array = BOTONES[b]
-	return Vector2(size.x - (_m.z - 6 + q[0]) * _u, size.y - (_m.w - 4 + q[1]) * _u)
+	return lugar(b, _lugares.get(b, Vector2.ZERO))
+
+func radio(b: String) -> float:
+	return (PALANCA if b == "palanca" else BOTONES[b])[2]
+
+func lugar(b: String, mueve: Vector2) -> Vector2:
+	# siempre se calcula como diestro; el modo zurdo es lo mismo en espejo
+	var zurdo: bool = Estado.config.zurdo
+	var t := size / _u
+	var p: Vector2
+	if b == "palanca":
+		p = Vector2((_m.z if zurdo else _m.x) + PALANCA[0], t.y - _m.w - PALANCA[1])
+	else:
+		p = Vector2(t.x - ((_m.x if zurdo else _m.z) - 6 + BOTONES[b][0]), t.y - (_m.w - 4 + BOTONES[b][1]))
+	p += mueve
+	if zurdo:
+		p.x = t.x - p.x
+	return p * _u
+
+func movido(b: String, p: Vector2) -> Vector2:
+	# al revés: cuánto hay que mover ese control para que quede en p
+	var d := (p - lugar(b, Vector2.ZERO)) / _u
+	return Vector2(-d.x if Estado.config.zurdo else d.x, d.y)
+
+func cabe(b: String, l: Dictionary) -> bool:
+	# dentro de la pantalla, sin tocar otro control, ni la misión, ni la franja donde salen las frases
+	var p := lugar(b, l.get(b, Vector2.ZERO)) / _u
+	var r := radio(b)
+	var t := size / _u
+	var techo := _m.y + 50.0
+	if (p.x < t.x * 0.5) != Estado.config.zurdo:
+		techo = t.y * 0.41  # ahí arriba está la misión
+	if b == "palanca":
+		techo = maxf(techo, minf(t.y * 0.56, t.y - _m.w - PALANCA[1] - r - 1))
+	if p.x - r < _m.x or p.x + r > t.x - _m.z or p.y + r > t.y - _m.w - 4 or p.y - r < techo:
+		return false
+	for o in BOTONES.keys() + ["palanca"]:
+		if o != b and p.distance_to(lugar(o, l.get(o, Vector2.ZERO)) / _u) < r + radio(o) + 5:
+			return false
+	var h := hueco(l)
+	var h0 := hueco({})
+	return h.y - h.x >= minf(240.0 * _u, h0.y - h0.x) - 1.0
 
 func _hay(b: String) -> bool:
 	match b:
@@ -110,8 +161,8 @@ func _toca(i: int, p: Vector2) -> void:
 		_dedos[i] = [mejor, p, p]
 		Input.action_press(BOTONES[mejor][4])
 		_soltar.append([BOTONES[mejor][4], 0.1])
-	elif p.x < size.x * 0.42:
-		_dedos[i] = ["palanca", Vector2(maxf(p.x, (_m.x + 50) * _u), minf(p.y, size.y - 50 * _u)), p]
+	elif (p.x > size.x * 0.58) if Estado.config.zurdo else (p.x < size.x * 0.42):
+		_dedos[i] = ["palanca", Vector2(clampf(p.x, (_m.x + 50) * _u, size.x - (_m.z + 50) * _u), minf(p.y, size.y - 50 * _u)), p]
 	else:
 		_dedos[i] = ["ver", p, p]
 
@@ -180,7 +231,7 @@ func _process(d: float) -> void:
 	var j = juego.jugador
 	var h = juego.hud
 	var k: Dictionary = juego.cerca if juego.cerca != null else {}
-	var e := [_dedos.keys(), _dedos.values().map(func(q): return q[0]), _m, _palanca, _corre, _u, size, j.arma, j.agachado, j.libre, snappedf(j.tension, 0.05), snappedf(juego.instinto / juego.instinto_max, 0.05), Estado.partida.inv.hash(), Estado.partida.puntos, k.get("que", ""), k.get("texto", ""), h.ocupado(), h.cine, h.caido, h.cargando >= 0, juego.historia.pide(), Time.get_ticks_msec() / 300 % 2 if juego.historia.pide() != "" else 0]
+	var e := [_lugares, Estado.config.zurdo, _dedos.keys(), _dedos.values().map(func(q): return q[0]), _m, _palanca, _corre, _u, size, j.arma, j.agachado, j.libre, snappedf(j.tension, 0.05), snappedf(juego.instinto / juego.instinto_max, 0.05), Estado.partida.inv.hash(), Estado.partida.puntos, k.get("que", ""), k.get("texto", ""), h.ocupado(), h.cine, h.caido, h.cargando >= 0, juego.historia.pide(), Time.get_ticks_msec() / 300 % 2 if juego.historia.pide() != "" else 0]
 	if e != _estado:
 		_estado = e
 		queue_redraw()
@@ -199,18 +250,26 @@ func _arriba(i: int) -> Vector2:
 	return Vector2(size.x - (_m.z + 20 + 47 * i) * _u, (_m.y + 22) * _u)
 
 func _centro_palanca() -> Vector2:
-	return Vector2((_m.x + 78) * _u, size.y - (_m.w + 82) * _u)
+	return _donde("palanca")
 
-func hueco() -> Vector2:
-	# franja libre entre la palanca y los botones, para que ninguna frase quede debajo
-	return Vector2((_m.x + 78 + 46 + 10) * _u, _donde("curar").x - (BOTONES.curar[2] + 10) * _u)
+func hueco(l := _lugares) -> Vector2:
+	# franja libre entre los controles de un lado y los del otro, para que ninguna frase quede debajo
+	var h := Vector2(0, size.x)
+	for b in BOTONES.keys() + ["palanca"]:
+		var x := lugar(b, l.get(b, Vector2.ZERO)).x
+		var r := (radio(b) + 10) * _u
+		if x < size.x / 2:
+			h.x = maxf(h.x, x + r)
+		else:
+			h.y = minf(h.y, x - r)
+	return h
 
 func ancla(n: String) -> Array:
 	# [centro, radio] de un control, para que la guía lo señale; vacío si ahora no se ve
 	if n == "palanca":
-		return [_centro_palanca(), 46 * _u]
+		return [_centro_palanca(), PALANCA[2] * _u]
 	if n == "ver":
-		return [Vector2(size.x * 0.63, size.y * 0.42), 24 * _u]
+		return [Vector2(size.x * (0.37 if Estado.config.zurdo else 0.63), size.y * 0.42), 24 * _u]
 	if n == "letrero":
 		return [_letrero.get_center(), _letrero.size.y / 2] if _letrero.has_area() else []
 	for i in ARRIBA.size():
@@ -222,7 +281,9 @@ func _pildora(s: String, c: Vector2, col: Color, f: Callable) -> void:
 	var fu := Lienzo.fuente("rajdhani-700")
 	var t := int(17 * _u)
 	var w := fu.get_string_size(s, 0, -1, t).x + 54 * _u
-	c.x = minf(c.x, _donde("curar").x - 32 * _u - w / 2)  # un letrero largo no tapa los botones
+	# un letrero largo no tapa los botones; si no cabe, prefiere pisar la palanca
+	var h := hueco() + Vector2(-2, 2) * _u
+	c.x = maxf(c.x, h.x + w / 2) if Estado.config.zurdo else minf(c.x, h.y - w / 2)
 	var r := Rect2(c - Vector2(w / 2, 19 * _u), Vector2(w, 38 * _u))
 	var e := StyleBoxFlat.new()
 	e.bg_color = Color(0.09, 0.095, 0.085, 0.86)

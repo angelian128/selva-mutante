@@ -1,6 +1,6 @@
 #!/bin/bash
-# navegador.sh ios|partida|tirones|guarda : prueba la versión de celular ya exportada (jugar/) en Chromium. Necesita node con playwright
-. "$(dirname "$0")/entorno.sh"; [ $1 = guarda ] && exec timeout 110 node $P/guarda.js "$SELVA"
+# navegador.sh ios|partida|tirones|guarda|version : prueba la versión de celular ya exportada (jugar/) en Chromium. Necesita node con playwright
+. "$(dirname "$0")/entorno.sh"; [ $1 = guarda -o $1 = version ] && exec timeout 110 node $P/$1.js "$SELVA"
 python3 -m http.server 8123 --bind 127.0.0.1 >/dev/null 2>&1 & Q=$!; sleep 1
 case $1 in ios) timeout 110 node $P/ios.js http://127.0.0.1:8123/jugar/ ios;; partida) timeout 110 node $P/w4.js;; tirones) timeout 110 node $P/traba3.js $S/tirones.json;; esac; kill $Q
 [ $1 = ios ] && python3 -c "
