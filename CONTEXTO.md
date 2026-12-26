@@ -154,7 +154,7 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 1. **Saber si ya pudo hacer la venda** y seguir la historia, y **qué número marca el contador** en su iPhone. En PC: F4 dentro de la partida y quedarse quieto 35 segundos.
 2. Si el número es bajo, fluidez antes que nada.
 3. **Primeros 10 minutos impecables:** que nunca haya duda de qué hacer.
-4. Animaciones: todas las del cazador ya son nuevas (falta que Ángel diga si le gustan). Siguen los movimientos propios de los ataques especiales y los gestos de usar las manos.
+4. Animaciones: todas las del cazador ya son nuevas (falta que Ángel diga si le gustan). Siguen los movimientos propios de los ataques especiales de los mutantes y las caídas de animales en ladera.
 5. Selva del celular: ya van sombras claras, pasto tupido, hojas más finas, rocas en laderas, monte pintado en suelo lejano y cerros (`terreno_movil`), arbustos (`mundo.matorrales`) y hojas sin amarillo de noche (dato global `luna`, solo celular). Los arbustos se apartan de recursos, de lo que se usa y de las huellas (`historia.a_la_vista`). Faltan más especies de árboles.
 6. Combate: más enemigos, jefes con su propia zona (pantano, cueva), más armas.
 7. Mundo: cuevas, cascadas, ruinas, zonas distintas.
@@ -293,7 +293,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba_lugares` | Lo que solo se oye en la cueva, la estación, las ruinas y el pantano: ambiente, pisadas y sonidos sueltos |
 | `prueba_cueva` | La cueva: entrar y salir caminando, orden equivocado, orden correcto, premio, y que siga hecha al volver |
 | `prueba_historia` | La historia fuera de orden: recorre corriendo todo el rastro de huellas sin nadar, el Primero a la vista desde 24 lados, nidos y antenas antes de conocer a Inés, y la radio después de cada final |
-| `prueba_gestos` | El cazador parado (pies quietos, respira, voltea), saltando parado y corriendo, cayendo de alto y con la mano en la cuerda al apuntar |
+| `prueba_gestos` | El cazador parado (pies quietos, respira, voltea), saltando parado y corriendo, cayendo de alto con la mano en la cuerda al apuntar, y usando las manos: tocar, empujar y recoger. **Una cosa nueva que se use con el botón** recibe su gesto según las primeras palabras del letrero (`_con_las_manos` en `juego.gd`) o con `u.gesto` |
 | `pelea.sh frente,salto,muere` | Retrata esas reacciones dentro del juego, sobre un piso liso |
 | `prueba10` | Peleas justas: turnos, estación, aturdidos, los del Primero, leyendas y nidos con el valle lleno |
 | `prueba11` | Ataques de cada mutante (embestida, onda, escupitajo, salto), piara, manada y crías |

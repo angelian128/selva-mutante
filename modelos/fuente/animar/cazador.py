@@ -214,6 +214,32 @@ def cura(c):
         d=base(t,1.05); k=lambda *q:K(t,*q); m=.012*np.sin(pi2*t/.17)*k((0,0),(.38,1),(.75,1),(.85,0)); d['mano_l']=k((0,(.36,.97,.06)),(.4,(.35,1.02,.13)),(1.05,(.36,.97,.06))); d['mano_r']=np.array(k((0,(-.36,.97,.06)),(.14,(-.26,.93,.10)),(.38,(-.085,1.545,.205)),(.76,(-.085,1.55,.205)),(1.05,(-.36,.97,.06))))+np.array([0,m,0]); d['codo_r']=k((0,(-.8,-1,-.35)),(.38,(-1,-.7,.1)),(.76,(-1,-.7,.1)),(1.05,(-.8,-1,-.35)))
         d.update(kp=k((0,2),(.36,13),(.62,4),(1.05,2))+m*200,cp=k((0,1),(.36,6),(1.05,1))); d['mu_l']=(5,0,0); d['mu_r']=(k((0,0),(.38,-25),(.76,-25),(1.05,0)),k((0,0),(.38,-50),(.76,-50),(1.05,0)),0); d['de_l']=60; d['de_r']=85; return d
     c.clip('heal',1.3,venda); c.clip('eat',1.05,come)
+def espejo(d):
+    # la misma postura con la otra mano
+    e={}
+    for k,v in d.items():
+        n=k[:-1]+('r' if k[-1]=='l' else 'l') if k[-2:] in('_l','_r') else k
+        if k[:4] in('mano','codo'): v=np.array(v)*np.array([-1,1,1])
+        elif k[:2]=='mu': v=(v[0],-v[1],-v[2])
+        elif k in('x','ry','rr','sy','sr','cy','cr','ky','kr','mr') or k[:2] in('xp','yp'): v=-v
+        e[n]=v
+    return e
+def manos(c):
+    # gestos para usar cosas: tocar lo que está al frente, empujar con las dos manos y agacharse a tomar algo. Los de una mano salen también con la izquierda (_l), para cuando la derecha lleva el machete
+    lado=(-.36,.97,.06)
+    def tocar(t):
+        k=lambda *q:K(t,*q); g=k((0,0),(.17,1),(.32,1),(.58,0)); d=dict(pie_l=(.05,0,0,0),pie_r=(-.09,0,0,0),ancho=.11,abre_pie=9,rodilla=.14,x=.015*g,y=-.03-.02*g,z=.05*g,rp=2+4*g,ry=7*g,sp=2+4*g,sy=6*g,cp=1+3*g,cy=9*g,kp=2+5*g,ky=0.,mp=0.,mr=0.,ax_l=3-6*g,az_l=-7+4*g,ex_l=22+8*g,ey_l=12.,su_r=5*g,sz_r=12*g,de_l=50,mu_l=(5,0,0))
+        d['mano_r']=np.array(k((0,lado),(.09,(-.31,1.10,.27)),(.17,(-.09,1.31,.60)),(.235,(-.08,1.31,.63)),(.32,(-.09,1.32,.59)),(.45,(-.29,1.10,.28)),(.58,lado))); d['codo_r']=k((0,(-.8,-1,-.35)),(.17,(-.9,-1,0)),(.32,(-.9,-1,0)),(.58,(-.8,-1,-.35))); d['mu_r']=(k((0,5),(.17,-52),(.32,-48),(.58,5)),0,0); d['de_r']=k((0,44),(.15,8),(.32,8),(.58,44)); return d
+    def empuja(t):
+        k=lambda *q:K(t,*q); g=k((0,0),(.18,1),(.62,1),(.88,0)); f=k((0,0),(.20,0),(.36,.45),(.60,1),(.88,.0)); u=np.clip(t/.18,0,1); v=np.clip((t-.64)/.2,0,1); d=dict(pie_l=(.05+.24*(u-v),.05*(np.sin(np.pi*u)+np.sin(np.pi*v)),0.,0.),pie_r=(-.09-.27*g,0.,34*g*(.6+.4*f),34*g*(.6+.4*f)),ancho=.12,abre_pie=8,rodilla=.12,x=0.,y=-.03-.13*g,z=.02*g+.17*f,rp=2+16*g,ry=0.,sp=2+8*g+4*f,sy=0.,cp=1+4*g+5*f,cy=0.,kp=2+4*g+10*f,ky=0.,mp=0.,mr=0.,su_l=-3*g,su_r=-3*g,sz_l=10*g+8*f,sz_r=10*g+8*f)
+        for l,m in(('l',1),('r',-1)):
+            a=np.array([-lado[0]*m,lado[1],lado[2]]); b=np.array([.17*m,1.24,.74]); d['mano_'+l]=np.array(K(t,(0,a),(.09,(a+b)/2+np.array([0,.05,.02])),(.18,b),(.36,b+np.array([0,-.01,.07])),(.60,b+np.array([0,-.02,.20])),(.72,(a+b)/2+np.array([0,.06,.1])),(.88,a))); d['codo_'+l]=np.array([.9*m,-1,-.1]); d['mu_'+l]=(k((0,5),(.16,-62),(.62,-62),(.88,5)),0,0); d['de_'+l]=k((0,50),(.15,12),(.62,12),(.88,50))
+        return d
+    def toma(t):
+        k=lambda *q:K(t,*q); g=k((0,0),(.23,1),(.36,1),(.68,0)); d=dict(pie_l=(k((0,.05),(.16,.20),(.42,.20),(.68,.05)),k((0,0),(.08,.04),(.16,0),(.45,0),(.56,.03),(.68,0)),0.,0.),pie_r=(-.09-.13*g,0.,44*g,40*g),ancho=.12,abre_pie=9,rodilla=.22,x=.02*g,y=-.03-.47*g,z=.03*g,rp=2+24*g,ry=9*g,rr=0.,sp=2+18*g,sy=5*g,cp=1+16*g,cy=6*g,kp=2+36*g,ky=0.,mp=0.,mr=0.,ax_l=3+30*g,az_l=-7+16*g,ex_l=22+44*g,ey_l=12.,su_r=-3*g,sz_r=10*g,de_l=50,mu_l=(5,0,0))
+        d['mano_r']=np.array(k((0,lado),(.12,(-.30,.66,.30)),(.24,(-.10,.17,.47)),(.33,(-.08,.18,.46)),(.48,(-.20,.72,.34)),(.68,lado))); d['codo_r']=k((0,(-.8,-1,-.35)),(.24,(-1,-.2,-.4)),(.36,(-1,-.2,-.4)),(.68,(-.8,-1,-.35))); d['mu_r']=(k((0,5),(.24,18),(.33,10),(.68,5)),0,0); d['de_r']=k((0,44),(.20,10),(.31,85),(.5,85),(.68,44)); return d
+    for n,T,h in(('touch',.58,tocar),('pick',.68,toma)): c.clip(n,T,h); c.clip(n+'_l',T,lambda t,h=h: espejo(h(t)))
+    c.clip('push',.88,empuja)
 def vencido(c):
     # el golpe lo echa atrás, se le doblan las piernas, cae de rodillas y se va de lado hasta quedar tendido
     def f(t):
@@ -247,5 +273,5 @@ if __name__=='__main__':
     marcha(c,'crouch_walk',27/30,1.7,.62,.37,.10,-14,42,56,dict(ancho=.11,lado=.030,y=-.30,bota=.012,z=-.02,abre=8,lean=17,cabecea=1,cadera=8,cae=3,pecho=6,hombros=6,mira=5,salta=1,ax0=20,ax=13,az=2,arco=30,ex0=52,ex=8,ey=14,sz=6,muneca=12,dedos=50)); agacha(c)
     for n,Ps in corta(c): filo(g,n,Ps)
     quieto(c); apunta(c); salta(c)
-    d,p=maroma(g); n=int(round(d*60)); g.anims['dodge']=(n/d,[p(i*d/n).fin() for i in range(n+1)]); salta_atras(c); cura(c); vencido(c)
+    d,p=maroma(g); n=int(round(d*60)); g.anims['dodge']=(n/d,[p(i*d/n).fin() for i in range(n+1)]); salta_atras(c); cura(c); manos(c); vencido(c)
     g.guardar(sys.argv[2],quitar=("aim_walk","shoot"))
