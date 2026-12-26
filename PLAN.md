@@ -1,8 +1,8 @@
 # Plan de Selva Mutante
 
 ## Cómo jugarlo
-- **En el celular o en cualquier navegador:** https://angelian128.github.io/canon-rojo/selva/jugar/ (acostado, con los botones de la pantalla).
-- **En tu PC:** descarga el archivo de Windows, descomprímelo y abre `SelvaMutante.exe`. También puedes abrir la carpeta `selva/` con Godot 4.8 y presionar F5.
+- **En el celular o en cualquier navegador:** https://angelian128.github.io/selva-mutante/jugar/ (acostado, con los botones de la pantalla).
+- **En tu PC:** descarga el archivo de Windows, descomprímelo y abre `SelvaMutante.exe`. También puedes abrir la carpeta del juego con Godot 4.8 y presionar F5.
 
 ## ¿Ya es profesional?
 Ya es un juego jugable de principio a fin, pero no es un juego comercial terminado. Se siente como una **demo sólida**: tiene mundo, historia, combate, progreso y animales con vida propia. Lo que lo separa de uno profesional es sobre todo cantidad de contenido, voces, animaciones capturadas de personas reales y muchas horas de gente probándolo.

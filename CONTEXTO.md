@@ -168,7 +168,7 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 
 ## 4. Cómo está organizado
 
-Las rutas son desde `selva/`, que es la carpeta del proyecto de Godot.
+Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de Godot.
 
 | Ruta | Qué es |
 |---|---|
@@ -296,7 +296,7 @@ Siempre se parte de `partida/`, nunca de un `.glb` ya animado. Comprobado: jagua
 3. Guardar en Git **incluyendo `jugar/`** y subir a `main`. GitHub Pages publica solo en 1 o 2 minutos.
 4. Comprobar que lo publicado es lo nuevo: `curl -s "<dirección>/jugar/index.pck?v=<commit>" | cmp - jugar/index.pck`
 
-Hoy se publica en https://angelian128.github.io/canon-rojo/selva/ desde la rama `main` de `angelian128/canon-rojo`.
+Se publica en https://angelian128.github.io/selva-mutante/ desde la rama `main` de `angelian128/selva-mutante`. La versión 0.7 sigue también en la dirección vieja, https://angelian128.github.io/canon-rojo/selva/, que ya no se actualiza.
 
 ---
 
