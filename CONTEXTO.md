@@ -49,6 +49,7 @@ Están en `scripts/historia.gd`, constante `PASOS`. El número es `partida.paso`
 | La voz de la antena | Encender 3 antenas | Inés marca las manadas en el mapa |
 | Agua limpia | Cerrar 4 barriles | 25 puntos más de vida |
 | Carta para Inés | Leerle la carta en la estación | 150 de experiencia |
+| Detrás del agua | Encender tres fuegos en el orden de la pintura, en la cueva tras la cascada | Mano pintada: el instinto dura y llega 50 % más |
 
 ### Sistemas
 - **Combate:** arco que se tensa, machete, trampas, sigilo. Los enemigos brillan en rojo antes de pegar; esquivar justo a tiempo frena el tiempo. Los mutantes tienen coraza que se rompe. La cabeza recibe el doble.
@@ -130,7 +131,7 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 ## 3. Estado y pendientes
 
 ### Terminado
-- Historia completa jugable de principio a fin con dos finales, 6 encargos, guardado, menús, habilidades, mapa y bestiario.
+- Historia completa jugable de principio a fin con dos finales, 7 encargos, guardado, menús, habilidades, mapa y bestiario.
 - Versión de celular con controles táctiles, perfil propio (Fluido/Detallado), resolución que se ajusta sola y efectos preparados en la carga.
 - Arco con brazos por cinemática inversa, cuerda que se dobla y codo corregido.
 - **0.7:** animaciones nuevas de siete cuerpos (andar, acechar, galopar, comer, caer, 2 o 3 ataques; rugido en felinos y caimanes; nado del caimán), inercia del cuerpo y la cola, crol y flotar del cazador, animales quietos inclinados con la ladera.
@@ -188,6 +189,7 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `juego.gd` | Une todo: luz, clima, combate, objetos, guardado |
 | `historia.gd` | Pasos, notas, encargos, consejos, brújula, nidos, jefe, finales |
 | `estacion.gd`, `armar.gd` | Interior de la estación. `armar.gd` junta piezas simples en una malla por material: usarlo para llenar lugares sin gastar órdenes de dibujo |
+| `cueva.gd` | Cueva tras la cascada, con su reto. Lo del mismo material va en una sola malla. `mundo.despejar()` quita la maleza de un lugar nuevo y hace que animales y huellas lo rodeen, sin rehacer el valle horneado del celular |
 | `mundo.gd`, `plantas.gd` | Terreno, agua, selva, pasto; árboles hechos por código |
 | `jugador.gd`, `arquero.gd`, `pies.gd`, `piernas.gd`, `sacude.gd` | Cazador, brazos del arco, pies sobre el terreno, piernas que andan durante el machetazo o de lado al apuntar, y cuerpo que se dobla con los golpes |
 | `animal.gd` | Tipos, vida, conducta y ataques |
@@ -260,7 +262,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba_historia` 25 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
+**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -273,6 +275,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba7` | Marchas del cazador sin resbalar, tres golpes y piernas que siguen andando |
 | `prueba8` | Sonido y música: pasos según el suelo, voces de animales y música que cambia |
 | `prueba9` | El cazador reacciona: golpes sin dar la espalda, esquivar, curarse, caer vencido y apuntar caminando a los ocho lados |
+| `prueba_cueva` | La cueva: entrar y salir caminando, orden equivocado, orden correcto, premio, y que siga hecha al volver |
 | `prueba_historia` | La historia fuera de orden: recorre corriendo todo el rastro de huellas sin nadar, el Primero a la vista desde 24 lados, nidos y antenas antes de conocer a Inés, y la radio después de cada final |
 | `pelea.sh frente,salto,muere` | Retrata esas reacciones dentro del juego, sobre un piso liso |
 | `prueba10` | Peleas justas: turnos, estación, aturdidos, los del Primero, leyendas y nidos con el valle lleno |

@@ -113,6 +113,8 @@ func preparar(avance: Callable) -> void:
 		_malla(Modelo._props[n])
 	for c in juego._mallas_cosa:
 		_malla(juego._mallas_cosa[c][0])
+	for q in juego.historia.muestras():
+		_malla(q[0], q[1])
 	for fuego in [false, true]:
 		_malla(juego.malla_flecha(fuego))
 		_pon(juego.gotitas(fuego))

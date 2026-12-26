@@ -27,6 +27,7 @@ const NOTAS := {
 	"rio": ["Papel mojado", "Los venados ya no bajan al lago grande. Ellos saben."],
 	"oeste": ["Carta sin enviar", "Inés: el valle es hermoso. Quise que lo vieras y no supe cuidarlo.\n\nTu cachorro creció. Ya no cabe en la puerta. Cuando canto lo que te cantaba a ti, se acuesta y cierra los ojos.\n\nNo vengas. Pero si un día vienes, no le tengas miedo.\n\nMamá"],
 	"norte": ["Dibujo de una niña", "Un cachorro negro con luces en el lomo. Al lado, una mujer con bata y una niña de trenzas. Los tres están sonriendo.\n\nAbajo, con letras chuecas: \"Primero, mamá y yo\"."],
+	"cueva": ["Pintura junto al agua", "Tres animales, uno detrás de otro, bajan a beber.\n\nEl venado va primero. Lo sigue la serpiente. El jaguar espera a que no quede nadie.\n\nLas manos de quien lo pintó siguen marcadas en la roca."],
 	"nido": ["Última página", "Quise salvar a uno y enfermé a todos. Si alguien llega hasta aquí con un arco, que antes de disparar lo mire a los ojos."],
 	"tomas1": ["Cuerda cortada", "Un nudo de guía, bien hecho, cortado con prisa. Hay sangre seca en la corteza y una flecha tallada que señala al suroeste."],
 	"tomas2": ["Fogata vieja", "Alguien durmió aquí varias noches. En una piedra grabó: \"Me siguen dos. No los mato: hace un mes comían de mi mano\"."],
@@ -40,6 +41,7 @@ const ENCARGOS := {
 	"leyendas": ["Tres leyendas", "tiger-head", "Caza a Corona, a Sombra y al Abuelo", 3, "Manto de leyenda: 12% menos daño.", "En el pueblo contaban de tres animales que nadie ha podido cazar. Los tres viven aquí."],
 	"radio": ["La voz de la antena", "spyglass", "Enciende las antenas repetidoras", 3, "Las manadas aparecen en tu mapa.", "Hay antenas apagadas en los cerros. Alguien las puso para ver el valle entero."],
 	"agua": ["Agua limpia", "drop", "Cierra los barriles que gotean", 4, "Raíz del valle: 25 puntos más de vida.", "Quedaron barriles abiertos junto al agua. Cada gota llega hasta donde vive Nela."],
+	"cueva": ["Detrás del agua", "campfire", "Enciende los tres fuegos en el orden de la pintura", 1, "Mano pintada: tu instinto dura más y llega más lejos.", "Hay una cueva detrás de la cascada. Alguien encendía fuegos ahí, mucho antes que la doctora."],
 	"carta": ["Carta para Inés", "notebook", "Léele la carta por la radio de la estación", 1, "150 de experiencia.", "La carta que nunca se envió es para Inés. Tiene que escucharla."],
 }
 
@@ -52,6 +54,7 @@ var _refugio: Node3D
 var _camp := {}
 var _escena := false
 var _estacion
+var _cueva
 var _lugares := []  # {encargo, i, pos, hecho, ...}
 
 func paso() -> int:
@@ -272,6 +275,13 @@ func montar() -> void:
 		c.scale = Vector3.ONE * 3.6
 		c.rotation.y = k * 1.7
 		c.add_to_group("cristales")
+	_cueva = load("res://scripts/cueva.gd").new()
+	_cueva.juego = juego
+	juego.add_child(_cueva)
+	_cueva.colocar()
+	_cueva.construir(_hecho("cueva", 0))
+	_cueva.al_lograr = cumplir.bind("cueva", 0)
+	_lugar("cueva", 0, _cueva.global_position, "", Callable())
 	_hacer_huellas()
 	if paso() == 3:
 		_fibra_junto_al_fuego()
@@ -423,7 +433,7 @@ func _nido(i: int, p: Vector3) -> void:
 
 func a_la_vista() -> Array:
 	# lo que ninguna planta debe tapar: lo que se usa y las huellas
-	return juego.interactivos.map(func(u): return u.pos) + _huellas.map(func(h): return h.global_position)
+	return juego.interactivos.map(func(u): return u.pos) + _huellas.map(func(h): return h.global_position) + _cueva.a_la_vista()
 
 func _hacer_huellas() -> void:
 	_mat_huella = ShaderMaterial.new()
@@ -968,6 +978,7 @@ func cumplir(id: String, i: int) -> void:
 		"tomas": Estado.partida.equipo.append("arco_guia")
 		"leyendas": Estado.partida.equipo.append("manto")
 		"agua": Estado.partida.equipo.append("raiz")
+		"cueva": Estado.partida.equipo.append("mano")
 		"carta": Estado.ganar_xp(105)
 	Estado.partida.puntos += 1
 	juego.hud.aviso("ENCARGO CUMPLIDO", e[0], e[1])
@@ -1092,7 +1103,18 @@ func _leyenda(a) -> void:
 	cumplir("leyendas", ["corona", "sombra", "abuelo"].find(a.tipo))
 	juego.hud.aviso("LEYENDA", a.t.nombre, "tiger-head")
 
+func muestras() -> Array:
+	return _cueva.muestras()
+
+func leer_nota(id: String) -> void:
+	if not id in Estado.partida.notas:
+		Estado.partida.notas.append(id)
+		juego.hud.xp(25, Estado.ganar_xp(25))
+	juego.hud.leer(NOTAS[id][0], NOTAS[id][1])
+
 func _ver_encargos(j: Vector3) -> void:
+	if paso() > 2 and not _escena and _cueva.global_position.distance_to(j) < 13.0:
+		empezar_encargo("cueva")
 	for q in _lugares:
 		if q.hecho or q.encargo != "trampas":
 			continue
