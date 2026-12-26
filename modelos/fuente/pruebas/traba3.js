@@ -11,7 +11,7 @@ const R=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=c
 await p.goto('http://127.0.0.1:8123/jugar/');await p.waitForFunction(()=>document.querySelector('#carga').style.display==='none',null,{timeout:60000});const s=await c.newCDPSession(p);
 const tt=(t,l)=>s.send('Input.dispatchTouchEvent',{type:t,touchPoints:l}),W=t=>p.waitForTimeout(t),fase=n=>p.evaluate(n=>{M.fase=n},n);const K=.7585,xy=(x,y)=>({x:x*K,y:y*K});
 const tocar=async(x,y,ms=140)=>{await tt('touchStart',[{...xy(x,y),id:1}]);await W(ms);await tt('touchEnd',[])};
-await fase('menu');await W(500);await tocar(170,235);await fase('cargando');
+await fase('menu');await W(500);await tocar(170,287);await fase('cargando');
 // pasar toda la introducción: mientras hay letras sobre negro no se está jugando; al terminar aparecen los botones y suben las órdenes
 const D=()=>p.evaluate(()=>M.f.at(-1)[4]);await p.waitForFunction(()=>{const l=M.f.slice(-12);return l.length>11&&l[0][4]>150&&l.every(x=>!x[2]&&Math.abs(x[4]-l[0][4])<4)},null,{timeout:80000,polling:250});const d0=await D();for(let i=0;i<40&&await D()<d0+25;i++){await tocar(420,120);await W(600)}
 await fase('empieza');await W(3500);await fase('quieto');await W(2500);await p.screenshot({path:process.env.S+'/t_1.png'});

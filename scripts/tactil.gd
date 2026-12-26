@@ -6,9 +6,8 @@ const HUESO := Color(0.96, 0.94, 0.88)
 # botón: [desde la derecha, desde abajo, radio, dibujo, acción]; medidas en puntos de pantalla
 const BOTONES := {"fuego": [96, 98, 43, "", ""], "saltar": [34, 40, 25, "saltar", "saltar"], "esquivar": [164, 42, 26, "correr", "esquivar"], "agacharse": [34, 156, 25, "agachado", "agacharse"],
 	"cambiar": [92, 180, 25, "", "cambiar"], "instinto": [177, 102, 25, "ojo", "instinto"], "curar": [222, 38, 24, "curar", "curar"], "trampa": [150, 158, 24, "trampa", "trampa"], "rugir": [208, 152, 23, "craneo", "rugir"]}
-# lugar de cada dibujo en ui/botones.svg (lo hace modelos/fuente/botones.py): los chicos miden 256 y su aro 116; los grandes 384
-const CHICOS := ["ojo", "correr", "saltar", "trampa", "machete", "arco", "agachado", "curar", "craneo", "mochila", "rama", "mapa", "engrane", "perilla"]
-const GRANDES := {"arco": [0, 130], "machete": [1, 130], "palanca": [2, 160], "aro": [3, 160]}
+# arriba, de derecha a izquierda: dibujo y página que abre
+const ARRIBA := [["engrane", "MISIONES"], ["mapa", "MAPA"], ["rama", "HABILIDADES"], ["mochila", "INVENTARIO"]]
 
 var juego
 var _u := 1.0
@@ -18,6 +17,7 @@ var _palanca := Vector2.ZERO
 var _t_fuego := -1.0
 var _soltar := []       # [acción, segundos]
 var _pildoras := []     # [Rect2, acción]
+var _letrero := Rect2()
 var _corre := false
 var _estado := []
 
@@ -27,18 +27,16 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	resized.connect(_medir)
+	Estado.cambio.connect(_medir)
 	_medir.call_deferred()
 
 func _medir() -> void:
 	# _u: cuánto mide un punto de pantalla (como los de iOS) en las unidades del juego
-	var alto := 390.0
-	_m = Vector4(14, 8, 14, 8)
-	if OS.has_feature("web"):
-		alto = float(JavaScriptBridge.eval("window.innerHeight"))
-		var q = JSON.parse_string(str(JavaScriptBridge.eval("JSON.stringify(window.margenes ? window.margenes() : [0,0,0,0])")))
-		if q is Array and q.size() == 4:
-			_m = Vector4(maxf(q[0], 14), maxf(q[1], 8), maxf(q[2], 14), maxf(q[3], 8))
-	_u = clampf(size.y / maxf(alto, 200.0), size.y / 900.0, size.y / 330.0)
+	# el ajuste "Tamaño de los botones" agranda todo junto, así nada se encima
+	var o := Lienzo.orillas()
+	var k: float = Estado.config.botones / 100.0
+	_m = o[0] / k
+	_u = clampf(size.y / o[1], size.y / 900.0, size.y / 330.0) * k
 
 func margen() -> Vector2:
 	return Vector2(_m.x, _m.y) * _u
@@ -91,7 +89,7 @@ func _toca(i: int, p: Vector2) -> void:
 		juego.hud.tocar()
 		return
 	for q in _pildoras:
-		if q[0].grow(8 * _u).has_point(p):
+		if q[0].grow(8 * _u if q[0].size.x > 50 * _u else 1.5 * _u).has_point(p):
 			_dedos[i] = ["nada", p, p]
 			q[1].call()
 			return
@@ -179,23 +177,39 @@ func _process(d: float) -> void:
 	var j = juego.jugador
 	var h = juego.hud
 	var k: Dictionary = juego.cerca if juego.cerca != null else {}
-	var e := [_dedos.keys(), _dedos.values().map(func(q): return q[0]), _m, _palanca, _corre, _u, size, j.arma, j.agachado, j.libre, snappedf(j.tension, 0.05), juego.instinto > 0, Estado.partida.inv.hash(), Estado.partida.puntos, k.get("que", ""), k.get("texto", ""), k.get("texto2", ""), h.ocupado(), h.cine, h.caido, h.cargando >= 0, juego.historia.pide(), Time.get_ticks_msec() / 300 % 2 if juego.historia.pide() != "" else 0]
+	var e := [_dedos.keys(), _dedos.values().map(func(q): return q[0]), _m, _palanca, _corre, _u, size, j.arma, j.agachado, j.libre, snappedf(j.tension, 0.05), snappedf(juego.instinto / juego.instinto_max, 0.05), Estado.partida.inv.hash(), Estado.partida.puntos, k.get("que", ""), k.get("texto", ""), k.get("texto2", ""), h.ocupado(), h.cine, h.caido, h.cargando >= 0, juego.historia.pide(), Time.get_ticks_msec() / 300 % 2 if juego.historia.pide() != "" else 0]
 	if e != _estado:
 		_estado = e
 		queue_redraw()
 
 func _boton(n: String, c: Vector2, r: float, on := false, a := 1.0) -> void:
-	var k := CHICOS.find(n)
 	if on:
 		r *= 0.95
-	draw_texture_rect_region(Lienzo.tex("botones.svg"), Rect2(c - Vector2.ONE * r * 128 / 116, Vector2.ONE * r * 256 / 116), Rect2(k % 6 * 256, 384 + k / 6 * 256, 256, 256), Color(1, 1, 1, a))
+	Lienzo.boton_chico(self, n, c, r, a)
 	if on:
 		_grande("aro", c, r)
 
 func _grande(n: String, c: Vector2, r: float, a := 1.0) -> void:
-	var q: Array = GRANDES[n]
-	var t: float = r * 192 / q[1]
-	draw_texture_rect_region(Lienzo.tex("botones.svg"), Rect2(c - Vector2.ONE * t, Vector2.ONE * t * 2), Rect2(q[0] * 384, 0, 384, 384), Color(1, 1, 1, a))
+	Lienzo.boton_grande(self, n, c, r, a)
+
+func _arriba(i: int) -> Vector2:
+	return Vector2(size.x - (_m.z + 20 + 47 * i) * _u, (_m.y + 22) * _u)
+
+func _centro_palanca() -> Vector2:
+	return Vector2((_m.x + 78) * _u, size.y - (_m.w + 82) * _u)
+
+func ancla(n: String) -> Array:
+	# [centro, radio] de un control, para que la guía lo señale; vacío si ahora no se ve
+	if n == "palanca":
+		return [_centro_palanca(), 46 * _u]
+	if n == "ver":
+		return [Vector2(size.x * 0.63, size.y * 0.42), 24 * _u]
+	if n == "letrero":
+		return [_letrero.get_center(), _letrero.size.y / 2] if _letrero.has_area() else []
+	for i in ARRIBA.size():
+		if ARRIBA[i][0] == n:
+			return [_arriba(i), 20 * _u]
+	return [_donde(n), BOTONES[n][2] * _u] if BOTONES.has(n) and _hay(n) else []
 
 func _pildora(s: String, c: Vector2, col: Color, f: Callable) -> void:
 	var fu := Lienzo.fuente("rajdhani-700")
@@ -214,14 +228,16 @@ func _pildora(s: String, c: Vector2, col: Color, f: Callable) -> void:
 	draw_colored_polygon(PackedVector2Array([ro - Vector2(0, 7 * _u), ro + Vector2(5.5 * _u, 0), ro + Vector2(0, 7 * _u), ro - Vector2(5.5 * _u, 0)]), col)
 	draw_string(fu, Vector2(r.position.x + 35 * _u, c.y + t * 0.33), s, 0, -1, t, HUESO)
 	_pildoras.append([r, f])
+	_letrero = r
 
 func _draw() -> void:
 	_pildoras.clear()
+	_letrero = Rect2()
 	if juego.hud.ocupado() or juego.hud.cine or juego.hud.caido or juego.hud.cargando >= 0:
 		return
 	var fu := Lienzo.fuente("rajdhani-700")
 	# palanca
-	var c := Vector2((_m.x + 78) * _u, size.y - (_m.w + 82) * _u)
+	var c := _centro_palanca()
 	for i in _dedos:
 		if _dedos[i][0] == "palanca":
 			c = _dedos[i][1]
@@ -247,6 +263,9 @@ func _draw() -> void:
 			_boton("machete" if j.arma == 1 else "arco", p, r, on)
 		else:
 			_boton(BOTONES[b][3], p, r, on)
+		if b == "instinto" and juego.instinto > 0:
+			# cuánto le queda al instinto
+			draw_arc(p, r + 4 * _u, -PI / 2, -PI / 2 + TAU * juego.instinto / juego.instinto_max, 40, ORO, 3 * _u, true)
 		if b == "curar" and pide == "curar":
 			_llama(p, r)
 		var n := -1
@@ -261,15 +280,18 @@ func _draw() -> void:
 			draw_rect(Rect2(pn - Vector2(an / 2, 9 * _u), Vector2(an, 18 * _u)), Color(0.07, 0.075, 0.065, 0.88))
 			draw_string(fu, pn + Vector2(-an / 2, 5.5 * _u), str(n), HORIZONTAL_ALIGNMENT_CENTER, an, tn, HUESO if n > 0 else Color(1, 0.35, 0.25))
 	# arriba a la derecha
-	var x := size.x - (_m.z + 20) * _u
-	for q in [["engrane", "MISIONES"], ["mapa", "MAPA"], ["rama", "HABILIDADES"], ["mochila", "INVENTARIO"]]:
-		var p := Vector2(x, (_m.y + 22) * _u)
-		_boton(q[0], p, 20 * _u, q[1] == "HABILIDADES" and Estado.partida.puntos > 0)
-		var pag: String = q[1]
+	for i in ARRIBA.size():
+		var p := _arriba(i)
+		var pag: String = ARRIBA[i][1]
+		_boton(ARRIBA[i][0], p, 20 * _u)
 		if pag == "INVENTARIO" and pide in ["vendas", "antidoto"]:
 			_llama(p, 20 * _u)
-		_pildoras.append([Rect2(p - Vector2.ONE * 19 * _u, Vector2.ONE * 38 * _u), func(): juego.panel.abrir(pag)])
-		x -= 47 * _u
+		if pag == "HABILIDADES" and Estado.partida.puntos > 0:
+			# cuántos puntos hay por gastar
+			var q := p + Vector2(15, 14) * _u
+			draw_circle(q, 9 * _u, ORO)
+			draw_string(fu, q + Vector2(-9, 4.7) * _u, str(Estado.partida.puntos), HORIZONTAL_ALIGNMENT_CENTER, 18 * _u, int(14 * _u), Color(0.1, 0.08, 0.05))
+		_pildoras.append([Rect2(p - Vector2.ONE * 22 * _u, Vector2.ONE * 44 * _u), func(): juego.panel.abrir(pag)])
 	# usar
 	if juego.cerca != null and j.libre:
 		var k: Dictionary = juego.cerca
@@ -280,7 +302,9 @@ func _draw() -> void:
 			_pildora(k.texto2, p - Vector2(0, 46 * _u), Color(0.6, 0.95, 0.7), _accion.bind("usar2"))
 
 func _llama(c: Vector2, r: float) -> void:
-	# late alrededor del botón que pide la misión
+	# late alrededor del botón que pide la misión; si la guía ya lo está señalando, no hace falta
+	if juego.guia.actual in ["venda", "curar", "antidoto"]:
+		return
 	var k := Time.get_ticks_msec() / 300 % 2
 	draw_arc(c, r + (4 + 4 * k) * _u, 0, TAU, 40, Color(ORO, 1.0 - 0.35 * k), 3 * _u, true)
 

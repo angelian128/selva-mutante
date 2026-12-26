@@ -22,6 +22,10 @@ var _numeros := []
 var _recogidos := []
 var _dolor := 0.0
 var _dir_dolor := Vector3.ZERO
+# dónde quedaron en la pantalla el rombo de la misión y el dibujo del encargo, para que la guía los señale
+var rombo_en := Vector2.ZERO
+var azul_en := Vector2.ZERO
+var _baja := 0.0
 var _xp := 0.0
 var _lineas := []
 var _linea := -1
@@ -194,6 +198,7 @@ func _toca_dibujar(d: float) -> bool:
 	return true
 
 func _grupo(x := 0.0, y := 0.0) -> void:
+	_baja = y
 	draw_set_transform(_des + Vector2(x, y) * _esc, 0.0, Vector2.ONE * _esc)
 
 func _draw() -> void:
@@ -239,7 +244,10 @@ func _draw() -> void:
 		_brujula()
 		if t:
 			_grupo(iz - 40, ar + 62)
-		_mision()
+		if t:
+			_mision_dedo()
+		else:
+			_mision()
 		if t:
 			_grupo(iz - 34, ar - 962)
 		_barras(j, inv)
@@ -266,7 +274,16 @@ func _draw() -> void:
 	if t:
 		_grupo()
 	if _corto[1] > 0 and not juego.panel.visible:
-		texto(Vector2(960, 690), _corto[0], 28, Color(HUESO, clampf(_corto[1] * 2, 0, 1)), "rajdhani-700", 1)
+		var a := clampf(_corto[1] * 2, 0, 1)
+		var tam := 34 if t else 28
+		var fu := fuente("rajdhani-700")
+		var w := fu.get_string_size(_corto[0], 0, -1, tam).x
+		if t:
+			w = minf(w, 720)  # en dos renglones, para no quedar debajo de los botones
+		var h := fu.get_multiline_string_size(_corto[0], HORIZONTAL_ALIGNMENT_CENTER, w + 2, tam).y
+		var y := 706 - h
+		imagen("fila.png", Rect2(960 - w / 2 - 34, y - 8, w + 68, h + 18), Color(0, 0, 0, 0.6 * a))
+		parrafo(Vector2(960 - w / 2 - 1, y + tam * 0.86), _corto[0], w + 2, tam, Color(HUESO, a), "rajdhani-700", HORIZONTAL_ALIGNMENT_CENTER)
 	if _frase[1] > 0 and Estado.config.subtitulos and not juego.panel.visible and _nota.is_empty():
 		var a := clampf(_frase[1] * 3, 0, 1)
 		var fu := fuente("barlow-500")
@@ -325,6 +342,7 @@ func _brujula() -> void:
 		var v: Vector3 = juego.historia.marca_encargo() - juego.jugador.global_position
 		var x := 960 + clampf(angle_difference(-g, atan2(v.x, -v.z)), -1.08, 1.08) * 270
 		icono(juego.historia.ENCARGOS[Estado.partida.sigue][1], Vector2(x, 88), 27, Color(0.6, 0.9, 1.0))
+		azul_en = _des + Vector2(x, 88 + _baja) * _esc
 	imagen("linea.png", Rect2(660, 58, 600, 20), Color(1, 1, 1, 0.55))
 	for k in 24:
 		var a := k * TAU / 24.0
@@ -349,8 +367,9 @@ func _brujula() -> void:
 		var d := angle_difference(-g, atan2(v.x, -v.z))
 		var x := 960 + clampf(d, -1.08, 1.08) * 270
 		if q[3]:
-			rombo(Vector2(x, 86), 9 + 2 * sin(reloj * 4), ORO)
-			texto(Vector2(x, 122), "%d m" % int(Vector2(v.x, v.z).length()), 21, ORO, "rajdhani-700", 1)
+			rombo(Vector2(x, 86), (12 if Estado.tactil else 9) + 2 * sin(reloj * 4), ORO)
+			rombo_en = _des + Vector2(x, 86 + _baja) * _esc
+			texto(Vector2(x, 126 if Estado.tactil else 122), "%d m" % int(Vector2(v.x, v.z).length()), 30 if Estado.tactil else 21, ORO, "rajdhani-700", 1)
 		elif absf(d) < 1.05:
 			icono(q[1], Vector2(x, 88), 24, q[2])
 
@@ -381,6 +400,32 @@ func _mision() -> void:
 		s = e[2] + ("   %d / %d" % [juego.historia.hechos(id), e[3]] if e[3] > 1 else "")
 		texto(Vector2(83, y + 1), s, 23, Color(0, 0, 0, 0.7), "rajdhani-700")
 		texto(Vector2(82, y), s, 23, Color(0.72, 0.92, 1.0), "rajdhani-700")
+
+func _mision_dedo() -> void:
+	# lo mismo con letra que se lee en un celular; el consejo se parte en renglones
+	var p: Array = juego.historia.dato()
+	var ta: Array = juego.historia.tarea()
+	var an := 640.0
+	var consejo: String = ta[1] if _avisos.is_empty() else ""
+	var alto := fuente("rajdhani-700").get_multiline_string_size(ta[0], HORIZONTAL_ALIGNMENT_LEFT, an, 36).y
+	var alto2 := fuente("barlow-500").get_multiline_string_size(consejo, HORIZONTAL_ALIGNMENT_LEFT, an, 30).y if consejo != "" else 0.0
+	var id: String = Estado.partida.sigue
+	var va: bool = id != "" and Estado.partida.encargos.has(id)
+	var fin := 84.0 + alto + alto2 + (52.0 if va else 0.0)
+	var f := Color(0, 0, 0, 0.55)
+	var nada := Color(0, 0, 0, 0)
+	for q in [[24.0, 60.0, nada, f], [60.0, fin, f, f], [fin, fin + 40, f, nada]]:
+		draw_polygon(PackedVector2Array([Vector2(-400, q[0]), Vector2(420, q[0]), Vector2(420, q[1]), Vector2(-400, q[1])]), PackedColorArray([q[2], q[2], q[3], q[3]]))
+		draw_polygon(PackedVector2Array([Vector2(420, q[0]), Vector2(860, q[0]), Vector2(860, q[1]), Vector2(420, q[1])]), PackedColorArray([q[2], nada, nada, q[3]]))
+	texto(Vector2(52, 76), p[0], 26, ORO, "rajdhani-700", 0, 0, 2)
+	rombo(Vector2(60, 104), 9, ORO)
+	parrafo(Vector2(80, 116), ta[0], an, 36, HUESO.lerp(ORO, clampf(mision_nueva * 1.5, 0, 1)), "rajdhani-700")
+	if consejo != "":
+		parrafo(Vector2(80, 112 + alto), consejo, an, 30, Color(HUESO, 0.92), "barlow-500")
+	if va:
+		var e: Array = juego.historia.ENCARGOS[id]
+		icono(e[1], Vector2(62, fin - 10), 34, Color(0.6, 0.9, 1.0))
+		texto(Vector2(86, fin), e[2] + ("   %d / %d" % [juego.historia.hechos(id), e[3]] if e[3] > 1 else ""), 29, Color(0.72, 0.92, 1.0), "rajdhani-700")
 
 func _barras(j, inv: Dictionary) -> void:
 	var mx: float = Estado.vida_max()
@@ -493,4 +538,7 @@ func _dibuja_nota() -> void:
 	imagen("linea.png", Rect2(630, y + 134, 640, 22), Color(0.45, 0.25, 0.1, 0.8))
 	parrafo(Vector2(640, y + 205), _nota[1], 640, 30, Color(0.17, 0.12, 0.08), "barlow-500")
 	tecla(Vector2(885, y + 640), "E", "")
-	texto(Vector2(940, y + 667), "Cerrar", 28, Color(0.2, 0.12, 0.06), "rajdhani-700")
+	if Estado.tactil:
+		texto(Vector2(960, y + 667), "Toca para seguir", 36, Color(0.5, 0.24, 0.06), "rajdhani-700", 1)
+	else:
+		texto(Vector2(940, y + 667), "Cerrar", 28, Color(0.2, 0.12, 0.06), "rajdhani-700")

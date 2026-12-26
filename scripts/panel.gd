@@ -19,8 +19,18 @@ const AJUSTES := {
 	"PANTALLA": [["completa", "Pantalla completa", null, "También la cambias con F11."], ["limite", "Límite de cuadros", ["Sin límite", "30", "60", "120", "144"], "Limitar los cuadros baja el calor y el ruido de la PC."], ["vsync", "Sincronización vertical", null, "Evita que la imagen se corte al mover la cámara."], ["contador", "Contador de cuadros", null, "Muestra (también con F3) cuántos cuadros por segundo da tu aparato, el cuadro más lento, los tirones del último minuto y cómo iba en el primer minuto.\nSi el número baja con los minutos, es calor. Si es bajo desde el principio, es lentitud. Si es alto pero hay tirones, es carga."], ["fov", "Campo de visión", [60, 100, 5], "Qué tan abierta es la cámara."]],
 	"GRÁFICOS": [["perfil", "Perfil del celular", ["Fluido", "Detallado"], "Fluido: menos pasto, árboles lejanos simples, sombras cortas y menos aves.\nDetallado: se ve más lleno, pero gasta más y calienta más."], ["luz", "Luz rebotada", ["No", "De pantalla", "Global"], "La luz que pega en el suelo y las paredes ilumina lo que está cerca.\nGlobal es la más real y la más pesada."], ["calidad", "Bordes suaves", ["No", "FSR 2", "Medio", "Alto"], "Quita los dientes de sierra de los bordes.\nFSR 2 combina varios cuadros: úsalo con la escala en 70 u 80 para ganar velocidad sin perder nitidez."], ["escala", "Escala de resolución", [50, 100, 10], "Por debajo de 100 el juego dibuja menos y rellena el resto. Es lo que más ayuda si va lento."], ["auto", "Resolución automática", null, "Baja la resolución solo cuando el juego lo necesita para seguir fluido."], ["vegetacion", "Vegetación", ["Ligera", "Media", "Densa"], "Cantidad de plantas y hierba en el mundo.\nBájala si el juego no se siente fluido."], ["sombras", "Sombras", ["Bajas", "Medias", "Altas"], "Nitidez y distancia de las sombras."], ["ssao", "Sombras de contacto", null, "Oscurece los rincones donde se juntan las cosas."], ["niebla", "Niebla volumétrica", null, "Rayos de luz entre los árboles."], ["acabado", "Acabado de cámara", null, "Enfoque, grano fino y orillas un poco más oscuras."]],
 	"SONIDO": [["general", "Volumen general", [0, 100, 5], "Volumen de todo el juego."], ["musica", "Música", [0, 100, 5], "Volumen de la música."], ["efectos", "Efectos y ambiente", [0, 100, 5], "Pasos, armas, animales y selva."]],
-	"CONTROLES": [["sensibilidad", "Sensibilidad de la cámara", [5, 100, 5], "Velocidad de la cámara con el ratón y con el control."], ["invertir", "Invertir cámara vertical", null, "Mover hacia arriba mira hacia abajo."]],
+	"CONTROLES": [["botones", "Tamaño de los botones", [80, 120, 10], "Agranda o achica los botones de la pantalla."], ["sensibilidad", "Sensibilidad de la cámara", [5, 100, 5], "Velocidad de la cámara con el ratón y con el control."], ["invertir", "Invertir cámara vertical", null, "Mover hacia arriba mira hacia abajo."]],
 }
+const FICHAS := {
+	"venado": ["deer", "Cuida a su grupo. Escucha antes de ver: acércate agachado y con el arco listo."], "cierva": ["deer", "Pasta con sus crías. Al amanecer y al atardecer el grupo baja a beber."],
+	"pecari": ["paw-print", "Anda en piaras de hasta ocho. Deja mucho cuero para lo pequeño que es."], "tapir": ["paw-print", "Enorme y pacífico. Ve mal, oye bien. Da más carne y cuero que nadie."],
+	"ocelote": ["tiger-head", "Pequeño y rapidísimo. Casi siempre te ve primero."], "pantera": ["tiger-head", "Caza venados y pecaríes. De noche solo verás sus ojos."],
+	"ciervo_mutante": ["deer", "Ruge, baja la cabeza y embiste en línea recta. Hazte a un lado."], "tapir_mutante": ["spiky-eclipse", "Todo él es coraza. Rómpela antes de gastar flechas buenas."],
+	"corona": ["crown-of-thorns", "El venado blanco de los cuentos. Vive lejos, al oeste."], "sombra": ["wolf-howl", "Nadie ha vuelto con su piel. Ronda el sur."], "abuelo": ["snake", "Más viejo que el pueblo. Su orilla está al suroeste."],
+	"carpincho": ["beaver", "Vive en grupo junto al agua. Si uno corre, corren todos."],
+	"jaguar": ["tiger-head", "Caza solo. Te mira de frente antes de atacar. Esquiva hacia un lado, no hacia atrás."], "caiman": ["snake", "Espera quieto en la orilla. En tierra se cansa: aléjate del agua y te dejará en paz."],
+	"jaguar_mutante": ["lion", "El cristal le quitó el miedo. De noche te nota desde más lejos. La cabeza sigue siendo su punto débil."], "caiman_mutante": ["spiky-eclipse", "Más grande, más lento y con mucha más fuerza. Las trampas lo detienen."],
+	"alfa": ["death-skull", "El primero que cambió. Lleva once años solo."]}
 const TECLAS := [["W A S D", "Moverte"], ["Mayús", "Correr"], ["Espacio", "Saltar"], ["C", "Agacharte"], ["Alt", "Esquivar"], ["Clic izq.", "Atacar"], ["Clic der.", "Apuntar"], ["Q", "Cambiar de arma"], ["E", "Usar y recoger"], ["V", "Instinto"], ["H", "Curarte"], ["T", "Poner trampa"], ["R", "Rugido"], ["Tab", "Inventario"], ["K", "Habilidades"], ["M", "Mapa"]]
 
 var juego = null
@@ -32,6 +42,7 @@ var _camino := -1
 var _nodo := ""
 var _abre := 0.0
 var _mapa: ImageTexture
+var _marco := Rect2(545, 128, 850, 850)  # dónde se pinta el mapa
 var _fila := ""
 var _chispa := 0.0
 var _al_final := []
@@ -40,7 +51,7 @@ var _dijo := ["", 0.0, true]  # qué pasó al tocar una receta
 
 func _ajustes(op: String) -> Array:
 	# en el navegador no se muestran los ajustes que no hacen nada ahí
-	return AJUSTES[op].filter(func(a): return not a[0] in ["completa", "vsync", "ssao", "niebla", "luz", "acabado", "vegetacion"]).map(func(a): return ["calidad", "Bordes suaves", ["No", "No", "Medio", "Alto"], "Quita los dientes de sierra de los bordes. Gasta más batería."] if a[0] == "calidad" else a) if Estado.movil else AJUSTES[op].filter(func(a): return a[0] != "perfil")
+	return AJUSTES[op].filter(func(a): return not a[0] in ["completa", "vsync", "ssao", "niebla", "luz", "acabado", "vegetacion"]).map(func(a): return ["calidad", "Bordes suaves", ["No", "No", "Medio", "Alto"], "Quita los dientes de sierra de los bordes. Gasta más batería."] if a[0] == "calidad" else a) if Estado.movil else AJUSTES[op].filter(func(a): return not a[0] in ["perfil", "botones"])
 
 func abrir(p: String) -> void:
 	_config = solo_config or p in OPCIONES
@@ -314,7 +325,7 @@ func _fabrica(r: Array) -> void:
 	if Estado.fabricar(r):
 		_dijo = ["Listo: %s%s" % [r[2], " x%d" % r[1] if r[1] > 1 else ""], 4.0, true]
 		if juego.historia.pide() == "curar" and r[0] == "vendas":
-			_dijo[0] = "Venda lista. Cierra y toca la cruz para usarla" if Estado.tactil else "Venda lista. Cierra y presiona H para usarla"
+			_dijo[0] = "Venda lista. Ya puedes curarte" if Estado.tactil else "Venda lista. Cierra y presiona H para usarla"
 		return
 	var l := []
 	for k in r[4]:
@@ -404,16 +415,17 @@ func hacer_mapa() -> void:
 	_mapa = ImageTexture.create_from_image(im)
 
 func _en_mapa(p: Vector3) -> Vector2:
-	return Vector2(545, 128) + Vector2((p.x + 512) / 1024.0, (p.z + 512) / 1024.0) * 850.0
+	return _marco.position + Vector2((p.x + 512) / 1024.0, (p.z + 512) / 1024.0) * _marco.size
 
-func _dibuja_mapa() -> void:
-	draw_rect(Rect2(537, 120, 866, 866), Color(0, 0, 0, 0.8))
-	draw_texture_rect(_mapa, Rect2(545, 128, 850, 850), false, Color(0.92, 0.88, 0.8))
+func _pinta_mapa() -> void:
+	draw_rect(_marco.grow(8), Color(0, 0, 0, 0.8))
+	draw_texture_rect(_mapa, _marco, false, Color(0.92, 0.88, 0.8))
 	for k in 5:
-		draw_line(Vector2(545 + k * 212.5, 128), Vector2(545 + k * 212.5, 978), Color(0, 0, 0, 0.12), 1)
-		draw_line(Vector2(545, 128 + k * 212.5), Vector2(1395, 128 + k * 212.5), Color(0, 0, 0, 0.12), 1)
+		var q: float = k * _marco.size.x / 4
+		draw_line(_marco.position + Vector2(q, 0), _marco.position + Vector2(q, _marco.size.y), Color(0, 0, 0, 0.12), 1)
+		draw_line(_marco.position + Vector2(0, q), _marco.position + Vector2(_marco.size.x, q), Color(0, 0, 0, 0.12), 1)
 	if juego.historia.tex_niebla:
-		draw_texture_rect(juego.historia.tex_niebla, Rect2(545, 128, 850, 850), false)
+		draw_texture_rect(juego.historia.tex_niebla, _marco, false)
 	if "radio" in Estado.partida.encargos_hechos:
 		var vistos := {}
 		for a in juego.manadas.seres:
@@ -430,7 +442,7 @@ func _dibuja_mapa() -> void:
 		if not c.fuego:
 			continue
 		var p := _en_mapa(c.pos)
-		var s := zona(Rect2(p - Vector2(24, 24), Vector2(48, 48)), "v_" + id, func():
+		var s := zona(Rect2(p - Vector2(24, 24), Vector2(48, 48)).grow(38 if Estado.tactil else 0), "v_" + id, func():
 			cerrar()
 			juego.viajar(c.pos))
 		draw_circle(p, 21 if s else 17, Color(0.08, 0.05, 0.03, 0.9))
@@ -451,6 +463,9 @@ func _dibuja_mapa() -> void:
 	var l := Vector2(-f.y, f.x)
 	draw_colored_polygon(PackedVector2Array([j + f * 22, j + l * 13 - f * 11, j - f * 4, j - l * 13 - f * 11]), Color.BLACK)
 	draw_colored_polygon(PackedVector2Array([j + f * 17, j + l * 9 - f * 8, j - f * 3, j - l * 9 - f * 8]), Color.WHITE)
+
+func _dibuja_mapa() -> void:
+	_pinta_mapa()
 	texto(Vector2(80, 200), "EL VALLE", 44, HUESO, "cinzel-700", 0, 0, 4)
 	parrafo(Vector2(80, 252), "Elige un campamento encendido para viajar hasta él.", 400, 25, Color(0.8, 0.76, 0.68))
 	var y := 372.0
@@ -549,19 +564,9 @@ func _misiones() -> void:
 
 # ---------- bestiario ----------
 func _bestiario() -> void:
-	var info := {
-		"venado": ["deer", "Cuida a su grupo. Escucha antes de ver: acércate agachado y con el arco listo."], "cierva": ["deer", "Pasta con sus crías. Al amanecer y al atardecer el grupo baja a beber."],
-		"pecari": ["paw-print", "Anda en piaras de hasta ocho. Deja mucho cuero para lo pequeño que es."], "tapir": ["paw-print", "Enorme y pacífico. Ve mal, oye bien. Da más carne y cuero que nadie."],
-		"ocelote": ["tiger-head", "Pequeño y rapidísimo. Casi siempre te ve primero."], "pantera": ["tiger-head", "Caza venados y pecaríes. De noche solo verás sus ojos."],
-		"ciervo_mutante": ["deer", "Ruge, baja la cabeza y embiste en línea recta. Hazte a un lado."], "tapir_mutante": ["spiky-eclipse", "Todo él es coraza. Rómpela antes de gastar flechas buenas."],
-		"corona": ["crown-of-thorns", "El venado blanco de los cuentos. Vive lejos, al oeste."], "sombra": ["wolf-howl", "Nadie ha vuelto con su piel. Ronda el sur."], "abuelo": ["snake", "Más viejo que el pueblo. Su orilla está al suroeste."],
-		"carpincho": ["beaver", "Vive en grupo junto al agua. Si uno corre, corren todos."],
-		"jaguar": ["tiger-head", "Caza solo. Te mira de frente antes de atacar. Esquiva hacia un lado, no hacia atrás."], "caiman": ["snake", "Espera quieto en la orilla. En tierra se cansa: aléjate del agua y te dejará en paz."],
-		"jaguar_mutante": ["lion", "El cristal le quitó el miedo. De noche te nota desde más lejos. La cabeza sigue siendo su punto débil."], "caiman_mutante": ["spiky-eclipse", "Más grande, más lento y con mucha más fuerza. Las trampas lo detienen."],
-		"alfa": ["death-skull", "El primero que cambió. Lleva once años solo."]}
 	var i := 0
 	var ver := ""
-	for id in info:
+	for id in FICHAS:
 		var n: int = int(Estado.partida.bestiario.get(id, 0))
 		var visto: bool = n > 0 or (id == "alfa" and Estado.partida.paso > 5)
 		var p := Vector2(84 + (i % 4) * 218, 142 + (i / 4) * 167)
@@ -570,7 +575,7 @@ func _bestiario() -> void:
 			_fila = "b" + id
 		var act: bool = _fila == "b" + id
 		imagen("panel.png", Rect2(p, Vector2(210, 160)), Color(0.45, 0.29, 0.17) if act else Color(0.16, 0.115, 0.08))
-		icono(info[id][0] if visto else "uncertainty", p + Vector2(105, 66), 84, HUESO if visto else Color(1, 1, 1, 0.14))
+		icono(FICHAS[id][0] if visto else "uncertainty", p + Vector2(105, 66), 84, HUESO if visto else Color(1, 1, 1, 0.14))
 		texto(p + Vector2(105, 138), preload("res://scripts/animal.gd").TIPOS[id].nombre.get_slice(",", 0) if visto else "???", 22, HUESO if visto else APAGADO, "rajdhani-700", 1)
 		if act and visto:
 			ver = id
@@ -584,7 +589,7 @@ func _bestiario() -> void:
 	icono("paw-print", Vector2(1560, 600), 520, Color(0.45, 0.25, 0.7, 0.13) if mu else Color(0.6, 0.35, 0.15, 0.12))
 	imagen("brocha.png", Rect2(1030, 150, 780, 130), Color(0.36, 0.2, 0.52) if mu else Color(0.36, 0.25, 0.16))
 	texto(Vector2(1070, 236), t.nombre.to_upper(), 46, HUESO, "rajdhani-700", 0, 0, 3)
-	parrafo(Vector2(1070, 340), info[ver][1], 720, 30, HUESO)
+	parrafo(Vector2(1070, 340), FICHAS[ver][1], 720, 30, HUESO)
 	var y := 520.0
 	for q in [["Vida", t.vida / 1000.0 if ver == "alfa" else t.vida / 600.0], ["Fuerza", t.get("dano", 0.0) / 32.0], ["Velocidad", t.corre / 10.5], ["Vista", minf(t.ve / 30.0, 1)]]:
 		texto(Vector2(1070, y), q[0], 28, Color(0.8, 0.76, 0.68))

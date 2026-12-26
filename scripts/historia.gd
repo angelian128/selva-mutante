@@ -73,10 +73,10 @@ func tarea() -> Array:
 		s += "   %d / %d" % [Estado.partida.cuenta, p[2]]
 	var c := ""
 	match paso():
-		0: c = "Izquierda: caminar. Derecha: mirar. Toca el letrero para usar" if t else "W A S D para moverte, ratón para mirar, E para usar"
+		0: c = "Tu nota está junto a ti. Acércate y toca el letrero" if t else "W A S D para moverte, ratón para mirar, E para usar"
 		1:
 			s = "Junta madera y fibra para el refugio"
-			c = "Madera %d de 4. Fibra %d de 2. El rombo marca la más cercana" % [mini(inv.madera, 4), mini(inv.fibra, 2)]
+			c = "Madera %d de 4. Fibra %d de 2. El rombo dorado marca la más cercana" % [mini(inv.madera, 4), mini(inv.fibra, 2)]
 		2: c = "El fuego guarda la partida y te deja descansar"
 		3:
 			if inv.vendas > 0:
@@ -84,7 +84,7 @@ func tarea() -> Array:
 				c = "Toca el botón de la cruz, abajo a la derecha" if t else "Presiona H"
 			elif inv.fibra < 3:
 				s = "Junta fibra para una venda   %d / 3" % inv.fibra
-				c = "Son las plantas amarillentas. El rombo marca la más cercana"
+				c = "Son las plantas amarillentas. El rombo dorado marca la más cercana"
 			else:
 				s = "Fabrica una venda"
 				c = "Toca la mochila de arriba y luego toca Venda" if t else "Tab abre el inventario. Elige Venda"
@@ -451,7 +451,7 @@ func evento(que: String, x) -> void:
 				_avanzar()
 				juego.hud.decir("Algo grande pasó por aquí mientras cazaba. Son sus huellas.", 6)
 		"cura":
-			if paso() == 3 and Estado.partida.cuenta >= 1:
+			if paso() == 3 and (x == "vendas" or Estado.partida.cuenta >= 1):
 				_avanzar()
 				juego.hud.decir("Mejor. Con algo de comer aguanto otro día.", 5)
 		"muerte":

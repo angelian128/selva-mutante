@@ -68,7 +68,7 @@ func _initialize():
 			"hab", "arbol", "inv", "mapa", "mis", "best":
 				E.partida.puntos = 3; E.partida.habilidades = ["pulso", "recupera", "ojo"]; E.partida.bestiario = {"venado": 2, "jaguar_mutante": 1}; E.partida.inv.madera = 7; E.partida.inv.piedra = 3; E.partida.inv.hierba = 2; E.partida.notas = ["bote", "oeste", "tomas1"]; E.partida.encargos = {"radio": [0], "agua": [], "leyendas": [1]}; E.partida.encargos_hechos = ["tomas"]; E.partida.equipo = ["botas", "arco_guia"]; E.partida.sigue = "radio"; g.panel._fila = "radio"; g.historia.revelar(Vector3(-330, 0, -240), 250)
 				g.panel.abrir({"hab": "HABILIDADES", "arbol": "HABILIDADES", "inv": "INVENTARIO", "mapa": "MAPA", "mis": "MISIONES", "best": "BESTIARIO"}[n]); await cuadros(2)
-				if n == "arbol": g.panel._camino = 1; g.panel._nodo = "doble"; g.panel.sobre = "n_doble"
+				if n == "arbol": g.panel._camino = 1; g.panel._nodo = "fuego"; g.panel.sobre = "n_fuego"
 				if n == "hab": g.panel.sobre = "c_1"
 				if n == "best": g.panel._fila = "bjaguar_mutante"
 				await cuadros(10)

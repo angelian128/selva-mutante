@@ -5,6 +5,7 @@ var panel
 var _salida := 0.0
 var _destino := Callable()
 var _polvo := []
+var _seguro := 0.0  # segundos para confirmar que se borra la partida
 
 func _ready() -> void:
 	super()
@@ -15,7 +16,7 @@ func _ready() -> void:
 	Estado.ambiente({"selva_dia": 0.35, "selva_noche": 0.0, "agua": 0.25})
 	for i in 90:
 		_polvo.append([Vector2(randf() * 1920, randf() * 1080), randf_range(1.0, 3.2), randf_range(8, 34), randf() * TAU])
-	panel = load("res://scripts/panel.gd").new()
+	panel = load("res://scripts/panel_tactil.gd").new()
 	panel.solo_config = true
 	panel.visible = false
 	add_child(panel)
@@ -23,6 +24,7 @@ func _ready() -> void:
 
 func _process(d: float) -> void:
 	super(d)
+	_seguro -= d
 	if _destino.is_valid():
 		_salida += d * 1.4
 		if _salida >= 1.15:
@@ -40,6 +42,14 @@ func _ir(f: Callable) -> void:
 	if not _destino.is_valid():
 		Estado.son("equipa")
 		_destino = f
+
+func _nueva() -> void:
+	# empezar de cero borra lo guardado: que no pase por un toque sin querer
+	if Estado.hay_partida() and _seguro <= 0:
+		_seguro = 4.0
+		Estado.son("no", -8)
+	else:
+		_ir(_jugar.bind(true))
 
 func _jugar(nueva: bool) -> void:
 	if nueva or not Estado.cargar():
@@ -69,21 +79,23 @@ func _draw() -> void:
 	var items := []
 	if Estado.hay_partida():
 		items.append(["continuar", "CONTINUAR", _ir.bind(_jugar.bind(false))])
-	items.append(["nueva", "NUEVA PARTIDA", _ir.bind(_jugar.bind(true))])
+	items.append(["nueva", "¿BORRAR TU PARTIDA? TOCA OTRA VEZ" if _seguro > 0 else "NUEVA PARTIDA", _nueva])
 	items.append(["config", "CONFIGURACIÓN", func(): panel.abrir("GRÁFICOS")])
 	if not OS.has_feature("web"):
 		items.append(["salir", "SALIR", func(): get_tree().quit()])
-	var alto := 74.0 if Estado.tactil else 56.0
-	y -= (alto - 56.0) * 1.5
+	var alto := 128.0 if Estado.tactil else 56.0
+	var tam := 54 if Estado.tactil else 38
+	if Estado.tactil:
+		y = 1000 - alto * (items.size() - 0.5)
 	for it in items:
-		var s := zona(Rect2(80, y - 12 - alto / 2, 500, alto - 2), it[0], it[2])
+		var s := zona(Rect2(80, y - 12 - alto / 2, 700 if Estado.tactil else 500, alto - 2), it[0], it[2])
 		if s:
-			imagen("linea.png", Rect2(100, y + 6, 480, 24), Color(0.95, 0.76, 0.3))
+			imagen("linea.png", Rect2(100, y + 6, 640 if Estado.tactil else 480, 24), Color(0.95, 0.76, 0.3))
 			rombo(Vector2(86, y - 12), 8 + sin(reloj * 4), Color(0.95, 0.76, 0.3))
-		texto(Vector2(112, y + 2), it[1], 38, Color(0, 0, 0, 0.6), "rajdhani-700", 0, 0, 3)
-		texto(Vector2(110, y), it[1], 38, Color(0.95, 0.76, 0.3) if s else Color(0.96, 0.94, 0.9), "rajdhani-700", 0, 0, 3)
+		texto(Vector2(112, y + 2), it[1], tam, Color(0, 0, 0, 0.6), "rajdhani-700", 0, 0, 3)
+		texto(Vector2(110, y), it[1], tam, Color(0.95, 0.76, 0.3) if s else Color(0.96, 0.94, 0.9), "rajdhani-700", 0, 0, 3)
 		y += alto
-	texto(Vector2(1870, 1046), "Versión 0.7", 20, Color(1, 1, 1, 0.55), "barlow-400", 2)
+	texto(Vector2(1870, 1046), "Versión 0.9", 20, Color(1, 1, 1, 0.55), "barlow-400", 2)
 	if _salida > 0:
 		todo(Color(0, 0, 0, minf(_salida, 1)))
 		texto(Vector2(960, 560), "Cargando la selva...", 34, Color(1, 1, 1, minf(_salida, 1)), "rajdhani-500", 1, 0, 3)

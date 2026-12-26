@@ -7,6 +7,7 @@ var mundo
 var jugador
 var hud
 var panel
+var guia
 var historia
 var manadas
 var fauna
@@ -68,7 +69,10 @@ func _ready() -> void:
 	tactil = load("res://scripts/tactil.gd").new()
 	tactil.juego = self
 	capa.add_child(tactil)
-	panel = load("res://scripts/panel.gd").new()
+	guia = load("res://scripts/guia.gd").new()
+	guia.juego = self
+	capa.add_child(guia)
+	panel = load("res://scripts/panel_tactil.gd").new()
 	panel.juego = self
 	panel.visible = false
 	capa.add_child(panel)
@@ -725,10 +729,12 @@ func usar_instinto() -> void:
 func curar() -> void:
 	var inv: Dictionary = Estado.partida.inv
 	var max: float = Estado.vida_max()
+	var con := ""
 	if jugador.vida >= max - 1:
 		hud.aviso_corto("Ya tienes la vida completa")
 		return
 	if inv.vendas > 0:
+		con = "vendas"
 		Estado.dar("vendas", -1)
 		jugador.vida = minf(max, jugador.vida + (max if Estado.tiene("vendaje") else 45.0))
 	elif inv.carne > 0:
@@ -748,7 +754,7 @@ func curar() -> void:
 		return
 	Estado.son("come", -4)
 	hud.curado = 1.0
-	historia.evento("cura", null)
+	historia.evento("cura", con)
 
 # ---------- trampas ----------
 func poner_trampa() -> void:
