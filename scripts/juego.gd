@@ -90,6 +90,8 @@ func _ready() -> void:
 	jugador.global_position = mundo.sitios.inicio
 	jugador.vida = minf(Estado.partida.vida, Estado.vida_max())
 	_poner_cosas()
+	if Estado.movil:
+		mundo.penascos(_celdas)
 	manadas = load("res://scripts/manadas.gd").new()
 	manadas.juego = self
 	add_child(manadas)

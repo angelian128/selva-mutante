@@ -646,6 +646,49 @@ func _selva_movil(avance: Callable) -> void:
 	if avance.is_valid():
 		await avance.call(0.85)
 
+func penascos(cosas: Dictionary) -> void:
+	# rocas grandes medio enterradas en las laderas, para que los cerros no queden lisos.
+	# Solo donde está más empinado de lo que aceptan árboles y animales, y lejos de los recursos: así no tapan nada.
+	# cosas: los recursos del valle por cuadros de 32 m
+	var r := RandomNumberGenerator.new()
+	r.seed = 314
+	var celdas := [{}, {}]
+	var cuerpos := {}
+	var formas := {}
+	for cz in range(-64, 64):
+		for cx in range(-64, 64):
+			var x := (cx + r.randf()) * 7.0
+			var z := (cz + r.randf()) * 7.0
+			var esc := lerpf(0.9, 3.8, pow(r.randf(), 2.2))
+			var giro := r.randf() * TAU
+			var h := altura(x, z)
+			if h < 1.0 or pendiente(x, z) < 0.31 or en_claro(x, z, 6.0) or _d.get_noise_2d(x * 1.3 + 400.0, z * 1.3) < -0.05:
+				continue
+			var tapa := false
+			for v in range(9):
+				for c in cosas.get(Vector2i(floori(x / 32.0) + v % 3 - 1, floori(z / 32.0) + v / 3 - 1), []):
+					tapa = tapa or Vector2(c.pos.x - x, c.pos.z - z).length() < 1.7 * esc
+			if tapa:
+				continue
+			var nn := normal(x, z).lerp(Vector3.UP, 0.08).normalized()
+			var b := Basis(Quaternion(Vector3.UP, nn)) * Basis(Vector3.UP, giro)
+			var t := Transform3D(b * Basis.from_scale(Vector3(esc, esc * 1.35, esc)), Vector3(x, h, z) - nn * 0.45 * esc)
+			var ce := Vector2i(floori(x / 32.0), floori(z / 32.0))
+			var l: Dictionary = celdas[(cx + cz) & 1]
+			if not l.has(ce):
+				l[ce] = PackedFloat32Array()
+			l[ce].append_array(_doce(t))
+			if not cuerpos.has(ce):
+				cuerpos[ce] = PhysicsServer3D.body_create()
+				PhysicsServer3D.body_set_mode(cuerpos[ce], PhysicsServer3D.BODY_MODE_STATIC)
+				PhysicsServer3D.body_set_space(cuerpos[ce], get_world_3d().space)
+				_cuerpos.append(cuerpos[ce])
+			_choque(cuerpos[ce], formas, 0.8 * esc, 1.2 * esc, Vector3(x, h, z), x, z)
+	for k in 2:
+		var m: Mesh = Plantas.ligera("rock_moss_set_01", k).duplicate()
+		m.surface_set_material(0, Plantas.solido("rock_moss_set_01", Color(0.66, 0.69, 0.66)))
+		_cerca.append(_conjunto(m, celdas[k], 32.0, 0.0, 85.0, false))
+
 func _seguidor(m: Mesh, clave: String, desde: float, hasta: float, sombra: bool) -> void:
 	var celdas := {}
 	for ce in arboles:

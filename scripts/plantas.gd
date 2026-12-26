@@ -127,8 +127,9 @@ static func arbol(semilla: int, alto: float, tipo: int, lod: int) -> ArrayMesh:
 	for c in copas:
 		centro += c[0]
 	centro /= copas.size()
-	var por: int = [58, 20, 8][lod]
-	var tam: float = alto * [0.042, 0.068, 0.112][lod]
+	# en el celular las copas cercanas llevan más racimos y más chicos: con pocos y grandes se veían como parches
+	var por: int = [58, 32 if Estado.movil else 20, 12 if Estado.movil else 8][lod]
+	var tam: float = alto * [0.042, 0.056 if Estado.movil else 0.068, 0.094 if Estado.movil else 0.112][lod]
 	for c in copas:
 		for k in por:
 			var d := Vector3(r.randfn(), r.randfn() * 0.62, r.randfn()).normalized()

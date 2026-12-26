@@ -21,7 +21,7 @@ void fragment() {
 	vec3 base = mix(ho, pa, smoothstep(0.30, 0.56, n * 0.7 + n2 * 0.3 + (pa.g - ho.g) * 0.8));
 	vec3 q = pow(abs(normalize(wn)), vec3(5.0)); q /= q.x + q.y + q.z;
 	vec3 rc = texture(roca, w.zy * 0.16).rgb * q.x + texture(roca, w.xz * 0.16).rgb * q.y + texture(roca, w.xy * 0.16).rgb * q.z;
-	rc = mix(vec3(rc.g), rc, 0.7) * vec3(0.60, 0.55, 0.48) * (0.7 + 0.6 * texture(ruido, vec2(w.y * 0.09 + n * 0.3, n)).r); rc = mix(rc, pa * 0.9, smoothstep(0.55, 0.8, wn.y + (n2 - 0.5) * 0.5) * 0.8);
+	rc = mix(vec3(rc.g), rc, 0.7) * vec3(0.60, 0.55, 0.48) * (0.7 + 0.6 * texture(ruido, vec2(w.y * 0.09 + n * 0.3, n)).r); rc = mix(rc, pa * 0.9, smoothstep(0.55, 0.8, wn.y + (n2 - 0.5) * 0.7 + (n - 0.5) * 0.5) * 0.85);
 	vec3 ar = texture(arena, u).rgb;
 	base = mix(base, ar * vec3(0.40, 0.325, 0.235), smoothstep(0.35, 0.65, tin.g + (n2 - 0.5) * 0.6));
 	base = mix(base, ar * vec3(0.82, 0.74, 0.6), smoothstep(0.35, 0.65, tin.r + (n2 - 0.5) * 0.5));
