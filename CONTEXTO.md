@@ -188,7 +188,7 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 |---|---|
 | `estado.gd` | Siempre cargado. Partida, habilidades, recetas, configuración, perfiles, sonido. `Estado.movil` y `Estado.tactil` |
 | `juego.gd` | Une todo: luz, clima, combate, objetos, guardado |
-| `historia.gd` | Pasos, notas, encargos, consejos, brújula, nidos, jefe, finales |
+| `historia.gd` | Pasos, notas, encargos, consejos, brújula, nidos, jefe, finales. En el paso 4 (cazar) sale una vez la silueta: `_esperar_silueta` busca un momento tranquilo y un lugar a la vista, y `partida.silueta` evita que se repita |
 | `estacion.gd`, `armar.gd` | Interior de la estación. `armar.gd` junta piezas simples en una malla por material: usarlo para llenar lugares sin gastar órdenes de dibujo |
 | `cueva.gd` | Cueva tras la cascada, con su reto. Lo del mismo material va en una sola malla. `mundo.despejar()` quita la maleza de un lugar nuevo y hace que animales y huellas lo rodeen, sin rehacer el valle horneado del celular |
 | `ruinas.gd` | Ruinas hundidas en x -364, z 292: plataforma, cabezas que giran y estanque cuyo piso baja en escalones (choca como una sola rampa) |

@@ -33,6 +33,7 @@ var _t_corazon := 0.0
 var _t_lugar := 2.0
 var _t_nota := 6.0
 var _k_nota := 0
+var calla := 1.0          # lo baja la historia cuando la selva se queda en silencio
 var _lugar := ""         # cueva, estacion, ruinas, pantano o nada
 var _estados := {}
 var _trote := {}
@@ -67,7 +68,7 @@ func _process(d: float) -> void:
 		_vol[n][0] = move_toward(_vol[n][0], _vol[n][1], d * 0.35)
 	var v := {}
 	for n in _vol:
-		v[n] = _vol[n][0]
+		v[n] = _vol[n][0] * calla
 	Estado.ambiente(v)
 	_sueltos(d)
 	_cuerpo(d)

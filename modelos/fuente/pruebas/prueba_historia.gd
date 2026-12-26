@@ -1,5 +1,5 @@
 extends SceneTree
-# todas: --movil = 25
+# todas: --movil = 29
 # La historia fuera de orden: huellas por tierra, el Primero a la vista, nidos rotos antes de tiempo, Inés y el final de caza
 var E
 var g
@@ -24,6 +24,16 @@ func _initialize():
 	while g.hud._linea >= 0: g.hud._t_linea = 99.0; await process_frame
 	await espera(0.3); g.jugador._sin_dano = 9999.0
 	var h = g.historia; var m = g.mundo; var s = m.sitios
+	# la silueta: espera un momento tranquilo, no pelea, devuelve la cámara y no se repite
+	E.partida.paso = 4; ir(s.campamento + Vector3(3, 0, 4)); dicho(); h._t_silueta = 0.5; g.jugador.libre = false; await espera(1.5); ok(not h._escena, "con un panel o una plática no aparece")
+	g.jugador.libre = true; var vida: float = g.jugador.vida; var vista := false; var solo := false
+	for k in 160:
+		if k % 20 == 0 and not h._escena and not vista: ir(s.campamento + Vector3(3 + k * 0.1, 0, 4)); dicho()
+		await espera(0.1)
+		if g.hud.cine and not vista: vista = true; solo = root.get_camera_3d() != g.jugador.cam; var lejos: float = g.animales.back().global_position.distance_to(g.jugador.global_position); ok(solo and g.animales.back().tipo == "alfa" and lejos > 20.0, "la silueta aparece a %d m, con cámara propia" % lejos)
+		if vista and not h._escena: break
+	await espera(4.0); ok(vista and not h._escena and g.jugador.libre and root.get_camera_3d() == g.jugador.cam and g.jugador.vida >= vida and not g.animales.any(func(x): return x.tipo == "alfa"), "se va sola, sin pelea, y regresa la cámara"); dicho()
+	h._t_silueta = 0.2; await espera(5.0); ok(not h._escena and h.paso() == 4 and g.sonido.calla > 0.9, "sale una sola vez y vuelven los sonidos"); dicho(); h._t_silueta = 7.0
 	# huellas
 	var agua := 0; var salto := 0.0; var empina := 0.0
 	for k in h._huellas.size():
