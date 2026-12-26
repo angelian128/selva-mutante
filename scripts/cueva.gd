@@ -6,7 +6,7 @@ const SITIO := Vector2(-29.7, -229.54)
 const ADENTRO := Vector2(-0.3827, 0.9239)
 const RADIO := 9.0
 const FUEGOS := [[Vector3(-3.5, 0, 0.4), "la serpiente", 1], [Vector3(-1.2, 0, 3.2), "el jaguar", 2], [Vector3(3.4, 0, 1.2), "el venado", 0]]   # lugar, animal, turno
-const PISTAS := ["Se apagaron. El orden importa.", "Se apagaron. La pintura de la entrada dice quién baja primero al agua.", "Se apagaron. Primero el venado, luego la serpiente y al final el jaguar."]
+const PISTAS := ["Se apagaron. El orden importa.", "Se apagaron. La pintura de la entrada dice quién baja primero al agua.", "Se apagaron. El venado baja primero. El último es al que los otros dos le temen."]
 const VUELTAS := 48
 const PISOS := 13
 
