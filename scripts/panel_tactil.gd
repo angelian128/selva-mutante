@@ -558,12 +558,13 @@ func _nota_dedo() -> void:
 	var n: Array = juego.historia.NOTAS[_leyendo]
 	var an := minf(_x1 - _x0 - 300, 1400)
 	var x := maxf(_x0, (_an - 300 - an) / 2)
-	var alto := fuente("barlow-500").get_multiline_string_size(n[1], HORIZONTAL_ALIGNMENT_LEFT, an - 160, 38).y
+	var tam := que_quepa(n[1], "barlow-500", an - 160, 800, letra(38))
+	var alto := fuente("barlow-500").get_multiline_string_size(n[1], HORIZONTAL_ALIGNMENT_LEFT, an - 160, tam).y
 	var r := Rect2(x, maxf(30, 540 - (alto + 220) / 2), an, minf(alto + 220, 1020))
 	imagen("panel.png", r, Color(0.87, 0.82, 0.69))
 	texto(r.position + Vector2(80, 100), n[0], 50, Color(0.2, 0.12, 0.06))
 	imagen("linea.png", Rect2(r.position + Vector2(72, 112), Vector2(an - 150, 24)), Color(0.45, 0.25, 0.1, 0.8))
-	parrafo(r.position + Vector2(80, 180), n[1], an - 160, 38, Color(0.17, 0.12, 0.08), "barlow-500")
+	parrafo(r.position + Vector2(80, 142 + tam), n[1], an - 160, tam, Color(0.17, 0.12, 0.08), "barlow-500")
 
 # ---------- bestiario ----------
 func _bestiario_dedo() -> void:
@@ -667,9 +668,18 @@ func _config_dedo() -> void:
 	imagen("brocha.png", Rect2(x - 20, 180, _x1 - x + 20, 110), Color(0.32, 0.29, 0.26))
 	cabe(Vector2(x + 14, 250), act[1], _x1 - x - 50, 44, HUESO)
 	var alto := parrafo(Vector2(x, 346), act[3], _x1 - x, 37, Color(0.86, 0.82, 0.75))
+	if act[0] == "brillo":
+		# muestra: tres tonos de noche; con buen brillo se distinguen los tres
+		for k in 3:
+			var c: float = [0.035, 0.07, 0.13][k] * Estado.config.brillo / 100.0
+			placa(Rect2(x + k * 190, 400 + alto, 176, 150), Color(c * 0.8, c, c * 1.3), Color(HUESO, 0.12), 2)
+		parrafo(Vector2(x, 610 + alto), "Deja el brillo donde distingas los tres cuadros.", _x1 - x, 32, APAGADO)
 	if act[0] == "botones":
 		# muestra a escala de cómo van a quedar
 		boton_grande(self, "arco", Vector2((x + _x1) / 2, 480 + alto), 119.0 * Estado.config.botones / 100.0)
+	if _op == "GENERAL" and Estado.movil:
+		boton(Rect2(x, 588, _x1 - x, 112), "Sacar mi partida", "sacar", _sacar_partida)
+		boton(Rect2(x, 716, _x1 - x, 112), "Traer mi partida", "traer", _traer_partida)
 	if _op == "GENERAL":
 		parrafo(Vector2(x, 870), "Creado con Godot. Plantas y texturas de Poly Haven (CC0). Iconos de game-icons.net (CC BY 3.0). Letras Cinzel, Rajdhani y Barlow (OFL).", _x1 - x, 28, APAGADO)
 

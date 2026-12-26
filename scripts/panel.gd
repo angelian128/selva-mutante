@@ -15,8 +15,8 @@ const CAMINOS := [
 const NODOS := {1: Vector2(0, 250), 2: Vector2(-210, 120), 3: Vector2(210, 120), 4: Vector2(-240, -90), 5: Vector2(170, -70), 6: Vector2(-20, -260)}
 const NODOS_M := {1: Vector2(0, 160), 2: Vector2(0, -130)}
 const AJUSTES := {
-	"GENERAL": [["dificultad", "Dificultad", ["Tranquila", "Normal", "Salvaje"], "Cuánta vida y fuerza tienen los animales que atacan."], ["subtitulos", "Subtítulos", null, "Muestra lo que piensa el cazador."], ["ayuda_punteria", "Ayuda de puntería", null, "Las flechas corrigen un poco hacia el animal que tienes en la mira."], ["temblor", "Temblor y pausas de impacto", null, "Sacude la cámara y detiene la imagen un instante al acertar.\nQuítalo si te marea."]],
-	"PANTALLA": [["completa", "Pantalla completa", null, "También la cambias con F11."], ["limite", "Límite de cuadros", ["Sin límite", "30", "60", "120", "144"], "Limitar los cuadros baja el calor y el ruido de la PC."], ["vsync", "Sincronización vertical", null, "Evita que la imagen se corte al mover la cámara."], ["contador", "Contador de cuadros", null, "Muestra (también con F3) cuántos cuadros por segundo da tu aparato, el cuadro más lento, los tirones del último minuto y cómo iba en el primer minuto.\nSi el número baja con los minutos, es calor. Si es bajo desde el principio, es lentitud. Si es alto pero hay tirones, es carga."], ["fov", "Campo de visión", [60, 100, 5], "Qué tan abierta es la cámara."]],
+	"GENERAL": [["dificultad", "Dificultad", ["Tranquila", "Normal", "Salvaje"], "Cuánta vida y fuerza tienen los animales que atacan."], ["subtitulos", "Subtítulos", null, "Muestra lo que piensa el cazador."], ["letra", "Letra grande", null, "Agranda la misión, lo que dicen y las notas."], ["ayuda_punteria", "Ayuda de puntería", null, "Las flechas corrigen un poco hacia el animal que tienes en la mira."], ["temblor", "Temblor y pausas de impacto", null, "Sacude la cámara y detiene la imagen un instante al acertar.\nQuítalo si te marea."]],
+	"PANTALLA": [["completa", "Pantalla completa", null, "También la cambias con F11."], ["limite", "Límite de cuadros", ["Sin límite", "30", "60", "120", "144"], "Limitar los cuadros baja el calor y el ruido de la PC."], ["vsync", "Sincronización vertical", null, "Evita que la imagen se corte al mover la cámara."], ["contador", "Contador de cuadros", null, "Muestra (también con F3) cuántos cuadros por segundo da tu aparato, el cuadro más lento, los tirones del último minuto y cómo iba en el primer minuto.\nSi el número baja con los minutos, es calor. Si es bajo desde el principio, es lentitud. Si es alto pero hay tirones, es carga."], ["fov", "Campo de visión", [60, 100, 5], "Qué tan abierta es la cámara."], ["brillo", "Brillo", [70, 160, 10], "Aclara u oscurece el juego. Súbelo si de noche no alcanzas a ver al cazador o a los animales."]],
 	"GRÁFICOS": [["perfil", "Perfil del celular", ["Fluido", "Detallado"], "Fluido: menos pasto, árboles lejanos simples, sombras cortas y menos aves.\nDetallado: se ve más lleno, pero gasta más y calienta más."], ["luz", "Luz rebotada", ["No", "De pantalla", "Global"], "La luz que pega en el suelo y las paredes ilumina lo que está cerca.\nGlobal es la más real y la más pesada."], ["calidad", "Bordes suaves", ["No", "FSR 2", "Medio", "Alto"], "Quita los dientes de sierra de los bordes.\nFSR 2 combina varios cuadros: úsalo con la escala en 70 u 80 para ganar velocidad sin perder nitidez."], ["escala", "Escala de resolución", [50, 100, 10], "Por debajo de 100 el juego dibuja menos y rellena el resto. Es lo que más ayuda si va lento."], ["auto", "Resolución automática", null, "Baja la resolución solo cuando el juego lo necesita para seguir fluido."], ["vegetacion", "Vegetación", ["Ligera", "Media", "Densa"], "Cantidad de plantas y hierba en el mundo.\nBájala si el juego no se siente fluido."], ["sombras", "Sombras", ["Bajas", "Medias", "Altas"], "Nitidez y distancia de las sombras."], ["ssao", "Sombras de contacto", null, "Oscurece los rincones donde se juntan las cosas."], ["niebla", "Niebla volumétrica", null, "Rayos de luz entre los árboles."], ["acabado", "Acabado de cámara", null, "Enfoque, grano fino y orillas un poco más oscuras."]],
 	"SONIDO": [["general", "Volumen general", [0, 100, 5], "Volumen de todo el juego."], ["musica", "Música", [0, 100, 5], "Volumen de la música."], ["efectos", "Efectos y ambiente", [0, 100, 5], "Pasos, armas, animales y selva."]],
 	"CONTROLES": [["botones", "Tamaño de los botones", [80, 120, 10], "Agranda o achica los botones de la pantalla."], ["zurdo", "Modo zurdo", null, "Pone los botones a la izquierda y la palanca a la derecha."], ["sensibilidad", "Sensibilidad de la cámara", [5, 100, 5], "Velocidad de la cámara con el ratón y con el control."], ["invertir", "Invertir cámara vertical", null, "Mover hacia arriba mira hacia abajo."]],
@@ -37,6 +37,7 @@ var juego = null
 var solo_config := false
 var pag := "INVENTARIO"
 var _config := false
+var _espera_archivo := false  # se abrió "Traer mi partida"
 var _op := "GRÁFICOS"
 var _camino := -1
 var _nodo := ""
@@ -92,8 +93,40 @@ func atras() -> void:
 	else:
 		cerrar()
 
+# ---------- sacar y traer la partida ----------
+# Los botones de guardar y elegir el archivo son de la página (cascara.html): el teléfono solo deja abrir archivos con un toque directo en ella
+func _sacar_partida() -> void:
+	if juego != null and juego.jefe == null and not juego.jugador.muerto:
+		juego.guardar()
+	Estado.son("toque", -8)
+	_en_pagina("sacarPartida(%s)" % JSON.stringify(Estado.sacar()))
+
+func _traer_partida() -> void:
+	Estado.son("toque", -8)
+	_en_pagina("traerPartida()")
+	_espera_archivo = true
+
+func _en_pagina(que: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window." + que)
+
+func _ver_archivo() -> void:
+	var t := str(JavaScriptBridge.eval("window.traida || ''"))
+	if t == "":
+		return
+	var bien: bool = Estado.traer(t)
+	_en_pagina("partidaTraida(%s)" % str(bien))
+	if bien:
+		_espera_archivo = false
+		get_viewport().disable_3d = false
+		get_tree().paused = false
+		Engine.time_scale = 1.0
+		get_tree().change_scene_to_file("res://main.tscn")
+
 func _process(d: float) -> void:
 	super(d)
+	if _espera_archivo and OS.has_feature("web"):
+		_ver_archivo()
 	_abre = minf(_abre + d * 5, 1)
 	_chispa = maxf(0, _chispa - d * 1.4)
 	_dijo[1] -= d
@@ -674,4 +707,11 @@ func _dibuja_config() -> void:
 	texto(Vector2(1010, 200), act[1].to_upper(), 42, HUESO, "rajdhani-700", 0, 0, 1)
 	parrafo(Vector2(1010, 268), act[3], 800, 27, Color(0.82, 0.79, 0.73))
 	if _op == "GENERAL":
+		if Estado.movil:
+			var y2 := 520.0
+			for b in [["sacar", "Sacar mi partida", _sacar_partida], ["traer", "Traer mi partida", _traer_partida]]:
+				imagen("fila.png", Rect2(1000, y2 - 6, 520, 70), Color(0.52, 0.33, 0.19) if zona(Rect2(1010, y2, 500, 58), b[0], b[2]) else Color(0.19, 0.13, 0.09))
+				texto(Vector2(1046, y2 + 39), b[1], 27, HUESO, "barlow-500")
+				y2 += 76
+			parrafo(Vector2(1010, 706), "Guárdala en un archivo y ábrela en otro teléfono o computadora.", 800, 24, Color(0.82, 0.79, 0.73))
 		parrafo(Vector2(1010, 800), "Creado con Godot. Plantas y texturas de Poly Haven (CC0). Iconos de game-icons.net (CC BY 3.0). Letras Cinzel, Rajdhani y Barlow (OFL). Los créditos completos están en CREDITOS.md.", 820, 22, APAGADO)

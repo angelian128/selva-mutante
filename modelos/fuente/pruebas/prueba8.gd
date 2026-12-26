@@ -18,11 +18,13 @@ func _initialize():
 		if f.ends_with(".gd"):
 			for m in re.search_all(FileAccess.get_file_as_string("res://scripts/" + f)):
 				for i in [1, 2]:
-					if m.get_string(i) != "" and m.get_string(i) != "paso_": usados[m.get_string(i)] = f
+					if m.get_string(i) != "" and m.get_string(i) != "paso_" and m.get_string(i) != "va_": usados[m.get_string(i)] = f
 	for v in S.VOCES.values():
 		for i in 4: if v[i] != "": usados[v[i]] = "VOCES"
 	for v in S.LEJOS: usados[v[0]] = "LEJOS"
 	for n in ["hojas", "arena", "lodo", "roca", "agua"]: usados["paso_" + n] = "suelo"
+	for e in load("res://scripts/animal.gd").ESPECIALES.values():
+		for x in e: usados["va_" + x[0]] = "ESPECIALES"
 	for n in usados: if E._sonido(n) == null: faltan.append(n + " (" + usados[n] + ")")
 	ok(usados.size() > 60 and faltan.is_empty(), "%d sonidos usados, faltan: %s" % [usados.size(), faltan])
 	var sin_voz := []

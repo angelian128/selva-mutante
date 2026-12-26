@@ -1,6 +1,6 @@
 extends SceneTree
 # El cazador peleando, visto de cerca y sobre un piso liso, con todo lo que el juego le pone encima (golpes, pasos, arco).
-# PELEA = frente,espalda,lado,trota,salto,maroma,maroma_lado,venda,venda_trota,come,muere,izq,der,atras,diag,quieto,mira,tensa,brinca,brinca_corre,alto ; CADA = cuadros entre foto y foto (30 por segundo)
+# PELEA = frente,espalda,lado,trota,salto,maroma,maroma_lado,venda,venda_trota,come,muere,izq,der,atras,diag,quieto,mira,tensa,brinca,brinca_corre,alto,toca,toca_izq,empuja,recoge,recoge_trota ; CADA = cuadros entre foto y foto (30 por segundo)
 const PISO := "shader_type spatial; render_mode unshaded; varying vec3 w; void vertex(){w=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;} void fragment(){vec2 q=w.xz*2.0; vec2 f=abs(fract(q)-0.5); float l=step(0.47,max(f.x,f.y)); ALBEDO=mix(vec3(0.16,0.19,0.15),vec3(0.42,0.45,0.36),l);}"
 var E
 var g
@@ -27,7 +27,7 @@ func _initialize():
 		j.revivir(p + Vector3(0, 0.05, 0)); j.giro = 0.0; j.cuerpo.rotation.y = 0.0; E.partida.inv.flechas = 20; E.partida.inv.vendas = 5; E.partida.oso_usado = true; j._sin_dano = 0.0; j.poner_arma(0 if q in ["maroma", "venda_trota", "espalda"] else 1); await cuadros(25)
 		pi_.global_position = Vector3(p.x, g.mundo.altura(p.x, p.z), p.z); var suelta := []; var total := 10
 		var ang := 90.0; if OS.get_environment("TOTAL") != "": total = int(OS.get_environment("TOTAL"))
-		if q in ["trota", "venda_trota"]: Input.action_press("adelante"); suelta = ["adelante"]; await cuadros(20)
+		if q in ["trota", "venda_trota", "recoge_trota"]: Input.action_press("adelante"); suelta = ["adelante"]; await cuadros(20)
 		if q == "brinca_corre": Input.action_press("adelante"); Input.action_press("correr"); await cuadros(25)
 		if CLAVE.has(q):
 			Input.action_press("apuntar"); await cuadros(15); suelta = CLAVE[q] + ["apuntar"]; ang = 160.0
@@ -41,6 +41,9 @@ func _initialize():
 			"muere": j.danar(9999, u + Vector3(0, 0, -2)); total = 12
 			"venda", "venda_trota": j.vida = 30; g.curar(); ang = 155.0; total = 12
 			"come": j.vida = 30; E.partida.inv.vendas = 0; E.partida.inv.carne = 3; g.curar(); ang = 155.0
+			"toca", "toca_izq": ang = 125.0; j.poner_arma(0 if q == "toca_izq" else 1); g.jugador.usar_manos("touch")
+			"empuja": ang = 115.0; j.usar_manos("push")
+			"recoge", "recoge_trota": j.usar_manos("pick"); ang = 115.0
 			"quieto": ang = 200.0
 			"mira": ang = 200.0; if j._m.anim.has_animation("idle_look"): j._mirada.meta = null; j._anima("idle_look")
 			"tensa": Input.action_press("apuntar"); suelta = ["apuntar"]; ang = 150.0

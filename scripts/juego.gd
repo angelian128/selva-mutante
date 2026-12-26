@@ -238,6 +238,7 @@ func _ambiente() -> void:
 
 func _config() -> void:
 	var c: Dictionary = Estado.config
+	_amb.adjustment_brightness = clampf(float(c.brillo) / 100.0, 0.7, 1.6)
 	_amb.ssao_enabled = c.ssao and not Estado.movil
 	_amb.volumetric_fog_enabled = c.niebla and not Estado.movil
 	_amb.ssil_enabled = int(c.luz) >= 1 and not Estado.movil
@@ -486,7 +487,7 @@ func animal_muerto(a, mio := true) -> void:
 	uso["usar"] = func():
 		uso.activo = false
 		interactivos.erase(uso)
-		_agacha_y_recoge()
+		_agacha_y_recoge(a.global_position)
 		var s := []
 		if a.clavadas > 0:
 			# las que no se rompieron
@@ -617,13 +618,23 @@ func _recoger(c: Dictionary) -> void:
 	c.t = Time.get_ticks_msec() / 1000.0 + 420.0
 	c.nodo.queue_free()
 	c.nodo = null
-	_agacha_y_recoge()
+	_agacha_y_recoge(c.pos)
 	hud.recogido([[c.que, n]])
 	historia.evento("recurso", c.que)
 
-func _agacha_y_recoge() -> void:
+func _agacha_y_recoge(p = null) -> void:
 	Estado.son("item_piedra", -6)
-	jugador._accionar("crouch", 0.35, 1.5)
+	jugador.usar_manos("pick", p)
+
+func _con_las_manos(u: Dictionary) -> void:
+	# el gesto que va con lo que dice el botón; quien quiera otro lo pone en u.gesto ("" = ninguno)
+	var g := "touch"
+	for q in [["Girar", "push"], ["Encender", "pick"], ["Encender la antena", "touch"], ["Tomar", "pick"], ["Liberar", "pick"], ["Recuperar", "pick"], ["Examinar", "pick"], ["Acercarte", ""], ["Despojar", ""], ["Descansar", ""], ["Decidir", ""], ["Mirar", ""]]:
+		if u.texto.begins_with(q[0]):
+			g = q[1]
+	g = u.get("gesto", g)
+	if g != "":
+		jugador.usar_manos(g, u.pos)
 
 # ---------- cada cuadro ----------
 func _process(d: float) -> void:
@@ -700,6 +711,7 @@ func _physics_process(d: float) -> void:
 		if cerca.has("que"):
 			_recoger(cerca)
 		else:
+			_con_las_manos(cerca)
 			cerca.usar.call()
 		cerca = null
 	for a in regreso.CONTROLES:
@@ -802,6 +814,7 @@ func poner_trampa() -> void:
 		hud.aviso_corto("No tienes trampas. Se fabrican en el inventario")
 		return
 	Estado.dar("trampas", -1)
+	jugador.usar_manos("pick")
 	var p: Vector3 = jugador.global_position + Basis(Vector3.UP, jugador.cuerpo.rotation.y) * Vector3(0, 0, -1.2)
 	var n := Modelo.objeto(self, ["trampa"])
 	n.global_position = mundo.suelo(p.x, p.z) + Vector3(0, 0.03, 0)

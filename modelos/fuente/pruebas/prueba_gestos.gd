@@ -1,6 +1,6 @@
 extends SceneTree
-# todas: = 21
-# todas: --movil = 21
+# todas: = 28
+# todas: --movil = 28
 # el cazador parado, saltando y apuntando: pies quietos, respiración, saltos que suben lo de siempre, caída con las rodillas y mano en la cuerda
 var E
 var g
@@ -61,6 +61,15 @@ func _initialize():
 		j.alza = al; await cuadros(25); await sk.skeleton_updated; var c: Node3D = j._arquero._cu[0]; var nudo: Vector3 = (c.global_transform * Vector3(0, 0.5, 0)); var k := nudo.distance_to(hueso("fingers_r"))
 		ok(k < 0.12, "mirando a %.0f grados la mano está en la cuerda (%.2f m)" % [rad_to_deg(al), k])
 	var fl := hueso("foot_l") - hueso("foot_r"); ok(j._clip == "aim" and -fl.z > 0.25, "de perfil, el pie izquierdo %.2f m adelante" % -fl.z); Input.action_release("apuntar"); await cuadros(30)
+	# usar las manos: con el botón de siempre, según lo que dice el letrero
+	for q in [["Tocar el cristal", 1, "touch"], ["Tocar el cristal", 0, "touch_l"], ["Girar la cabeza", 1, "push"], ["Encender la fogata", 1, "pick"], ["Tomar la concha", 0, "pick_l"], ["Descansar", 1, "idle"]]:
+		j.poner_arma(q[1]); vuelve.call(); await cuadros(20); var usado := [0]; var u := {"pos": j.global_position + Vector3(1.3, 0, 0), "radio": 3.0, "texto": q[0], "activo": true, "usar": func(): usado[0] += 1}
+		g.interactivos.append(u); await cuadros(12); await toca("usar"); g.interactivos.erase(u); await cuadros(1); var c: String = j._clip; var m: String = ["machete", "arco"][q[1]]; var escondida: bool = not j._m.mallas[m].visible; var lejos := 0.0; var cerca := 9.0
+		for i in 14: await sk.skeleton_updated; var h := hueso("hand_l" if q[2].ends_with("_l") else "hand_r"); lejos = maxf(lejos, h.x - j.global_position.x); cerca = minf(cerca, h.y - j.global_position.y); await process_frame
+		var v: float = gira.call(); await cuadros(18); var bien: bool = c == q[2] and usado[0] == 1 and j._clip == "idle" and j._m.mallas[m].visible and escondida == (q[2] == "push")
+		if q[2] != "idle": bien = bien and absf(v - PI / 2) < 0.25 and lejos > 0.4 and (cerca < 0.5 if q[2].begins_with("pick") else true)
+		ok(bien, "%s: %s, voltea hacia la cosa y alarga la mano %.2f m (a %.2f del suelo), en menos de un segundo" % [q[0], c, lejos, cerca])
+	j.poner_arma(1); vuelve.call(); Input.action_press("adelante"); await cuadros(25); g._agacha_y_recoge(j.global_position); await cuadros(3); var r: float = await resbala(12); ok(j._clip == "pick" and j.plano_dir() > 3.3 and gira.call() < 0.1 and r < 1.0, "recoge al pasar sin frenar: %.1f m/s, resbala %.2f" % [j.plano_dir(), r]); Input.action_release("adelante"); await cuadros(30)
 	var t := Time.get_ticks_usec()
 	for i in 2000: j._piernas._t_hunde = 0.1; j._piernas._process_modification_with_delta(0.0001)
 	print("recibir la caída: %.4f ms por cuadro" % ((Time.get_ticks_usec() - t) / 2000000.0)); quit()

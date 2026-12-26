@@ -154,7 +154,7 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 1. **Saber si ya pudo hacer la venda** y seguir la historia, y **qué número marca el contador** en su iPhone. En PC: F4 dentro de la partida y quedarse quieto 35 segundos.
 2. Si el número es bajo, fluidez antes que nada.
 3. **Primeros 10 minutos impecables:** que nunca haya duda de qué hacer.
-4. Animaciones: todas las del cazador ya son nuevas (falta que Ángel diga si le gustan). Siguen los movimientos propios de los ataques especiales y los gestos de usar las manos.
+4. Animaciones: todas las del cazador ya son nuevas (falta que Ángel diga si le gustan). Siguen los movimientos propios de los ataques especiales de los mutantes y las caídas de animales en ladera.
 5. Selva del celular: ya van sombras claras, pasto tupido, hojas más finas, rocas en laderas, monte pintado en suelo lejano y cerros (`terreno_movil`), arbustos (`mundo.matorrales`) y hojas sin amarillo de noche (dato global `luna`, solo celular). Los arbustos se apartan de recursos, de lo que se usa y de las huellas (`historia.a_la_vista`). Faltan más especies de árboles.
 6. Combate: más enemigos, jefes con su propia zona (pantano, cueva), más armas.
 7. Mundo: cuevas, cascadas, ruinas, zonas distintas.
@@ -285,6 +285,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba_botones` | Mover los botones y el modo zurdo, solo con toques: no se enciman, se guardan y responden en su lugar nuevo |
 | `prueba_marca` | La marca propia del mapa: se pone con un toque, la brújula lleva hasta ella y se quita al llegar |
 | `prueba_regreso` | El resumen al volver tras tres días o más: sale cuando toca, enseña lo que menos se usó y se quita al primer toque |
+| `prueba_letra` | Letra grande (Ajustes, General): ninguna misión con ningún encargo llega a la palanca, la frase más larga cabe con botones de 80 a 120 % y todas las notas entran en su hoja |
 | `prueba_camara` | La cámara no atraviesa los muros de la estación, ni el cazador tapa la pantalla de espaldas a uno |
 | `prueba_recoger` | Lo que se recoge siempre se puede tomar: la fibra junto al fuego, a donde manda la brújula para la venda, y lo que crece cerca de un letrero |
 | `prueba_ruinas` | Las ruinas: subir, cruzar y salir caminando, girar las cabezas, bajar con el piso, premio, nadar más rápido, y que siga abierto al volver |
@@ -293,17 +294,21 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba_lugares` | Lo que solo se oye en la cueva, la estación, las ruinas y el pantano: ambiente, pisadas y sonidos sueltos |
 | `prueba_cueva` | La cueva: entrar y salir caminando, orden equivocado, orden correcto, premio, y que siga hecha al volver |
 | `prueba_historia` | La historia fuera de orden: recorre corriendo todo el rastro de huellas sin nadar, el Primero a la vista desde 24 lados, nidos y antenas antes de conocer a Inés, y la radio después de cada final |
-| `prueba_gestos` | El cazador parado (pies quietos, respira, voltea), saltando parado y corriendo, cayendo de alto y con la mano en la cuerda al apuntar |
+| `prueba_gestos` | El cazador parado (pies quietos, respira, voltea), saltando parado y corriendo, cayendo de alto con la mano en la cuerda al apuntar, y usando las manos: tocar, empujar y recoger. **Una cosa nueva que se use con el botón** recibe su gesto según las primeras palabras del letrero (`_con_las_manos` en `juego.gd`) o con `u.gesto` |
 | `pelea.sh frente,salto,muere` | Retrata esas reacciones dentro del juego, sobre un piso liso |
 | `prueba10` | Peleas justas: turnos, estación, aturdidos, los del Primero, leyendas y nidos con el valle lleno |
 | `prueba11` | Ataques de cada mutante (embestida, onda, escupitajo, salto), piara, manada y crías |
 | `prueba12` | Momentos del Primero (cristales que lo cubren, coraza rota, reintento) y el caimán mutante contra quien nada |
 | `prueba13` | Avisos antes de que un animal te descubra: recela a 1.4 veces la distancia a la que te nota, se le pasa, cuello y cola |
+| `prueba14` | Guardianes (`scripts/guardianes.gd`): el jaguar ciego de la cueva y el caimán de cristal del pantano, vencidos peleando y resolviendo el reto |
+| `prueba_avisos` | Cada golpe especial con su propio movimiento de aviso, que termina justo cuando sale el golpe |
+| `ataques.sh tapir_mutante:pisa:5` | Retrata los golpes especiales de lado, dentro del juego (animal:golpe:metros) |
 | `duelo.gd` | No es prueba, mide: un jugador simulado pelea y dice cuánto dura, cuántas flechas pide y cuánto lastima (`--quien=alfa --mano=normal --equipo=nada --flechas=12`) |
 | `cruce.gd` | No es prueba, mide: cuánta vida cuesta cruzar el pantano nadando, con o sin impulso (`--esquiva`) |
 | `estudio.sh toma.json` | Retrata animaciones sin cargar el valle (tiras o cuadros para video) |
 | `navegador.sh ios` | Abre y cierra la mochila tres veces con toques como los del iPhone. **Hay que mirar `ios.png`**: arriba el panel, abajo el juego |
 | `navegador.sh partida`, `tirones`, `guarda`, `version` | Partida corta, tirones por efectos, si la partida sobrevive al cambio de dirección, y si el menú avisa de una versión nueva y abre el respaldo |
+| `navegador.sh mueve` | Saca la partida con un archivo en un navegador y la trae en otro |
 
 Las fotos necesitan `xvfb-run`; sin tarjeta de video son lentas.
 
@@ -323,7 +328,7 @@ bash modelos/fuente/animar/todo.sh modelos/fuente/partida   # escribe modelos/*.
 bash modelos/fuente/taller.sh                                # versiones ligeras
 PY=<python con bpy> bash modelos/fuente/pruebas/blender/retrata.sh j "jaguar attack:8,run:8 90 2.4 0.5"
 ```
-Siempre se parte de `partida/`, nunca de un `.glb` ya animado. Comprobado: jaguar, venado, carpincho, caimán y cazador salen idénticos a los del juego.
+Siempre se parte de `partida/`, nunca de un `.glb` ya animado. Los golpes especiales son los clips `charge` y `ram` (embiste), `stomp` (pisa), `pounce` (salta) y `spit` (escupe): el aviso dura lo mismo que `_pega` en `_elegir_especial` de `animal.gd`, así que **si cambia ese tiempo hay que rehacer el clip**. `prueba_avisos` lo revisa. Comprobado: jaguar, venado, carpincho, caimán y cazador salen idénticos a los del juego.
 
 ### Publicar una versión
 1. Subir el número en `project.godot`, `scripts/menu.gd` e `index.html`.
@@ -433,7 +438,8 @@ Cañón Rojo instala un programa (`sw.js`) que guarda copias de todo lo que hay 
 - `sonidos/` lo arman `modelos/fuente/sonido/fabricar.py` (efectos, animales y ambiente) y `musica.py` (música y frases), desde grabaciones **CC0** listadas en `fuentes.txt`. Los pocos `.mp3` que quedan son de antes.
 - `scripts/sonido.gd` decide qué se oye: ambiente según hora, lluvia y lugar; pasos según el suelo; voz de cada animal (`VOCES`); y la música. Explorar suena 80 segundos y luego descansa; peligro, pelea y jefe entran al compás.
 - Un animal nuevo necesita su línea en `VOCES`. Las variantes se llaman `nombre`, `nombre1`, `nombre2`... y nunca se repite la misma dos veces seguidas.
-- Cada lugar suena distinto (`lugar()`, `pisada()` y `_del_lugar()` en `sonido.gd`). Un lugar nuevo necesita su medida en `lugar()`. `bash oir.sh oir_lugares` los graba. Tope de memoria: 135 MB; en la última medida, 134 en navegador simulado.
+- Cada lugar suena distinto (`lugar()`, `pisada()` y `_del_lugar()` en `sonido.gd`). Un lugar nuevo necesita su medida en `lugar()`. `bash oir.sh oir_lugares` los graba. Tope de memoria: 135 MB, y ya se llegó: lo que se agregue obliga a quitar algo.
+- Cada ataque especial tiene su aviso, `va_` más el nombre del ataque (`va_embiste`, `va_pisa`, `va_escupe`, `va_salta`). Un ataque nuevo en `ESPECIALES` necesita el suyo; `prueba8` lo revisa.
 - En el navegador cada segundo de sonido ocupa unos 0.38 MB ya descomprimido, sin importar cuánto pese el archivo: cuidar la **duración**. `node modelos/fuente/pruebas/sonido.js <dirección>` lo mide.
 - `modelos/fuente/pruebas/oir.sh` graba lo que de verdad sale del juego.
 

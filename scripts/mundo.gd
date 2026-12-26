@@ -6,7 +6,6 @@ const PASO := 2.0
 const N := 513
 const TROZO := 32
 const CELDA := 64.0
-const ALTOS := [17.0, 21.0, 14.0, 25.0, 12.0, 19.0]
 
 var alturas := PackedFloat32Array()
 var lagos := [Vector3(-190, -140, 85), Vector3(230, 170, 110), Vector3(120, -290, 60), Vector3(-300, 250, 70)]
@@ -341,7 +340,7 @@ func _selva(avance: Callable) -> void:
 	rng.seed = 99
 	var mallas := []
 	for k in 6:
-		mallas.append([Plantas.arbol(k * 31 + 5, ALTOS[k], k % 3, 0), Plantas.arbol(k * 31 + 5, ALTOS[k], k % 3, 1)])
+		mallas.append([Plantas.especie(k, 0), Plantas.especie(k, 1)])
 	_lejanos = Plantas.mat_lejano()
 	_lejanos.set_shader_parameter("cerca", 0.0)
 	var foto := _malla_foto()
@@ -615,7 +614,7 @@ func _selva_movil(avance: Callable) -> void:
 	# árboles: con hojas cerca, foto lejos
 	for k in 6:
 		for l in [[1, 0.0, 44.0, true], [2, 44.0, 92.0, false]]:
-			_seguidor(Plantas.arbol(k * 31 + 5, ALTOS[k], k % 3, l[0]), "a%d" % k, l[1], l[2], l[3])
+			_seguidor(Plantas.especie(k, l[0]), "a%d" % k, l[1], l[2], l[3])
 			_cerca[-1].rol = "arbol" if l[3] else "arbol2"
 	for k in 3:
 		_seguidor(Plantas.palma(k * 7 + 2, [6.5, 8.5, 10.5][k], 1), "p%d" % k, 0.0, 92.0, true)
@@ -781,9 +780,15 @@ func matorrales(cosas: Dictionary, libres: Array) -> void:
 				continue
 			var b := Basis(Vector3.UP, giro) * Basis.from_scale(Vector3(esc, esc * r.randf_range(0.8, 1.15), esc))
 			celdas.get_or_add(Vector2i(floori(x / 32.0), floori(z / 32.0)), []).append_array(_doce(Transform3D(b, Vector3(x, h - 0.1, z))))
-	for ce in celdas:
+	# cada cuadro del valle lleva arbustos o helechos, no los dos: así hay variedad sin un dibujo más
+	var helechos := {}
+	for ce in celdas.keys():
 		celdas[ce] = PackedFloat32Array(celdas[ce])
+		if posmod(ce.x * 3 + ce.y * 5, 7) < 3:
+			helechos[ce] = celdas[ce]
+			celdas.erase(ce)
 	_cerca.append(_conjunto(Plantas.arbusto(), celdas, 32.0, 0.0, 62.0, false))
+	_cerca.append(_conjunto(Plantas.helecho(), helechos, 32.0, 0.0, 62.0, false))
 
 func _seguidor(m: Mesh, clave: String, desde: float, hasta: float, sombra: bool) -> void:
 	var celdas := {}
