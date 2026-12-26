@@ -45,6 +45,6 @@ func _initialize():
 	for a in g.animales.duplicate(): g.quitar_animal(a)
 	var p2: Vector3 = j.global_position + Vector3(7, 0, 0); var b = g.crear_animal("jaguar", g.mundo.suelo(p2.x, p2.z)); await espera(0.3)
 	b.recibir(25.0, j.global_position); await espera(0.08); ok(b._iner._go.length() > 0.02, "el flechazo lo sacude %.2f" % b._iner._go.length())
-	b.recibir(999.0, j.global_position); await espera(2); ok(b._clip == "die", "muere")
+	b.recibir(999.0, j.global_position); await espera(2); ok(b._clip.begins_with("die"), "muere")
 	var b2 = g.crear_animal("caiman", w); await espera(1); ok(b2._clip == "swim", "el caimán nada: " + b2._clip)
 	quit()

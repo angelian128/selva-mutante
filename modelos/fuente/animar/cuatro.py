@@ -87,7 +87,7 @@ def come(s):
         o=dict(y=-.03,rp=q[1]*.5,sp=q[1]*.5+.5*np.sin(2*a),cp=q[2],np=q[3]*baja+1.5*m,kp=q[4]*baja+3.5*m,ky=4*np.sin(a)+2*m,ny=5*np.sin(a),kr=3*np.sin(2*a),ty=(12 if c=='felino' else 4)*np.sin(a),uy=18*np.sin(a-1) if c=='felino' else 0.,x=.012*np.sin(a))
         o['al']=(.05,0,.16); o['ar']=(-.05,0,-.04); return o
     s.clip('eat',4,f,True,(2.2,.6))
-def cae(s):
+def cae(s,solo=False):
     dur=1.5; h=s.ancho/s.H; piso=h*.98-s.g.P0[s.g.id['hips']][1]/s.H
     def f(t):
         r=curva(t,(0,0),(.28,-5),(.45,8),(.82,86),(.94,82),(1.06,88),(1.5,88)); w=curva(t,(0,0),(.35,0),(.72,1),(1.5,1)); b=.55
@@ -98,6 +98,24 @@ def cae(s):
             o[k]=(0,0,curva(t,(0,0),(.4,-.12 if k[0]=='a' else .05),(1.5,0))); o[k+'_g']=curva(t,(0,0),(.35,(60 if k[0]=='a' else 15)),(.8,g0*.4),(1.0,g0*1.15),(1.5,g0)); q=curva(t,(0,0),(.7,.5),(.95,1.12),(1.12,.95),(1.5,1)); o[k+'_c']=(cx*q,cy*q,cz*q)
         return o
     s.clip('die',dur,f,False,(1.6,.4))
+    if solo: return
+    def carrera(t):
+        # iba corriendo: se le doblan las manos, clava el pecho y la nariz, y la cadera le gana y lo voltea
+        o=f(float(np.interp(t,(0,.42,.95,1.5),(0,.40,.88,1.5)))); b=curva(t,(0,0),(.20,1),(.42,1),(.85,0),(1.5,0)); w=o['suelto']
+        o['rp']+=9*b; o['y']-=.20*b; o['cp']+=4*b; o['np']+=curva(t,(0,0),(.12,-16),(.32,20),(.8,0),(1.5,0)); o['kp']+=curva(t,(0,0),(.14,-12),(.34,-20),(.8,0),(1.5,0)); o['tp']+=50*b
+        for k,m in(('al',1),('ar',-1)): o[k]=np.array(o[k],float)+np.array([.03*m,.10,-.62])*b*(1-w); o[k+'_g']+=60*b*(1-w)
+        for k,z in(('tl',.22),('tr',-.10)): o[k]=np.array(o[k],float)+np.array([0,.06,z])*b*(1-w); o[k+'_g']+=22*b*(1-w)
+        return o
+    s.clip('die_l',dur,lambda t:espejo(f(t)),False,(1.6,.4)); s.clip('die_run',dur,carrera,False,(1.6,.4))
+def espejo(o):
+    # la misma postura del otro lado
+    q={'l':'r','r':'l'}; n={}
+    for k,v in o.items():
+        c=k.split('_',1); pata=c[0] in PATAS; k2='_'.join([c[0][0]+q[c[0][1]]]+c[1:]) if pata else k
+        if pata and (len(c)==1 or c[1]=='c'): v=np.array(v,float)*(-1,1,1)
+        elif (pata and c[1] in('y','r')) or k in('x','rr','ry','sy','sr','cy','cr','ny','nr','ky','kr','ty','uy'): v=-v
+        n[k2]=v
+    return n
 def golpes(s):
     c=s.c; D=1.1; K=lambda t,*k:curva(t,*k)
     if c=='felino':
@@ -189,4 +207,4 @@ def brinca(s):
         return o
     return f
 if __name__=='__main__':
-    s=Bicho(sys.argv[1],sys.argv[3]); print(sys.argv[1],'alto de cadera %.2f, medio ancho %.2f'%(s.H,s.ancho)); anda(s,{}); anda(s,{'n':'stalk','bajo':1.,'largo':1.05}) if s.c=='felino' else None; corre(s,{}); quieto(s); come(s); cae(s); golpes(s); especiales(s,sys.argv[4].split(',')) if len(sys.argv)>4 else None; suaviza(s.g,None,CARNE.get(s.c)); apoya(s.g,['die','charge','stomp','pounce']); s.g.guardar(sys.argv[2])
+    s=Bicho(sys.argv[1],sys.argv[3]); print(sys.argv[1],'alto de cadera %.2f, medio ancho %.2f'%(s.H,s.ancho)); anda(s,{}); anda(s,{'n':'stalk','bajo':1.,'largo':1.05}) if s.c=='felino' else None; corre(s,{}); quieto(s); come(s); cae(s,s.c=='felino' and 'pisa' in ''.join(sys.argv[4:])); golpes(s); especiales(s,sys.argv[4].split(',')) if len(sys.argv)>4 else None; suaviza(s.g,None,CARNE.get(s.c)); apoya(s.g,['die','die_l','die_run','charge','stomp','pounce']); s.g.guardar(sys.argv[2])
