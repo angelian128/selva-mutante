@@ -198,7 +198,9 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `manadas.gd`, `fauna.gd` | Animales lejanos como datos; aves, peces y demás |
 | `modelo.gd` | Carga modelos y materiales |
 | `lienzo.gd` | Base de menús. Lee el dedo directamente |
-| `menu.gd`, `panel.gd`, `hud.gd`, `tactil.gd` | Menú, panel, pantalla de juego y botones |
+| `menu.gd`, `panel.gd`, `hud.gd`, `tactil.gd` | Menú, panel (teclado y control), pantalla de juego y botones |
+| `panel_tactil.gd` | El mismo panel acomodado para el dedo. Letra de 11 puntos o más, botones de unos 44, nada pegado a la orilla de abajo |
+| `guia.gd` | Enseña cada control la primera vez que hace falta. Las lecciones están en `LECCIONES`; las vistas, en `partida.guia`. **Todo control nuevo debe agregarse ahí** y en `GUIA` de `panel_tactil.gd` |
 | `entrada.gd`, `contador.gd`, `calentar.gd` | Controles; cuadros por segundo y F4; preparar efectos en la carga |
 
 ### `modelos/fuente/`: herramientas (Godot la ignora, no entra al juego)
@@ -251,14 +253,14 @@ De las plantillas solo se usan `web_nothreads_release.zip` y `windows_release_x8
 ### Probar
 Desde la carpeta del proyecto, con `G` definida. Los resultados caen en `S` (por omisión `/tmp/selva_pruebas`).
 ```bash
-bash modelos/fuente/pruebas/todas.sh                              # las seis pruebas, unos 2 min
+bash modelos/fuente/pruebas/todas.sh                              # las siete pruebas, unos 2 min
 bash modelos/fuente/pruebas/corre.sh 110 prueba4.gd 70 --movil    # una sola
 bash modelos/fuente/pruebas/fotos.sh movil inicio,caza 110 --tactil
 bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado en la 0.7:** `prueba` 33 en PC y 33 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, y 0 FALLA.
+**Resultado esperado en la 0.7:** `prueba` 33 en PC y 33 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 58, y 0 FALLA.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -267,6 +269,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba3` | Menús, configuración y habilidades con teclado y ratón |
 | `prueba4` | Lo reportado: venda con el dedo, arco sin flechas, aguante de animales |
 | `prueba5` | Animaciones nuevas dentro del juego |
+| `prueba6` | Los primeros minutos en un iPhone solo con toques: la guía, la venda, y que en cada menú los botones quepan, no se encimen y se puedan tocar |
 | `navegador.sh ios` | Abre y cierra la mochila tres veces con toques como los del iPhone. **Hay que mirar `ios.png`**: arriba el panel, abajo el juego |
 | `navegador.sh partida`, `tirones`, `guarda` | Partida corta, tirones por efectos, y si la partida sobrevive al cambio de dirección |
 

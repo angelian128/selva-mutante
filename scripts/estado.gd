@@ -47,7 +47,7 @@ const RECURSOS := {
 
 var partida := {}
 var config := {"calidad": 2, "vegetacion": 2, "sombras": 2, "ssao": true, "niebla": true, "vsync": true, "limite": 0, "escala": 100, "fov": 70, "completa": true,
-	"general": 80, "musica": 55, "efectos": 85, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true, "perfil": 0, "contador": false}
+	"general": 80, "musica": 55, "efectos": 85, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true, "perfil": 0, "contador": false, "botones": 100}
 # perfil del celular: lo que cambia entre Fluido y Detallado
 const PERFIL := [
 	{"lineas": 830.0, "pasto": 9.0, "briznas": 26, "ancho": 1.45, "arbol": 26.0, "arbol_medio": 52.0, "bajas": 0.8, "sombra": 15.0, "suelo": 118.0, "animales": 12, "lejos": 85.0, "aves": 0.34, "vida": 38.0},
@@ -95,7 +95,7 @@ func _reproductor(bus: String) -> AudioStreamPlayer:
 func nueva() -> void:
 	partida = {"nivel": 1, "xp": 0, "puntos": 0, "habilidades": [], "paso": 0, "cuenta": 0, "hora": 0.29, "campamentos": [], "pos": [], "vida": 62.0, "notas": [],
 		"bestiario": {}, "nidos": [], "final": "", "mutacion": false, "oso_usado": false,
-		"version": 4, "vistos": [], "equipo": [], "encargos": {}, "encargos_hechos": [], "sigue": "", "descubierto": [],
+		"version": 4, "vistos": [], "equipo": [], "encargos": {}, "encargos_hechos": [], "sigue": "", "descubierto": [], "guia": [],
 		"inv": {"madera": 0, "piedra": 0, "fibra": 0, "hierba": 0, "carne": 0, "cuero": 0, "muestra": 0, "flechas": 12, "vendas": 0, "trampas": 0, "antidoto": 0}}
 
 func hay_partida() -> bool:
@@ -125,6 +125,9 @@ func cargar() -> bool:
 				partida.inv[r] = int(d.inv[r])
 		else:
 			partida[k] = d[k]
+	if not d.has("guia") and int(partida.paso) > 1:
+		# partidas de antes de la guía: lo básico ya se sabe
+		partida.guia = ["caminar", "mirar", "leer", "rombo", "correr", "juntar"]
 	for k in ["nivel", "xp", "puntos", "paso", "cuenta"]:
 		partida[k] = int(partida[k])
 	return true
