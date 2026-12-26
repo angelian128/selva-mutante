@@ -26,6 +26,12 @@ const TIPOS := {
 # metros por segundo a los que cada animación pisa sin resbalar: anda, corre, acecha (los da modelos/fuente/animar)
 const PASO := {"jaguar": [0.75, 4.64, 0.56], "jaguar_mutante": [0.94, 5.76, 0.69], "alfa": [1.56, 9.63, 1.16], "venado": [0.82, 5.76, 0.6], "carpincho": [0.39, 2.69, 0.3], "caiman": [0.55, 3.0, 0.5], "caiman_mutante": [0.71, 3.9, 0.6]}
 
+# lo que cada mutante hace además de morder: [qué, desde qué distancia, hasta cuál]
+const ESPECIALES := {
+	"ciervo_mutante": [["embiste", 6.0, 18.0]], "tapir_mutante": [["embiste", 7.0, 18.0], ["pisa", 0.0, 6.0]],
+	"caiman_mutante": [["escupe", 6.0, 20.0]], "jaguar_mutante": [["salta", 5.5, 9.5]],
+	"alfa": [["embiste", 9.0, 24.0], ["pisa", 0.0, 7.0], ["salta", 6.0, 12.0]]}
+
 var tipo := ""
 var t: Dictionary
 var juego
@@ -73,6 +79,10 @@ var descansa := 0.0     # acaba de atacar: le deja el turno a otro
 var _ronda := 1.0       # hacia qué lado rodea mientras espera
 var _sin_paso := 0.0    # segundos sin poder llegar al cazador
 var _retirado := false  # ya huyó herido una vez
+var _especial := ""     # el golpe especial que está dando
+var _descanso_esp := 1.5
+var _toco := false
+var _bravo := 0.0       # segundos que le quedan de plantar cara (pecaríes)
 
 func preparar(j, que: String, p: Vector3, escala := 0.0) -> void:
 	juego = j
@@ -113,7 +123,7 @@ func centro() -> Vector3:
 	return global_position + Vector3(0, t.alto, 0)
 
 func vida_total() -> float:
-	return t.vida * ([0.75, 1.0, 1.35][int(Estado.config.dificultad)] if t.has("dano") else 1.0)
+	return t.vida * ([0.75, 1.0, 1.35][int(Estado.config.dificultad)] if TIPOS[tipo].has("dano") else 1.0)
 
 func coraza_total() -> float:
 	return t.vida * 0.32 if t.get("mutante", false) and tipo != "alfa" else 0.0
@@ -199,12 +209,18 @@ func _process(d: float) -> void:
 			# aturdirlo le corta el golpe: si no, pegaría al despertar y sin avisar
 			estado = "persigue"
 			_pega = -1.0
+			_especial = ""
 			_enfria = 0.8
 			aviso = 0.0
 		_anima("idle", 0.4)
 		_pegar_suelo(d)
 		return
 	descansa -= d
+	_descanso_esp -= d
+	if _bravo > 0.0:
+		_bravo -= d
+		if _bravo <= 0.0:
+			_amansar()
 	_pensar(d, dist, j)
 	_mover(d)
 
@@ -238,9 +254,16 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 			if _espera <= 0:
 				_espera = randf_range(4, 12)
 				_meta = casa + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 15.0
+				if tipo.begins_with("cria"):
+					# las crías no se separan de los grandes
+					_espera = randf_range(1.5, 4.0)
+					for a in juego.animales:
+						if a.vivo() and a.t.get("familia", a.tipo) == t.familia and not a.tipo.begins_with("cria") and a.global_position.distance_to(global_position) < 30.0:
+							_meta = a.global_position + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 2.5
+							break
 				if not _se_puede(_meta):
 					_meta = global_position
-			_ir(_meta, t.anda * (2.0 if global_position.distance_to(_meta) > 40.0 else 1.0), d, 1.2)
+			_ir(_meta, t.anda * (2.0 if global_position.distance_to(_meta) > (5.0 if tipo.begins_with("cria") else 40.0) else 1.0), d, 1.2)
 		"alerta":
 			if t.get("caza", false) and not _en_agua() and _m.anim.has_animation("stalk") and dist > 7.0:
 				# el felino no se queda parado: se agacha y se va acercando
@@ -288,7 +311,9 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 			var vel: float = t.corre * (1.0 if jefe else lerpf(1.0, herido(), 0.5))
 			if jefe and vida < vida_total() * 0.5:
 				vel *= 1.18
-			if (jefe or t.get("embiste", false)) and _embiste < -6.0 and dist > (9.0 if jefe else 6.0):
+			if _enfria <= 0 and _descanso_esp <= 0 and _elegir_especial(dist, j):
+				return
+			if _bravo > 0.0 and _embiste < -6.0 and dist > 6.0:
 				_embiste = 1.1
 				aviso = 0.35
 				juego.sonido.voz(self, "ruge")
@@ -317,6 +342,9 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 				_anima("idle", 1.4)
 		"ataca":
 			_saco -= d
+			if _especial != "":
+				_dar_especial(d, dist, j, hacia)
+				return
 			_girar(hacia, d, 4.0 if _pega > 0 else 1.0)
 			if _pega > 0:
 				_pega -= d
@@ -393,6 +421,112 @@ func _cazar(d: float, dist: float) -> void:
 		_come = 16.0
 		_rapido = 1.45 if randf() < 0.6 else 1.0  # no siempre lo logra
 
+func _elegir_especial(dist: float, j: Vector3) -> bool:
+	var parte := vida / vida_total()
+	var l := []
+	for e in ESPECIALES.get(tipo, []):
+		if dist < e[1] or dist > e[2] or (e[0] != "escupe" and absf(j.y - global_position.y) > 3.0):
+			continue
+		if jefe and ((e[0] == "pisa" and parte > 0.62) or (e[0] == "salta" and parte > 0.32)):
+			continue  # cada vez que llama a los suyos aprende algo más
+		l.append(e[0])
+	if l.is_empty():
+		return false
+	_especial = l.pick_random()
+	_descanso_esp = randf_range(5.0, 8.0) if not jefe else (randf_range(4.0, 6.0) if parte > 0.32 else randf_range(3.0, 4.5))
+	estado = "ataca"
+	_pega = {"embiste": 0.75, "pisa": 0.75, "escupe": 0.6, "salta": 0.65}[_especial]
+	aviso = _pega
+	_saco = 9.0
+	_toco = false
+	_vel = 0
+	_clip = ""
+	match _especial:
+		"embiste": _anima("roar" if jefe else "idle", 2.2)
+		"pisa": _anima("attack", 0.7)
+		"escupe": _anima("roar", 1.6)
+		"salta": _anima("stalk", 0.3)
+	Estado.son3d("aviso", global_position, 0.0)
+	if _especial in ["embiste", "pisa"]:
+		juego.sonido.voz(self, "ruge")
+	juego.primera("esp_" + _especial, {"embiste": "Embiste en línea recta. Si me quito, se estrella.", "pisa": "Cuando golpea el suelo hay que saltar la onda.",
+		"escupe": "Escupe agua morada. El círculo marca dónde cae.", "salta": "Se encoge antes de saltar. Hay que moverse de ahí."}[_especial])
+	return true
+
+func _dar_especial(d: float, dist: float, j: Vector3, hacia: Vector3) -> void:
+	var dano: float = t.get("dano", 0.0) * [0.6, 1.0, 1.4][int(Estado.config.dificultad)]
+	if _pega > 0:
+		# se prepara: hasta el último momento te sigue con la mirada
+		_pega -= d
+		_vel = 0
+		if _pega > 0.12:
+			_girar(hacia, d, 5.0)
+		if _pega <= 0:
+			match _especial:
+				"embiste": _saco = 1.35
+				"salta":
+					_saco = 0.95
+					_brinco = maxf(dist - 0.6, 1.0) / 0.5  # medio segundo en el aire
+					_clip = ""
+					_anima("attack", 1.5)
+				"pisa":
+					_saco = 0.8
+					juego.pelea.onda(self, 7.5 if jefe else 6.5, dano * 0.7)
+				"escupe":
+					_saco = 0.9
+					juego.pelea.escupir(self, dano * 0.6)
+		return
+	if _especial == "embiste" and _saco > 0.0:
+		_vel = t.corre * (1.45 if jefe else 1.6)
+		_anima("run", 2.0)
+		var fr := Vector3(-sin(_rumbo), 0, -cos(_rumbo))
+		if juego.pelea.choca(global_position + fr * _vel * d, t.radio, fr):
+			# contra un tronco o un muro: es el momento de pegarle
+			_especial = ""
+			aturdido = 2.4 if not jefe else 1.6
+			Estado.son3d("clava", global_position, 6.0, 0.6)
+			juego.jugador.temblar(0.7)
+			juego.hud.aviso_corto("Se estrelló. ¡Ahora!")
+			return
+	elif _especial == "salta" and _saco > 0.45:
+		_vel = _brinco if dist > t.radio + 0.9 else 0.0  # cae junto al cazador, no encima
+	else:
+		_vel = lerpf(_vel, 0.0, minf(5.0 * d, 1.0))
+		if _especial in ["embiste", "salta"]:
+			_anima("idle", 1.2)
+	if _especial in ["embiste", "salta"] and (_vel > 4.0 or (_especial == "salta" and _saco > 0.4)) and not _toco and dist < t.radio + 1.0 + t.largo * 0.4 and absf(j.y - global_position.y) < 2.2:
+		_toco = true
+		juego.jugador.golpe_de(self, dano * 1.15)
+	if _saco <= (-0.7 if _especial == "embiste" else 0.0):
+		_especial = ""
+		estado = "persigue"
+		descansa = 2.5
+		_enfria = randf_range(0.6, 1.2)
+
+func _plantar_cara() -> bool:
+	# un pecarí solo corre; la piara entera se voltea y embiste
+	if tipo != "pecari" or _bravo > 0.0 or _retirado:
+		return false
+	var l: Array = juego.animales.filter(func(a): return a.tipo == "pecari" and a.vivo() and not a.fijo and a._bravo <= 0.0 and not a._retirado and a.global_position.distance_to(global_position) < 16.0)
+	if l.size() < 3:
+		return false
+	for a in l:
+		a.t = a.t.duplicate()
+		a.t.merge({"dano": 9.0, "alcance": 1.5})
+		a._bravo = randf_range(7.0, 10.0)
+		a.presa = null
+		a._susto_de = null
+		a.alerta = 1.0
+		a.estado = "persigue"
+	juego.sonido.voz(self, "nota")
+	juego.primera("piara", "La piara se me vino encima. Juntos no le temen a nada.")
+	return true
+
+func _amansar() -> void:
+	t = TIPOS[tipo]
+	_retirado = true  # una vez basta: ahora sí corren
+	retirarse()
+
 func _esperar(j: Vector3, d: float, dist: float) -> void:
 	# no es su turno: rodea al cazador sin quitarle la vista, listo para entrar
 	var lejos: float = 5.0 + t.alcance * 1.4
@@ -423,6 +557,7 @@ func retirarse() -> void:
 	alerta = 0.0
 	aviso = 0.0
 	_pega = -1.0
+	_especial = ""
 	_susto_de = null
 	_espera = 6.0
 
@@ -469,6 +604,7 @@ func despertar() -> void:
 	else:
 		estado = "huye"
 		_espera = 5.0
+		juego.avisar_grupo(self)  # si uno corre, corren todos
 
 func _se_puede(p: Vector3) -> bool:
 	var h: float = juego.mundo.altura(p.x, p.z)
@@ -571,6 +707,8 @@ func recibir(cuanto: float, desde: Vector3, golpe := true, critico := false) -> 
 		_morir()
 		return
 	if golpe:
+		if _plantar_cara():
+			return
 		despertar()
 		if t.has("dano") and estado in ["caza", "come"]:
 			estado = "persigue"

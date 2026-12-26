@@ -597,7 +597,7 @@ func _refuerzos(a) -> void:
 			return
 		Estado.son3d("rugido", a.global_position, 8.0)
 		juego.hud.aviso_corto("Llama a los suyos")
-		juego.pelea.llamar(a, 2)
+		juego.pelea.llamar(a, 1 if parte > 0.5 else 2)
 
 func _final(como: String, u: Dictionary) -> void:
 	juego.interactivos.erase(u)
