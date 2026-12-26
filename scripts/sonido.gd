@@ -1,0 +1,270 @@
+extends Node
+# Todo lo que se oye y no depende de un botón: el ambiente según la hora y el lugar, los pasos según el suelo,
+# las voces de los animales y la música que cambia entre explorar, peligro y pelea.
+
+# de qué garganta sale cada voz: [en calma, al notarte, al atacar, al lanzarse, tono]
+const VOCES := {
+	"venado": ["", "venado", "", "", 1.0], "cierva": ["", "venado", "", "", 1.12], "corona": ["", "venado", "", "", 0.85],
+	"cria": ["", "", "", "", 1.0], "cria_carpincho": ["", "carpincho", "", "", 1.5],
+	"carpincho": ["carpincho", "carpincho", "", "", 1.0], "pecari": ["pecari", "pecari", "", "", 1.0], "tapir": ["tapir", "tapir", "", "", 1.0],
+	"jaguar": ["jaguar", "ronca", "felino", "jaguar", 1.0], "pantera": ["jaguar", "ronca", "felino", "jaguar", 0.92],
+	"ocelote": ["", "felino", "felino", "felino", 1.4], "sombra": ["jaguar", "ronca", "felino", "jaguar", 0.8],
+	"caiman": ["", "caiman", "caiman", "caiman", 1.0], "abuelo": ["", "caiman", "caiman", "caiman", 0.72],
+	"jaguar_mutante": ["ronca", "ronca", "mutante", "mutante_ruge", 1.0], "caiman_mutante": ["", "caiman", "mutante", "mutante_ruge", 0.78],
+	"ciervo_mutante": ["ciervo_mutante", "ciervo_mutante", "mutante", "ciervo_mutante", 1.1], "tapir_mutante": ["", "ronca", "mutante", "mutante_ruge", 0.66],
+	"alfa": ["", "ronca", "mutante_ruge", "rugido", 0.8],
+}
+# lo que se oye a lo lejos: [sonido, de día, de noche, altura sobre el suelo, volumen]
+const LEJOS := [
+	["tucan", 3.0, 0.0, 14.0, 0.0], ["tucan_lejos", 3.0, 0.0, 16.0, 2.0], ["loro", 2.5, 0.0, 15.0, 0.0], ["guacamaya", 1.5, 0.0, 18.0, 0.0],
+	["oropendola", 2.5, 0.0, 14.0, 2.0], ["tinamu", 1.5, 1.0, 1.0, 4.0], ["mono", 1.0, 0.25, 16.0, 6.0],
+	["rana", 0.6, 4.0, 0.3, 0.0], ["sapo", 0.0, 3.0, 0.3, 0.0], ["nictibio", 0.0, 1.5, 10.0, 3.0], ["jaguar", 0.0, 0.4, 1.0, 6.0],
+]
+const LARGO_MUSICA := 80.0   # segundos que suena la música de explorar antes de dejar sola a la selva
+
+var juego
+var _t := 0.0
+var _vol := {}
+var _t_lejos := 5.0
+var _t_trueno := 12.0
+var _t_calma := 9.0
+var _t_corazon := 0.0
+var _estados := {}
+var _trote := {}
+var _estaba_en_aire := false
+var _caida := 0.0
+var _peligro := 0.0
+var _t_musica := 0.0
+var _descanso := 6.0
+var _explora := ""
+var _hubo_jefe := false
+var _jefe_listo := false
+var _fuego: AudioStreamPlayer3D
+
+func _ready() -> void:
+	_fuego = AudioStreamPlayer3D.new()
+	_fuego.stream = Estado.en_bucle("fuego")
+	_fuego.bus = "Efectos"
+	_fuego.unit_size = 3.0
+	_fuego.max_distance = 28.0
+	add_child(_fuego)
+
+func _process(d: float) -> void:
+	if juego == null or not juego.listo:
+		return
+	_t -= d
+	if _t < 0.0:
+		_t = 0.2
+		_medir()
+		_animales()
+		_hoguera()
+	for n in _vol:
+		_vol[n][0] = move_toward(_vol[n][0], _vol[n][1], d * 0.35)
+	var v := {}
+	for n in _vol:
+		v[n] = _vol[n][0]
+	Estado.ambiente(v)
+	_sueltos(d)
+	_cuerpo(d)
+
+# ---------- ambiente ----------
+func _medir() -> void:
+	var j: Vector3 = juego.jugador.global_position
+	var alt := sin((juego.hora - 0.25) * TAU)
+	var dia := smoothstep(-0.06, 0.28, alt)
+	var seco: float = 1.0 - juego.lluvia
+	var mala: bool = juego.mundo.contaminado(j)
+	var vida := 0.35 if mala else 1.0  # en lo contaminado casi no canta nada
+	_mete("selva_dia", 0.24 * dia * (0.3 + 0.7 * seco) * vida)
+	_mete("selva_noche", 0.26 * (1.0 - dia) * (0.45 + 0.55 * seco) * vida)
+	_mete("cigarras", 0.13 * smoothstep(0.55, 0.95, alt) * seco * vida)
+	_mete("lluvia", 0.4 * juego.lluvia)
+	_mete("viento", 0.3 * smoothstep(18.0, 45.0, j.y))
+	_mete("contaminado", 0.4 if mala else 0.0)
+	_mete("agua", 0.3 * _cerca_del_agua(j))
+
+func _mete(n: String, v: float) -> void:
+	if _vol.has(n):
+		_vol[n][1] = v
+	else:
+		_vol[n] = [v, v]
+
+func _cerca_del_agua(p: Vector3) -> float:
+	# el río corre y se oye más; el lago apenas chapotea en la orilla
+	var r := smoothstep(48.0, 9.0, juego.mundo.distancia_rio(p.x, p.z))
+	for l in juego.mundo.lagos:
+		r = maxf(r, 0.4 * smoothstep(l.z * 1.3 + 22.0, l.z * 0.95, Vector2(p.x - l.x, p.z - l.y).length()))
+	return r * smoothstep(26.0, 6.0, p.y)
+
+func _hoguera() -> void:
+	var j: Vector3 = juego.jugador.global_position
+	var mejor = null
+	for f in juego._fuegos:
+		if is_instance_valid(f) and (mejor == null or f.global_position.distance_to(j) < mejor.global_position.distance_to(j)):
+			mejor = f
+	if mejor != null and mejor.global_position.distance_to(j) < 26.0:
+		_fuego.global_position = mejor.global_position
+		if not _fuego.playing:
+			_fuego.play()
+	elif _fuego.playing:
+		_fuego.stop()
+
+func _sueltos(d: float) -> void:
+	_t_lejos -= d
+	if _t_lejos < 0.0:
+		_t_lejos = randf_range(4.0, 13.0) * (2.5 if juego.lluvia > 0.4 else 1.0)
+		if not juego.mundo.contaminado(juego.jugador.global_position):
+			_llamado()
+	_t_trueno -= d
+	if _t_trueno < 0.0:
+		_t_trueno = randf_range(14.0, 38.0)
+		if juego.lluvia > 0.6:
+			Estado.son("trueno", randf_range(-14.0, -4.0), randf_range(0.85, 1.05))
+
+func _llamado() -> void:
+	var col := 2 if juego.noche() else 1
+	var total := 0.0
+	for e in LEJOS:
+		total += e[col]
+	var x := randf() * total
+	for e in LEJOS:
+		x -= e[col]
+		if x <= 0.0 and e[col] > 0.0:
+			var j: Vector3 = juego.jugador.global_position
+			var p := j + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(26.0, 60.0)
+			p.y = maxf(juego.mundo.altura(p.x, p.z), 0.0) + e[3]
+			Estado.son3d(e[0], p, e[4])
+			return
+
+# ---------- pasos ----------
+func suelo(p: Vector3) -> String:
+	# los mismos límites con que mundo.gd pinta la arena, el barro y la roca
+	var m = juego.mundo
+	if p.y < 0.05:
+		return "agua"
+	if m.pendiente(p.x, p.z) > 0.25 or p.y > 73.0:
+		return "roca"
+	if p.y < 1.0:
+		return "arena"
+	if smoothstep(0.12, 0.42, m._n.get_noise_2d(p.x * 4 + 300, p.z * 4)) > 0.5:
+		return "lodo"
+	return "hojas"
+
+func paso(rapidez: float, agachado: bool) -> void:
+	var p: Vector3 = juego.jugador.global_position
+	var v := -17.0 if agachado else -10.0 + minf(rapidez, 6.0) * 0.9
+	Estado.son("paso_" + suelo(p), v, 0.94 if rapidez > 3.5 else 1.0)
+	if rapidez > 3.5 and randf() < 0.16:
+		Estado.son("roce", v - 4.0)
+
+func _cuerpo(d: float) -> void:
+	var j = juego.jugador
+	if j.muerto:
+		return
+	var aire: bool = not j.is_on_floor() and not j.nadando
+	if aire:
+		_caida = minf(_caida, j.velocity.y)
+	elif _estaba_en_aire:
+		if _caida < -4.0:
+			var agua: bool = j.global_position.y < 0.05
+			Estado.son("paso_agua" if agua else "caida", clampf(-14.0 - _caida * 0.7, -12.0, -1.0))
+		_caida = 0.0
+	_estaba_en_aire = aire
+	# con poca vida se oye el corazón
+	var parte: float = j.vida / Estado.vida_max()
+	_t_corazon -= d
+	if parte < 0.3 and _t_corazon < 0.0:
+		_t_corazon = lerpf(0.65, 1.1, parte / 0.3)
+		Estado.son("corazon", -5.0)
+
+# ---------- animales ----------
+func voz(a, cual: String) -> void:
+	var v: Array = VOCES.get(a.tipo, ["", "", "", "", 1.0])
+	var n: String = v[["calma", "nota", "ataca", "ruge"].find(cual)]
+	if n != "":
+		Estado.son3d(n, a.global_position, {"calma": -4.0, "nota": -1.0, "ataca": -3.0, "ruge": 0.0}[cual] + (4.0 if a.jefe else 0.0), v[4])
+
+func _animales() -> void:
+	var j: Vector3 = juego.jugador.global_position
+	var vistos := {}
+	var calmados := []
+	var miedo := false
+	for a in juego.animales:
+		var id: int = a.get_instance_id()
+		var antes: String = _estados.get(id, a.estado)
+		vistos[id] = a.estado
+		if a.t.get("leyenda", false) and a.estado == "muerto" and antes != "muerto":
+			Estado.son("f_victoria", -4)
+		if not a.vivo():
+			continue
+		var x: float = a.global_position.distance_to(j)
+		if a.estado != antes and x < 55.0 and not a.fijo:
+			# las presas avisan cuando te notan o huyen; las fieras, cuando te descubren
+			if (a.estado == "alerta" and a.t.has("dano")) or (a.estado == "huye" and not a.t.has("dano")):
+				voz(a, "nota")
+		if a.t.has("dano") and x < 48.0 and (a.estado == "alerta" or (a.t.get("mutante", false) and x < 30.0)):
+			miedo = true
+		if a.estado == "calma" and x > 8.0 and x < 60.0:
+			calmados.append(a)
+		_galope(a, x, id)
+	_estados = vistos
+	for id in _trote.keys():
+		if not vistos.has(id):
+			_trote.erase(id)
+	if miedo or juego.mundo.contaminado(j):
+		_peligro = 7.0
+	_t_calma -= 0.2
+	if _t_calma < 0.0:
+		_t_calma = randf_range(12.0, 30.0)
+		if not calmados.is_empty():
+			voz(calmados.pick_random(), "calma")
+
+func _galope(a, x: float, id: int) -> void:
+	# las pisadas de lo que corre cerca: sirven para saber por dónde viene
+	if x > 24.0 or a._vel < 3.0:
+		return
+	_trote[id] = _trote.get(id, 0.0) + a._vel * 0.2
+	if _trote[id] > 2.0:
+		_trote[id] = 0.0
+		var peso: float = clampf(a.t.alto, 0.3, 1.4)
+		Estado.son3d("caida" if peso > 0.9 else "paso_" + suelo(a.global_position), a.global_position, -9.0 + peso * 7.0, 1.25 - peso * 0.35)
+
+# ---------- música ----------
+func musica(d: float, peleando: bool) -> void:
+	_peligro -= d
+	if Estado.partida.paso >= 12 and not _jefe_listo:
+		# en el navegador se descomprime antes de llegar al claro, no a media pelea
+		_jefe_listo = true
+		if OS.has_feature("web"):
+			Estado.preparar_sonido("musica_jefe.ogg")
+	if juego.jefe:
+		if not _hubo_jefe:
+			Estado.son("f_jefe", -4)
+		Estado.musica("jefe", 0.6, 1.0)
+	elif peleando:
+		Estado.musica("pelea", 0.5, 1.2)
+	elif _peligro > 0.0:
+		Estado.musica("peligro", 3.0, 3.0)
+	else:
+		_explorar(d)
+		_hubo_jefe = false
+		return
+	_hubo_jefe = juego.jefe != null
+	# después del susto, silencio: la selva sola
+	_explora = ""
+	_descanso = 14.0
+
+func _explorar(d: float) -> void:
+	var cual := "noche" if juego.noche() else "dia"
+	if _explora != "" and (_explora != cual or _t_musica < 0.0):
+		_explora = ""
+		_descanso = randf_range(45.0, 95.0) if _t_musica < 0.0 else 8.0
+	if _explora == "":
+		Estado.musica("", 1.0, 6.0)
+		_descanso -= d
+		if _descanso < 0.0:
+			_explora = cual
+			_t_musica = LARGO_MUSICA
+	else:
+		_t_musica -= d
+		Estado.musica(cual, 4.0, 4.0)

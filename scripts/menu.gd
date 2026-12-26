@@ -13,7 +13,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
 	Estado.musica("tema")
-	Estado.ambiente({"selva_dia": 0.35, "selva_noche": 0.0, "agua": 0.25})
+	Estado.ambiente({"selva_dia": 0.18, "agua": 0.12})
 	for i in 90:
 		_polvo.append([Vector2(randf() * 1920, randf() * 1080), randf_range(1.0, 3.2), randf_range(8, 34), randf() * TAU])
 	panel = load("res://scripts/panel_tactil.gd").new()

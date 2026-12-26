@@ -182,7 +182,7 @@ func _susto(s: Dictionary, k, de: Vector3) -> void:
 		"mono":
 			_brinco(s, k)
 			if randf() < 0.5:
-				Estado.son3d("mono", s.p, 0.0, 1.2)
+				Estado.son3d("mono", s.p, 0.0)
 		"rana":
 			s.e = "salta"
 			s.t = 0.0

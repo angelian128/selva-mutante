@@ -274,7 +274,7 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 			if (jefe or t.get("embiste", false)) and _embiste < -6.0 and dist > (9.0 if jefe else 6.0):
 				_embiste = 1.1
 				aviso = 0.35
-				Estado.son3d("rugido", global_position, 4.0, 1.0 if jefe else 1.3)
+				juego.sonido.voz(self, "ruge")
 			if _embiste > 0:
 				vel *= 1.45 if jefe else 1.6
 			var brinca: bool = t.modelo in ["jaguar", "jaguar_mutante", "alfa"] and _embiste < -1.0 and dist > t.alcance and dist < t.alcance * 1.9
@@ -291,7 +291,7 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 				_vel = 0
 				_clip = ""
 				_anima(_golpe_de(brinca), 1.0 if not jefe else 0.84)
-				Estado.son3d("caiman" if t.get("agua", false) else "grunido", global_position, 0.0)
+				juego.sonido.voz(self, "ataca")
 			elif dist > t.alcance * 0.8:
 				_ir(j, vel, d, t.alcance * 0.7)
 			else:
@@ -414,7 +414,7 @@ func despertar() -> void:
 		estado = "persigue"
 		if t.get("caza", false) and not jefe and not _en_agua() and global_position.distance_to(juego.jugador.global_position) > t.alcance * 2.5:
 			_ruge = 0.95
-		Estado.son3d("rugido" if jefe else ("caiman" if t.get("agua", false) else "grunido1"), global_position, 2.0)
+		juego.sonido.voz(self, "ruge")
 	else:
 		estado = "huye"
 		_espera = 5.0

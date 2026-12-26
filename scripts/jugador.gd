@@ -381,8 +381,7 @@ func _pasos(d: float, plano: float) -> void:
 			_pisada = mitad
 		if toca:
 			_paso = 0
-			var agua := global_position.y < 0.05
-			Estado.son("paso" if not agua else "planta", -20 if agachado else -12 + plano * 0.6, 0.9)
+			juego.sonido.paso(plano, agachado)
 
 func _armas(_d: float) -> void:
 	if nadando:
@@ -410,7 +409,7 @@ func _armas(_d: float) -> void:
 			if remate:
 				_combo = 0
 			agachado = false
-			Estado.son("tajo", -6)
+			Estado.son("tajo_fuerte" if remate else "tajo", -6)
 			if plano_dir() < 0.4:
 				cuerpo.rotation.y = giro
 		elif arma == 1:
@@ -475,7 +474,7 @@ func danar(cuanto: float, desde: Vector3) -> void:
 	vida -= cuanto * (0.8 if Estado.lleva("peto") else 1.0) * (0.88 if Estado.lleva("manto") else 1.0)
 	_sin_dano = 0.35
 	temblar(1.0)
-	Estado.son("carne", -2)
+	Estado.son("herida", -2)
 	juego.hud.herir(desde)
 	var e := global_position - desde
 	e.y = 0
