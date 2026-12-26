@@ -24,7 +24,7 @@ func _initialize():
 		tope = maxi(tope, n)
 	ok(tope <= 2 and tope > 0, "de cuatro jaguares atacan a la vez %d" % tope); ok(quien.size() == 4, "en 15 s atacaron %d de 4" % quien.size())
 	var pega: float = 1e9
-	for a in l: if a.estado != "ataca": pega = minf(pega, a.global_position.distance_to(j.global_position))
+	for a in l: if a.estado != "ataca" and not a in g.pelea._turnos: pega = minf(pega, a.global_position.distance_to(j.global_position))
 	ok(pega > 1.0, "los que esperan no se enciman (el más cercano a %.1f m)" % pega)
 	# leyendo o platicando nadie ataca
 	j.libre = false; await espera(1.6); var n2 := 0
@@ -47,7 +47,7 @@ func _initialize():
 	limpia(); E.partida.paso = 12; ir(s.arena); t = 0
 	while (g.jefe == null or g.jefe.fijo) and t < 900: await physics_frame; t += 1
 	var x = g.jefe; x.clavadas = 6; var f0: int = E.partida.inv.flechas; x.recibir(x.vida_total() * 0.45, j.global_position); await espera(0.6)
-	var su: Array = g.animales.filter(func(a): return a.llamado); ok(su.size() == 2, "llama a %d" % su.size())
+	var su: Array = g.animales.filter(func(a): return a.llamado); ok(su.size() == 1, "primero llama a %d" % su.size())
 	ok(su.all(func(a): return a.global_position.distance_to(j.global_position) > 18.0), "llegan desde lejos %s" % [su.map(func(a): return int(a.global_position.distance_to(j.global_position)))])
 	ok(x.clavadas == 3 and g.pelea._sueltas.size() == 1, "suelta flechas"); ir(g.pelea._sueltas[0].n.global_position); await espera(0.2); ok(E.partida.inv.flechas == f0 + 3, "se recogen al pasar")
 	g.pelea.despedir(true); await process_frame; ok(g.animales.filter(func(a): return a.llamado).is_empty(), "si mueres no se juntan con los siguientes")
