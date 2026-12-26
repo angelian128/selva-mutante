@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 19
 # Las ruinas hundidas: subir caminando, leer la piedra, girar las cabezas, bajar con el piso, tomar la concha, salir, y que siga hecho al volver
 var E
 var g

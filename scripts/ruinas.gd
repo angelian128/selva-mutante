@@ -361,7 +361,7 @@ func _girar(i: int) -> void:
 	for u in _usos:
 		u.activo = false
 	_mira[i] = (_mira[i] + 1) % 4
-	Estado.son3d("item_piedra", _nodos[i].global_position, 4.0, 0.55)
+	Estado.son3d("piedra_pesada", _nodos[i].global_position, 2.0)
 	juego.jugador.temblar(0.25)
 	var t := create_tween()
 	t.tween_property(_nodos[i], "rotation:y", _nodos[i].rotation.y - PI / 2, 0.8).set_trans(Tween.TRANS_SINE)
@@ -385,6 +385,7 @@ func _girar(i: int) -> void:
 func _abrir() -> void:
 	abierto = true
 	Estado.son3d("chapoteo", _agua.global_position, 5.0, 0.6)
+	Estado.son3d("piedra_pesada", _agua.global_position, 3.0, 0.65)
 	juego.jugador.temblar(0.8)
 	juego.hud.decir("El agua se está yendo. El piso baja.", 4)
 	_concha.visible = true

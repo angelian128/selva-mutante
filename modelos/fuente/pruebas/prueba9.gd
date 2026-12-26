@@ -1,4 +1,6 @@
 extends SceneTree
+# todas: = 27
+# todas: --movil = 27
 # el cazador reacciona al pelear: se dobla con los golpes sin dar la espalda, esquiva, se cura, cae vencido y camina de lado al apuntar
 var E
 var g
@@ -31,7 +33,7 @@ func _initialize():
 		if plano: p = Vector3(x, h, z); break
 	var ir := func(): j.global_position = p + Vector3(0, 0.05, 0); j.giro = 0.0; j.velocity = Vector3.ZERO; j.energia = 100.0
 	var gira := func() -> float: return absf(angle_difference(0.0, j.cuerpo.rotation.y))
-	var vuelve := func(): ir.call(); j.cuerpo.rotation.y = 0.0; j.vida = 100.0; j._sin_dano = 0.0; j._golpeado = 0.0; j._accion = 0.0; j.apuntando = false
+	var vuelve := func(): ir.call(); j.cuerpo.rotation.y = 0.0; j.vida = 100.0; j._sin_dano = 0.0; j._golpeado = -9.0; j._accion = 0.0; j.apuntando = false
 	E.partida.oso_usado = true; E.partida.inv.flechas = 20; j.poner_arma(1); vuelve.call(); await cuadros(20)
 	# golpes parado: de frente se dobla hacia quien pega, por la espalda se arquea y de lado se va para el otro lado
 	for q in [["de frente", Vector3(0, 0, -2), Vector3(0, 0, -1)], ["por la espalda", Vector3(0, 0, 2), Vector3(0, 0, 1)], ["por la derecha", Vector3(2, 0, 0), Vector3(-1, 0, 0)], ["por la izquierda", Vector3(-2, 0, 0), Vector3(1, 0, 0)]]:

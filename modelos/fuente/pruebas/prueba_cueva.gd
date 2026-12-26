@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 18
 # La cueva tras la cascada: entrar caminando, equivocarse, acertar, premio, y que siga hecha al volver
 var E
 var g

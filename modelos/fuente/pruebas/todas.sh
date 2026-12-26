@@ -1,4 +1,11 @@
 #!/bin/bash
-# Las veintidós pruebas de siempre, en seis tandas para no ahogar el equipo. Esperado: 37, 37, 14, 18, 25, 15, 20, 64, 16, 16, 17, 27, 27, 20, 25, 20, 18, 19, 3, 7, 6, 15, 26 y 31 BIEN, 0 FALLA
-. "$(dirname "$0")/entorno.sh"; u(){ L="$S/r_$1$(echo "$2" | tr -d " -").txt"; bash $P/corre.sh 110 $1.gd 200 "$2" > "$L"; echo "$1 $2: $(grep -c BIEN "$L") BIEN, $(grep -cE 'FALLA|SCRIPT ERROR|CORTADA' "$L") FALLA"; }
-u prueba & u prueba --movil & u prueba2 & wait; u prueba3 & u prueba4 --movil & u prueba5 --movil & u prueba12 --movil & wait; u prueba6 "--movil --tactil --iphone" & u prueba7 & u prueba7 --movil & u prueba8 --movil & wait; u prueba9 & u prueba9 --movil & u prueba_brujula --movil & u prueba10 --movil & u prueba_historia --movil & wait; u prueba11 --movil & u prueba_cueva --movil & u prueba_ruinas --movil & u prueba_recoger --movil & wait; u prueba_camara --movil & u prueba_guardado --movil & u prueba_pantano --movil & u prueba_botones "--movil --tactil --iphone" & wait
+# Corre todas las pruebas, cuatro a la vez para no ahogar el equipo. Cada prueba*.gd dice arriba cómo se corre y cuántos BIEN espera:
+#   # todas: --movil = 16
+# Para agregar una prueba basta esa línea; este archivo no se toca
+. "$(dirname "$0")/entorno.sh"
+una(){ n=${1##* = }; x=${1% = *}; x=${x# }; [ "$1" = " = $n" ] && x=; L="$S/r_$2$(echo "$x" | tr -d ' -').txt"
+bash "$P/corre.sh" 110 "$2.gd" 200 "$x" > "$L"; b=$(grep -c BIEN "$L"); f=$(grep -cE 'FALLA|SCRIPT ERROR|CORTADA' "$L")
+[ $f = 0 ] && [ $b != $n ] && { f=1; echo "FALLA esperaba $n BIEN" >> "$L"; }; echo "$2 $x: $b BIEN, $f FALLA"; }
+export -f una; export S P G SELVA
+for a in "$P"/prueba*.gd; do grep '^# todas:' "$a" | sed "s/^# todas://" | while IFS= read -r l; do printf '%s\0%s\0' "$l" "$(basename "$a" .gd)"; done; done | xargs -0 -n 2 -P 4 bash -c 'una "$1" "$2"' _ > "$S/todas.txt"
+cat "$S/todas.txt"; awk '{b+=$(NF-3); f+=$(NF-1)} END {print "En total, " NR " corridas: " b " BIEN, " f " FALLA"}' "$S/todas.txt"

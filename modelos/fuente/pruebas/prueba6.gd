@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil --tactil --iphone = 64
 # Los primeros minutos en un iPhone, solo con toques: la guía enseña cada control cuando hace falta. Y mide que en los menús todo quepa y se pueda tocar
 var E
 var g

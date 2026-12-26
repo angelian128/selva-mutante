@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 25
 # La historia fuera de orden: huellas por tierra, el Primero a la vista, nidos rotos antes de tiempo, Inés y el final de caza
 var E
 var g

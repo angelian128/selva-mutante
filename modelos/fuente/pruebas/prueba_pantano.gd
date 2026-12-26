@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 26
 # El pantano de cristal: entrar caminando, la hoja, la cinta, equivocarse, contestar la canción entera, el premio, el agua morada sin daño, y que siga hecho al volver
 var E
 var g

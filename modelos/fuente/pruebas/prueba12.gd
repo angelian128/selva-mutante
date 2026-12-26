@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 20
 # Los momentos de la pelea final (se cubre con cristal, se rompe, se repite) y defenderse nadando
 var E
 var g

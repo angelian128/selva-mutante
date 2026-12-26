@@ -6,6 +6,7 @@ fantozzi   fantozzis-footsteps-grasssand-stone            Fantozzi
 kdd        different-steps-on-wood-stone-leaves-gravel-and-mud  TinyWorlds
 mud        25-cc0-mud-sfx                                 rubberduck
 cien2      100-cc0-sfx-2                                  rubberduck
+rpg80      80-cc0-rpg-sfx                                 rubberduck
 agua40     40-cc0-water-splash-slime-sfx                  rubberduck
 cre2       80-cc0-creture-sfx-2                           rubberduck
 madera     100-cc0-metal-and-wood-sfx                     rubberduck

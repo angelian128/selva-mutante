@@ -36,6 +36,10 @@ var _dir_esq := Vector3.ZERO
 var _sin_dano := 0.0
 var _paso := 0.0
 var _aire := 0.0
+var _salta := false    # en el aire por un salto (y no por una bajada)
+var _atento := false   # hay algo cerca que merece la mirada
+var _quieto := 0.0     # segundos parado, para voltear a ver alrededor de vez en cuando
+var _mira_en := 8.0
 var _combo := 0
 var _lado := 0.55
 var _dist := 2.9
@@ -49,7 +53,7 @@ var _mirada
 var _pies
 var _piernas
 var _sacude
-var _golpeado := 0.0  # acaba de recibir un golpe: da pasos hacia atrás sin dar la espalda
+var _golpeado := -9.0  # acaba de recibir un golpe: da pasos hacia atrás sin dar la espalda
 var _guardada := false  # el machete se guarda mientras se cura
 var _venda: MeshInstance3D
 var _gira := 0.0      # qué tan rápido da la vuelta, para inclinarse
@@ -170,7 +174,7 @@ func _anima(c: String, vel := 1.0, mezcla := 0.18) -> void:
 
 func curarse(venda: bool) -> void:
 	# el gesto no detiene ni frena a nadie: si anda, las piernas siguen; pelear, apuntar o esquivar lo corta
-	if muerto or nadando or _aire > 0.25 or apuntando or _esquiva > 0 or (_accion > 0 and _clip.begins_with("attack")):
+	if muerto or nadando or _aire > 0.25 or _salta or apuntando or _esquiva > 0 or (_accion > 0 and _clip.begins_with("attack")):
 		return
 	_accionar("heal" if venda else "eat", 1.2 if venda else 0.95, 1.0)
 	_posa = 0.0
@@ -296,7 +300,8 @@ func _physics_process(d: float) -> void:
 	elif libre and Input.is_action_just_pressed("saltar") and _esquiva <= 0:
 		velocity.y = 6.9
 		agachado = false
-		_accionar("jump", 0.75, 1.5)
+		_salta = true
+		_accion = 0.0
 	if libre and Input.is_action_just_pressed("esquivar") and nadando and _esquiva <= 0 and energia > 22:
 		# en el agua no se rueda: es un impulso, para quitarse de una mordida
 		_dir_esq = dir.normalized() if dir.length() > 0.2 else Basis(Vector3.UP, cuerpo.rotation.y) * Vector3(0, 0, -1)
@@ -319,6 +324,15 @@ func _physics_process(d: float) -> void:
 	move_and_slide()
 	if is_on_floor() and caia < -15.0:
 		danar((-caia - 15.0) * 6.0, global_position)
+	if is_on_floor():
+		if (_salta or _aire > 0.2) and caia < -2.5 and not nadando:
+			# recibe la caída con las rodillas, parado o corriendo; de más alto, más hondo
+			_piernas.caer(clampf(-caia * 0.024, 0.08, 0.34) * (0.5 if agachado else 1.0))
+			_paso = 0.0
+		if caia <= 0.0:
+			_salta = false
+	elif nadando:
+		_salta = false
 	_aire = 0.0 if is_on_floor() else _aire + d
 	var suelo: float = mundo.altura(global_position.x, global_position.z)
 	if global_position.y < suelo - 0.8:
@@ -358,6 +372,7 @@ func _physics_process(d: float) -> void:
 	_inclinar(d, plano)
 	_piernas.plano = plano
 	_piernas.rumbo = velocity
+	_piernas.perfil = move_toward(_piernas.perfil, 1.0 if apuntando or _posa > 0 else 0.0, 5.0 * d)
 	_piernas.zancada = 0.62 if plano < 2.0 or empujado else 0.95
 	_piernas.pasos = firme and not nadando and not agachado and _accion <= 0 and (apuntando or empujado or (_posa > 0 and de_lado))
 	_piernas.marcha = ""
@@ -389,7 +404,8 @@ func _mirar(_d: float) -> void:
 					m = a.centro()
 		if m == null and juego.cerca != null:
 			m = juego.cerca.pos + Vector3(0, 0.3, 0)
-		if m == null:
+		_atento = m != null
+		if m == null and _clip != "idle_look":
 			m = cam.global_position - cam.global_basis.z * 14.0
 	_mirada.meta = m
 
@@ -412,8 +428,13 @@ func _poner_clip(plano: float) -> void:
 			_anima("swim", clampf(plano / 2.1, 0.8, 1.5), 0.35)
 		else:
 			_anima("swim_idle", 1.0, 0.45)
-	elif _aire > 0.25:
-		_anima("jump", 0.7)
+	elif _salta or _aire > 0.25:
+		if velocity.y < -9.5:
+			_anima("air", 1.0, 0.3)
+		elif not _clip in ["jump", "leap"]:
+			# la animación dura lo que un salto en llano; al bajar de un borde entra por la mitad
+			_anima("leap" if plano > 2.6 else "jump", 1.0, 0.09 if _salta and velocity.y > 5.0 else 0.2)
+			_m.anim.seek(clampf((6.9 - velocity.y) / 19.0, 0.0, 0.7))
 	elif agachado:
 		if plano > 0.3:
 			_anima("crouch_walk", clampf(plano / MARCHA.crouch_walk, 0.4, 1.3), 0.25)
@@ -429,7 +450,25 @@ func _poner_clip(plano: float) -> void:
 	elif plano > 0.3:
 		_anima("walk", clampf(plano / MARCHA.walk, 0.5, 1.7), 0.22)
 	else:
-		_anima("idle", 1.0, 0.25)
+		_parado()
+
+func _parado() -> void:
+	# a cada rato voltea a los lados; con un animal encima no se distrae
+	if _golpeado > -2.0:  # recién golpeado no se distrae
+		_quieto = 0.0
+	elif _clip == "idle_look" and _m.anim.is_playing() and _mirada.meta == null:
+		return
+	if not _clip in ["idle", "idle_look"]:
+		_quieto = 0.0
+	elif _clip == "idle_look":
+		_quieto = 0.0
+		_mira_en = randf_range(8.0, 15.0)
+	_quieto += get_physics_process_delta_time()
+	if _quieto > _mira_en and _mirada.meta != null and not _atento:
+		_mirada.meta = null
+		_anima("idle_look", 1.0, 0.4)
+	else:
+		_anima("idle", 1.0, 0.35)
 
 func _brazadas(d: float, plano: float) -> void:
 	# cada brazada suena y salpica; las armas van guardadas mientras nada
@@ -598,7 +637,7 @@ func revivir(p: Vector3) -> void:
 	energia = 100
 	velocity = Vector3.ZERO
 	global_position = p
-	_golpeado = 0.0
+	_golpeado = -9.0
 	_m.raiz.rotation = Vector3(0, PI, 0)
 	_clip = ""
 	_anima("idle")

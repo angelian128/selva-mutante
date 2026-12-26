@@ -26,6 +26,7 @@ const TIPOS := {
 # metros por segundo a los que cada animación pisa sin resbalar: anda, corre, acecha (los da modelos/fuente/animar)
 const PASO := {"jaguar": [0.75, 4.64, 0.56], "jaguar_mutante": [0.94, 5.76, 0.69], "alfa": [1.56, 9.63, 1.16], "venado": [0.82, 5.76, 0.6], "carpincho": [0.39, 2.69, 0.3], "caiman": [0.55, 3.0, 0.5], "caiman_mutante": [0.71, 3.9, 0.6]}
 
+const RECELO := 1.4  # desde cuántas veces la distancia a la que te nota empieza a sospechar
 # lo que cada mutante hace además de morder: [qué, desde qué distancia, hasta cuál]
 const ESPECIALES := {
 	"ciervo_mutante": [["embiste", 6.0, 18.0]], "tapir_mutante": [["embiste", 7.0, 18.0], ["pisa", 0.0, 6.0]],
@@ -83,6 +84,7 @@ var _especial := ""     # el golpe especial que está dando
 var _descanso_esp := 1.5
 var _toco := false
 var _bebedero := Vector3.ZERO
+var _tenso := 0.0       # 0 tranquilo, 1 ya te está buscando con el cuerpo tieso
 var _bravo := 0.0       # segundos que le quedan de plantar cara (pecaríes)
 
 func preparar(j, que: String, p: Vector3, escala := 0.0) -> void:
@@ -175,6 +177,7 @@ func _process(d: float) -> void:
 	_iner.giro = lerpf(_iner.giro, angle_difference(_rumbo_a, _rumbo) / maxf(d, 0.001) if vivo() else 0.0, minf(d * 10.0, 1.0))
 	_rumbo_a = _rumbo
 	_mira.meta = null
+	_posar(d)
 	if presa != null and is_instance_valid(presa):
 		_mira.meta = presa.centro()
 	elif not fijo and vivo() and (estado in ["alerta", "persigue"] or (estado == "calma" and dist < 9.0 and _clip == "idle")):
@@ -225,6 +228,15 @@ func _process(d: float) -> void:
 	_pensar(d, dist, j)
 	_mover(d)
 
+func _posar(d: float) -> void:
+	# su cuerpo dice cuánto sabe de ti: cuello arriba al recelar y cola parada a punto de correr; las fieras bajan la cabeza
+	var hasta := 0.0
+	if estado == "alerta":
+		hasta = clampf(0.45 + alerta * 0.6, 0.0, 1.0)
+	_tenso = move_toward(_tenso, hasta, d * (3.5 if hasta > _tenso else 1.2))
+	_mira.cuello = _tenso * (-0.3 if t.get("caza", false) else 0.5)
+	_iner.cola_alta = smoothstep(0.6, 1.0, _tenso) * (0.35 if t.get("caza", false) else 1.1)
+
 func _pensar(d: float, dist: float, j: Vector3) -> void:
 	var jug = juego.jugador
 	var ve: float = t.ve * jug.ruido()
@@ -240,13 +252,18 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 		var fr := hacia.normalized().dot(Vector3(-sin(_rumbo), 0, -cos(_rumbo)))
 		var cerca: float = ve * (1.0 if fr > 0.1 else 0.5)
 		if dist < cerca:
-			alerta += d * (0.35 + 2.2 * (1.0 - dist / cerca))
-			if estado in ["calma", "come"] and alerta > 0.25:
-				estado = "alerta"
+			alerta += d * (0.3 + 1.7 * (1.0 - dist / cerca))
+		elif dist < cerca * RECELO and alerta <= 0.35:
+			# algo oyó: levanta la cabeza, pero todavía no sabe qué es. Si te agachas o te alejas, se le pasa
+			alerta = minf(alerta + d * 0.25, 0.35)
 		else:
 			alerta = maxf(0, alerta - d * 0.35)
 			if alerta <= 0 and estado == "alerta":
 				estado = "calma"
+		if estado in ["calma", "come"] and alerta > 0.08 and dist < cerca * RECELO:
+			estado = "alerta"
+			if not t.has("dano") and dist < 40.0:
+				juego.primera("recelo", "Levantó la cabeza. Si me agacho o me alejo, se le pasa.")
 		if alerta >= 1.0:
 			despertar()
 	match estado:
@@ -266,13 +283,15 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 					_meta = global_position
 			_ir(_meta, t.anda * (2.0 if global_position.distance_to(_meta) > (5.0 if tipo.begins_with("cria") else 40.0) else 1.0), d, 1.2)
 		"alerta":
-			if t.get("caza", false) and not _en_agua() and _m.anim.has_animation("stalk") and dist > 7.0:
+			if t.get("caza", false) and not _en_agua() and _m.anim.has_animation("stalk") and dist > 7.0 and alerta > 0.36:
 				# el felino no se queda parado: se agacha y se va acercando
 				_ir(j, 0.9 * _esc, d, 6.0, "stalk")
 			else:
 				_vel = 0
-				_girar(hacia, d, 3.0)
-				_anima("idle", 1.5)
+				# primero voltea la cabeza; el cuerpo solo cuando va en serio o le quedas a la espalda
+				if alerta > 0.36 or hacia.normalized().dot(Vector3(-sin(_rumbo), 0, -cos(_rumbo))) < 0.3:
+					_girar(hacia, d, 3.0 if alerta > 0.36 else 1.2)
+				_anima("idle", 0.5)
 		"huye":
 			_espera -= d
 			if _susto_de != null and is_instance_valid(_susto_de) and _susto_de.vivo() and dist > 14.0:
