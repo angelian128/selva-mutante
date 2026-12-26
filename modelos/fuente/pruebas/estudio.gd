@@ -25,6 +25,11 @@ func modelo(v: Dictionary) -> Dictionary:
 		for i in m.mesh.get_surface_count(): m.set_surface_override_material(i, mats.get(m.mesh.surface_get_material(i).resource_name.get_slice(".", 0)))
 		if String(m.name) in ["machete", "mango"]: m.visible = v.get("arma", 0) == 0
 		if String(m.name) in ["arco", "cuerda"]: m.visible = v.get("arma", 0) == 1
+	if v.get("lanza", false):
+		# un palo de 1.9 m con las medidas de la lanza, para ver si las manos la agarran
+		var sk: Skeleton3D = r.find_children("*", "Skeleton3D", true, false)[0]; var ba := BoneAttachment3D.new(); ba.bone_name = "hand_r"; sk.add_child(ba); var pa := MeshInstance3D.new(); var ci := CylinderMesh.new(); ci.top_radius = 0.004; ci.bottom_radius = 0.016; ci.height = 1.9; pa.mesh = ci; ba.add_child(pa)
+		var eje := Vector3(0, 0.17, 0.985).normalized(); pa.transform = Transform3D(sk.get_bone_global_rest(sk.find_bone("hand_r")).basis.inverse()) * Transform3D(Basis(Quaternion(Vector3.UP, eje)), Vector3(-0.022, -0.095, 0.06) + eje * 0.35)
+		for m in lista: if String(m.name) in ["machete", "mango", "arco", "cuerda"]: m.visible = false
 	cosas[k] = {"raiz": r, "anim": r.find_children("*", "AnimationPlayer", true, false)[0]}
 	return cosas[k]
 func toma(v: Dictionary, t: float) -> Image:

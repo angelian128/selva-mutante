@@ -68,7 +68,7 @@ static func crear(nombre: String, completo := false) -> Dictionary:
 		por[String(m.name)] = m
 	var ap: AnimationPlayer = raiz.find_children("*", "AnimationPlayer", true, false)[0]
 	for c in ap.get_animation_list():
-		ap.get_animation(c).loop_mode = Animation.LOOP_NONE if c in ["jump", "leap", "idle_look", "attack", "attack2", "attack3", "dodge", "dodge_b", "heal", "eat", "touch", "touch_l", "pick", "pick_l", "push", "roar", "charge", "stomp", "spit", "pounce", "shoot", "fall", "die", "die_l", "die_run"] else Animation.LOOP_LINEAR
+		ap.get_animation(c).loop_mode = Animation.LOOP_NONE if c in ["jump", "leap", "idle_look", "attack", "attack2", "attack3", "dodge", "dodge_b", "heal", "eat", "touch", "touch_l", "pick", "pick_l", "push", "roar", "charge", "stomp", "spit", "pounce", "shoot", "fall", "die", "die_l", "die_run", "lance"] else Animation.LOOP_LINEAR
 	ap.playback_default_blend_time = 0.18
 	if Estado.movil and not completo:
 		_sombras(nombre, lista)
