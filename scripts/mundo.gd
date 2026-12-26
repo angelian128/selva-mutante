@@ -316,7 +316,6 @@ func _agua() -> void:
 	mat_agua.shader = load("res://shaders/agua_movil.gdshader" if Estado.movil else "res://shaders/agua.gdshader")
 	if Estado.movil:
 		mat_agua.set_shader_parameter("alturas", sitios.tex_alturas)
-		mat_agua.set_shader_parameter("nubes", load("res://texturas/nubes.webp"))
 	var t := NoiseTexture2D.new()
 	t.seamless = true
 	t.as_normal_map = true
@@ -526,7 +525,7 @@ func _terreno_movil() -> void:
 	_densidad = _receta.densidad
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/terreno_movil.gdshader")
-	for t in ["hojas", "pasto", "arena", "risco"]:
+	for t in ["hojas", "pasto", "arena", "roca"]:
 		mat.set_shader_parameter(t, load("res://texturas/%s.webp" % t))
 	mat.set_shader_parameter("ruido", ruido_tex)
 	mat.set_shader_parameter("alturas", sitios.tex_alturas)

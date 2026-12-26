@@ -31,7 +31,6 @@ var jefe = null
 var _sol: DirectionalLight3D
 var _amb: Environment
 var _cielo: ShaderMaterial
-var _boveda: DirectionalLight3D  # solo en el celular
 var _flechas := []
 var _trampas := []
 var _fuegos := []
@@ -187,7 +186,6 @@ func _ambiente() -> void:
 	var c := Sky.new()
 	_cielo = ShaderMaterial.new()
 	_cielo.shader = load("res://shaders/cielo.gdshader")
-	_cielo.set_shader_parameter("foto", load("res://texturas/nubes.webp"))
 	c.sky_material = _cielo
 	c.radiance_size = Sky.RADIANCE_SIZE_128
 	c.process_mode = Sky.PROCESS_MODE_INCREMENTAL
@@ -234,13 +232,6 @@ func _ambiente() -> void:
 		# sin luz rebotada la sombra quedaba casi negra: deja pasar una parte del sol
 		_sol.shadow_opacity = 0.74
 		_amb.adjustment_saturation = 1.0
-		# la luz del cielo cae desde arriba: da volumen a copas, ropa y cerros sin calcular luz rebotada
-		_boveda = DirectionalLight3D.new()
-		_boveda.shadow_enabled = false
-		_boveda.light_specular = 0.0
-		_boveda.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
-		_boveda.rotation.x = -PI / 2
-		add_child(_boveda)
 	var w := WorldEnvironment.new()
 	w.environment = _amb
 	add_child(w)
@@ -360,15 +351,12 @@ func _luz(d: float) -> void:
 	mundo.mat_agua.set_shader_parameter("dia", maxf(dia * nub, 0.05))
 	if Estado.movil:
 		mundo.mat_agua.set_shader_parameter("cielo", hor.lerp(arr, 0.35))
-		mundo.mat_agua.set_shader_parameter("gris", lluvia)
 	_amb.ambient_light_energy = lerpf(1.5, 1.95, dia) + tarde * dia * 0.6
 	# de noche queda un azul de luna suficiente para jugar; en el celular no hay luz rebotada, así que lleva más
 	var azul := Color(0.34, 0.44, 0.60) if Estado.movil else Color(0.11, 0.155, 0.25)
 	_amb.ambient_light_color = azul.lerp(Color(0.44, 0.50, 0.46), sqrt(dia) * nub)
 	if Estado.movil:
-		_amb.ambient_light_energy *= lerpf(1.45, 0.92, dia)
-		_boveda.light_color = Color(0.62, 0.76, 1.0).lerp(Color(1.0, 0.78, 0.62), tarde * 0.5)
-		_boveda.light_energy = 0.62 * dia
+		_amb.ambient_light_energy *= 1.45
 		_amb.tonemap_exposure = lerpf(2.3, 1.32, sqrt(dia))
 		_amb.adjustment_contrast = lerpf(1.0, 1.1, dia)
 	else:
