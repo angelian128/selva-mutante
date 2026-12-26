@@ -290,6 +290,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba_ruinas` | Las ruinas: subir, cruzar y salir caminando, girar las cabezas, bajar con el piso, premio, nadar más rápido, y que siga abierto al volver |
 | `prueba_guardado` | La partida no se pierde aunque el archivo quede a medias, vacío o con basura, ni si el juego se cierra mientras guarda |
 | `prueba_pantano` | El pantano de cristal: llegar con la brújula, subir a las tablas, equivocarse, contestar la canción entera, premio, agua morada sin daño, salir del agua, y que siga hecho al volver |
+| `prueba_lugares` | Lo que solo se oye en la cueva, la estación, las ruinas y el pantano: ambiente, pisadas y sonidos sueltos |
 | `prueba_cueva` | La cueva: entrar y salir caminando, orden equivocado, orden correcto, premio, y que siga hecha al volver |
 | `prueba_historia` | La historia fuera de orden: recorre corriendo todo el rastro de huellas sin nadar, el Primero a la vista desde 24 lados, nidos y antenas antes de conocer a Inés, y la radio después de cada final |
 | `prueba_gestos` | El cazador parado (pies quietos, respira, voltea), saltando parado y corriendo, cayendo de alto y con la mano en la cuerda al apuntar |
@@ -432,6 +433,7 @@ Cañón Rojo instala un programa (`sw.js`) que guarda copias de todo lo que hay 
 - `sonidos/` lo arman `modelos/fuente/sonido/fabricar.py` (efectos, animales y ambiente) y `musica.py` (música y frases), desde grabaciones **CC0** listadas en `fuentes.txt`. Los pocos `.mp3` que quedan son de antes.
 - `scripts/sonido.gd` decide qué se oye: ambiente según hora, lluvia y lugar; pasos según el suelo; voz de cada animal (`VOCES`); y la música. Explorar suena 80 segundos y luego descansa; peligro, pelea y jefe entran al compás.
 - Un animal nuevo necesita su línea en `VOCES`. Las variantes se llaman `nombre`, `nombre1`, `nombre2`... y nunca se repite la misma dos veces seguidas.
+- Cada lugar suena distinto (`lugar()`, `pisada()` y `_del_lugar()` en `sonido.gd`). Un lugar nuevo necesita su medida en `lugar()`. `bash oir.sh oir_lugares` los graba. Tope de memoria: 135 MB; en la última medida, 134 en navegador simulado.
 - En el navegador cada segundo de sonido ocupa unos 0.38 MB ya descomprimido, sin importar cuánto pese el archivo: cuidar la **duración**. `node modelos/fuente/pruebas/sonido.js <dirección>` lo mide.
 - `modelos/fuente/pruebas/oir.sh` graba lo que de verdad sale del juego.
 

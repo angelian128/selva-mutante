@@ -127,10 +127,10 @@ def aves():
 def fauna():
     a = limpia(banda(campo('1682300.m4a', 0.9, 4.0), 160, 3200), 1.8)
     c = limpia(banda(campo('1847253.mp3', 9.8, 5.0), 130, 5000), 1.6)
-    sale('mono', [espacio(orillas(x, 0.2, 0.5), 1.8, 0.28, 2500) for x in (a, c)], 0.34)
+    sale('mono', [espacio(orillas(x[:int(3.0 * R)], 0.2, 0.7), 1.8, 0.28, 2500) for x in (a, c)], 0.34)
     r = limpia(banda(campo('155380.mp3', 4, 12), 350, 5000), 2.6, 0.03)
     sale('rana', [espacio(orillas(corta(r, x - 0.06, x + 0.28), 0.01, 0.08), 0.9, 0.2) for x in (1.16, 3.46, 6.4)], 0.28)
-    s = limpia(banda(campo('922620.wav', 11.2, 3.4), 350, 2400, 3), 1.2, 0.05, 0.05)
+    s = limpia(banda(campo('922620.wav', 11.2, 2.8), 350, 2400, 3), 1.2, 0.05, 0.05)
     sale('sapo', [espacio(orillas(s, 0.25, 0.7), 1.2, 0.25)], 0.22)
     v = banda(campo('557656.mp3'), 260, 9500)
     sale('venado', [espacio(recorta(corta(v, x, y), -26, -30, 0.005, 0.12), 1.0, 0.15) for x, y in ((0.7, 1.35), (2.98, 3.6), (7.2, 7.85))], 0.34)
@@ -191,7 +191,7 @@ def puntazo():
 
 # ---------- ambientes: tramos que se repiten ----------
 def ambientes():
-    seg, n = 16, int(18 * R)
+    seg, n = 12.5, int(18 * R)
 
     def capa(x, v, corre=0.0):
         x = nivel(x, 1)
@@ -223,13 +223,13 @@ def ambientes():
     noche = banda(noche, None, 5500, 1)
     guarda(SAL, 'selva_noche', nivel(vuelta(noche, seg), 0.17), 1)
     rio = banda(lee(f('river/*.wav')[0], 12, 15, 2), 160, 11000)
-    guarda(SAL, 'agua', nivel(vuelta(rio, 9), 0.2), 1)
+    guarda(SAL, 'agua', nivel(vuelta(rio, 6.5), 0.2), 1)
     ll = banda(lee(f('trueno/*')[0], 1.0, 17, 2), 150)
     vieja = lee(os.path.join(F, 'viejos', 'lluvia.mp3'))
     vieja = np.resize(vieja, len(ll) + R * 5)
     ll = ll / fuerza_max(ll) + 0.8 * np.c_[vieja[:len(ll)], vieja[R * 5:]] / fuerza_max(vieja)
-    guarda(SAL, 'viento', nivel(vuelta(lee(os.path.join(F, 'viejos', 'viento.mp3')), 8), 0.2), 1)
-    guarda(SAL, 'lluvia', nivel(vuelta(ll, 9), 0.22), 1)
+    guarda(SAL, 'viento', nivel(vuelta(lee(os.path.join(F, 'viejos', 'viento.mp3')), 5.5), 0.2), 1)
+    guarda(SAL, 'lluvia', nivel(vuelta(ll, 6.5), 0.22), 1)
     # lo contaminado: zumbido hondo con cristales
     t = np.arange(10 * R) / R
     z = sum(np.sin(2 * np.pi * q * t + np.sin(2 * np.pi * t / 8 * k)) / (1 + i) for i, (q, k) in enumerate(((110, 1), (110.25, 2), (165, 1), (220.5, 3), (55, 1))))
@@ -237,7 +237,48 @@ def ambientes():
     guarda(SAL, 'contaminado', nivel(vuelta(np.c_[z + 0.10 * viz, z + 0.10 * np.roll(viz, R * 2)] + 0.6 * np.c_[ruido(10, 150, 900), ruido(10, 150, 900)], 8), 0.16), 1)
     tr = lee(f('trueno/*')[0], 21.4, 11)
     tr = limpia(banda(tr, 35, 5000), 1.6, 0.03, 0.5)
-    sale('trueno', [orillas(tr[:int(5.5 * R)], 0.01, 3.0), orillas(banda(tono(tr, 0.8)[int(0.35 * R):int(6 * R)], agudo=900), 0.5, 3.0)], 0.45, 1)
+    sale('trueno', [orillas(tr[:int(5.5 * R)], 0.01, 3.0)], 0.45, 1)
+
+
+# ---------- lugares: lo que solo se oye en la cueva, las ruinas, la estación y el pantano ----------
+def lugares():
+    # cascada: golpe hondo, cortina y salpicadura
+    agua = banda(lee(f('river/*.wav')[0], 60, 6), 300, 9000)
+    c = nivel(ruido(6, 70, 420), 0.55) + nivel(ruido(6, 500, 2600), 0.5) + nivel(ruido(6, 2600, 7500), 0.22)
+    lenta = nivel(ruido(6, None, 6), 0.12)
+    chorro = lee(f('cien2/x/**/*loop_water_02.ogg')[0], 0, 6)
+    guarda(SAL, 'cascada', nivel(vuelta(c * (1 + np.clip(lenta, -0.3, 0.3)) + nivel(agua, 0.5) + nivel(banda(chorro, 200, 9000), 0.35), 3.5, 1.5), 0.26), 1)
+    # viento que silba entre piedras: aire que pasa por tres huecos de distinto tamaño
+    t = np.arange(int(6 * R)) / R
+    v = nivel(ruido(6, 120, 700), 0.5)
+    for q, h in ((233, 0.0), (349, 2.1), (466, 4.0)):
+        v += nivel(signal.sosfilt(signal.butter(2, [q * 0.965, q * 1.035], 'bp', fs=R, output='sos'), rng.standard_normal(len(t))), 0.55) * (0.5 + 0.5 * np.sin(2 * np.pi * t / 3.5 + h)) ** 2
+    guarda(SAL, 'viento_piedra', nivel(vuelta(v, 3.5, 1.5), 0.2), 1)
+    # gota en un hueco de roca: la burbuja sube de tono y la cueva contesta
+    gotas = []
+    for q in (780, 1040, 1390):
+        u = np.arange(int(0.09 * R)) / R
+        g = np.sin(2 * np.pi * np.cumsum(q * (1 + 5 * u)) / R) * np.exp(-u * 55) * np.minimum(u * 1500, 1)
+        g = suma((g, 0, 1), (nivel(ruido(0.01, 2500, 9000), 0.1), 0, 1))
+        gotas.append(espacio(np.pad(g, (0, int(0.2 * R))), 1.1, 0.5, 5000, q)[:int(0.75 * R)])
+    sale('gota', [orillas(x, 0.001, 0.35) for x in gotas], 0.2)
+    # piedra pesada que gira sobre piedra y asienta
+    n = int(0.85 * R)
+    roce = np.resize(np.concatenate([lee(f(f'rpg80/x/**/stones_{k}.ogg')[0]) for k in ('02', '03')]), int(n * 0.55))
+    roce = banda(tono(roce, 0.55)[:n], 60, 2600)
+    e = np.abs(roce)
+    roce = roce / np.maximum(np.sqrt(np.convolve(e ** 2, np.ones(R // 12) / (R // 12), 'same')), e.max() * 0.08)
+    rasp = nivel(ruido(0.85, 90, 900), 1)[:len(roce)] * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 23 * np.arange(len(roce)) / R)))
+    fondo = orillas(nivel(roce, 0.8) + nivel(banda(rasp, 60, 1200), 0.6), 0.08, 0.1)
+    sale('piedra_pesada', [espacio(suma((fondo, 0, 1), (golpe_grave(95, 44, 0.3), 0.8, 1.3), (nivel(tono(lee(f('rpg80/x/**/item_stone_02.ogg')[0]), 0.6), 1), 0.8, 0.7)), 0.4, 0.12)], 0.36)
+    # tablas viejas: crujidos sueltos y pasos
+    cru = [recorta(lee(f(f'madera/x/**/wood_squeak_{k}.ogg')[0])) for k in ('01', '02')]
+    sale('cruje', [espacio(tono(banda(x, 120, 5000), 0.72), 0.35, 0.16) for x in cru], 0.2)
+    tabla = [recorta(lee(f(f'kdd/x/wood0{k}.ogg')[0])) for k in (1, 2, 3)]
+    peso = golpe_grave(150, 80, 0.12)
+    sale('paso_madera', [orillas(suma((nivel(banda(x, 90, 6000), 1), 0, 1), (peso, 0, 0.35))[:int(0.32 * R)], 0.002, 0.12) for x in tabla], 0.24)
+    # burbujas del agua enferma
+    sale('burbuja', [tono(banda(recorta(lee(f(f'agua40/x/**/bubble_{k}.ogg')[0])), 90, 4000), 0.7)[:int(0.5 * R)] for k in ('01', '03')], 0.22)
 
 
 # ---------- menús y avisos: madera y kalimba, las mismas de la música ----------
@@ -256,7 +297,7 @@ def menus():
     sale('aviso', [suma((nivel(banda(tono(m[3], 0.8), 200), 1), 0, 0.5), (cristal(0.4, 1174, 3), 0, 0.5))], 0.34)
 
 
-tareas = [pasos, armas, aves, fauna, fieras, ambientes, menus]
+tareas = [pasos, armas, aves, fauna, fieras, ambientes, lugares, menus]
 if __name__ == '__main__':
     os.makedirs(SAL, exist_ok=True)
     from concurrent.futures import ProcessPoolExecutor

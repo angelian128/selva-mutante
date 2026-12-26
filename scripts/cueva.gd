@@ -291,12 +291,11 @@ func _cascada() -> void:
 	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(w)
 	var s := AudioStreamPlayer3D.new()
-	s.stream = Estado.en_bucle("lluvia")
+	s.stream = Estado.en_bucle("cascada")
 	s.bus = "Efectos"
-	s.pitch_scale = 0.72
 	s.unit_size = 5.0
 	s.max_distance = 46.0
-	s.volume_db = -3.0
+	s.volume_db = -1.0
 	add_child(s)
 	s.position = Vector3(0, 1.0, orilla)
 	s.play()
