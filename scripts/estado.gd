@@ -46,8 +46,8 @@ const RECURSOS := {
 }
 
 var partida := {}
-var config := {"calidad": 2, "vegetacion": 2, "sombras": 2, "ssao": true, "niebla": true, "vsync": true, "limite": 0, "escala": 100, "fov": 70, "completa": true,
-	"general": 80, "musica": 55, "efectos": 85, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true, "perfil": 0, "contador": false, "brillo": 100, "botones": 100,
+var config := {"calidad": 2, "vegetacion": 2, "sombras": 2, "ssao": true, "niebla": true, "vsync": true, "limite": 0, "tope_visto": false, "escala": 100, "fov": 70, "completa": true,
+	"general": 80, "musica": 55, "efectos": 85, "voces": 90, "cazador": 0, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true, "perfil": 0, "contador": false, "brillo": 100, "botones": 100,
 	"zurdo": false, "letra": false, "lugares": {}}  # lugares: botón -> cuánto lo movió el jugador, en puntos
 # perfil del celular: lo que cambia entre Fluido y Detallado
 const PERFIL := [
@@ -80,7 +80,7 @@ func _ready() -> void:
 	if movil:
 		config.merge({"calidad": 0, "vegetacion": 1, "sombras": 1, "ssao": false, "niebla": false, "escala": 80, "completa": false, "luz": 0, "acabado": false}, true)
 		Engine.max_physics_steps_per_frame = 4
-	for b in ["Musica", "Efectos"]:
+	for b in ["Musica", "Efectos", "Voces"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
 	_musica = _reproductor("Musica")
@@ -92,6 +92,10 @@ func _ready() -> void:
 			for k in d:
 				if config.has(k):
 					config[k] = d[k]
+	if movil and not config.tope_visto:
+		# a 60 cuadros el teléfono trabaja el doble y se calienta: de entrada va a 30. Quien quiera lo cambia en Pantalla y ya no se le toca
+		config.limite = 1
+		config.tope_visto = true
 	nueva()
 	aplicar_config()
 
@@ -308,16 +312,26 @@ func escala_3d() -> float:
 		e *= minf(1.0, perfil("lineas") / maxf(alto, 1.0))
 	return e
 
+func poner_tope(libre := false) -> void:
+	# libre: mientras carga la selva va sin tope, para no tardar más
+	var tope: int = 0 if libre else [60 if movil else 0, 30, 60, 120, 144][int(config.limite)]
+	if OS.has_feature("web"):
+		# el navegador marca el paso: saltar cuadros enteros allá sale parejo, y con max_fps a veces se juntan
+		JavaScriptBridge.eval("window.tope=%d" % tope)
+	else:
+		Engine.max_fps = tope
+
 func aplicar_config() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(config.general / 100.0, 0.0001)))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Musica"), linear_to_db(maxf(config.musica / 100.0, 0.0001)) - 4.0)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Efectos"), linear_to_db(maxf(config.efectos / 100.0, 0.0001)))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Voces"), linear_to_db(maxf(config.voces / 100.0, 0.0001)))
 	if not probando and not movil and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if config.vsync else DisplayServer.VSYNC_DISABLED)
 		var modo := DisplayServer.WINDOW_MODE_FULLSCREEN if config.completa else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != modo:
 			DisplayServer.window_set_mode(modo)
-	Engine.max_fps = [0, 30, 60, 120, 144][int(config.limite)]
+	poner_tope()
 	var v := get_viewport()
 	if v:
 		var temporal: bool = int(config.calidad) == 1 and not movil

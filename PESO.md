@@ -2,6 +2,8 @@
 
 Triángulos y dibujos del lado más pesado de cada lugar, sin animales, a la misma hora. Se mide con `modelos/fuente/pruebas/peso.sh` (perfil Fluido) y `peso.sh 1` (Detallado), cerca de un minuto. Repetido, cambia menos de 0.1 %.
 
+**Cuadros:** el celular va a 30 por segundo de fábrica (Ajustes, Pantalla). A 60 se calentaba en minuto y medio en el iPhone de Ángel, aun en Fluido. Lo que queda a más de 22 m a la espalda de la cámara no se manda (`ATRAS` en `mundo.gd`).
+
 **Regla:** ningún lugar pasa del tope al publicar. Si uno se pasa, se aligera algo; el tope no se sube sin medir antes en el iPhone.
 Los topes salen de lo que pesa hoy más un margen chico. **No son cuadros por segundo**: nadie ha medido en el iPhone todavía.
 
