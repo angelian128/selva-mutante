@@ -8,6 +8,7 @@ uniform sampler2D ruido : repeat_enable, filter_linear_mipmap;
 uniform float tam = 1024.0;
 uniform float radio = 45.0;
 uniform float claro = 1.0;
+uniform float tupido = 0.0;    // celular: menos calvas y la base del color del suelo
 uniform int nivel = 0;       // 0 solo una malla, 1 la de cerca, 2 la de lejos
 uniform float cambio = 20.0; // distancia en la que una malla releva a la otra
 uniform vec3 ojo;
@@ -25,7 +26,7 @@ void vertex() {
 	float dens = texture(densidad, uv).r;
 	float n = texture(ruido, xz * 0.017).r;
 	float dist = distance(xz, ojo.xz);
-	float s = smoothstep(0.25, 0.6, dens) * smoothstep(0.30, 0.55, n + h2 * 0.18) * (1.0 - smoothstep(radio * 0.7, radio, dist)) * (0.45 + 0.65 * h2) * mix(0.62, 1.42, smoothstep(0.32, 0.68, texture(ruido, xz * 0.071 + 0.4).r)); // matas altas y bajas por grupos
+	float s = smoothstep(0.25, 0.6, dens) * smoothstep(0.30, 0.55, n + h2 * 0.18 + tupido * 0.10) * (1.0 - smoothstep(radio * 0.7, radio, dist)) * (0.45 + 0.65 * h2) * mix(0.62, 1.42, smoothstep(0.32, 0.68, texture(ruido, xz * 0.071 + 0.4).r)); // matas altas y bajas por grupos
 	// cada mata cambia a su propia distancia y las dos mallas se enciman un momento: así no se nota el relevo
 	float dm = distance(id, ojo.xz), lim = cambio - 3.5 + h1 * 2.0;
 	if (nivel == 1) { s *= 1.0 - smoothstep(lim, lim + 1.5, dm); }
@@ -45,7 +46,7 @@ void vertex() {
 	float c = 1.0 - smoothstep(mancha.z * 0.55, mancha.z * 0.95, distance(xz, mancha.xy));
 	float h3 = fract(UV.x + h1); vec3 punta = mix(vec3(0.040, 0.098, 0.018), vec3(0.112, 0.160, 0.036), clamp(h2 * 0.5 + n * 0.6 - 0.1 + h3 * 0.3, 0.0, 1.0));
 	if (h3 > 0.955) { punta = vec3(0.31, 0.25, 0.115); } // hojas secas
-	col = mix(vec3(0.024, 0.038, 0.012), punta * (0.8 + 0.4 * h3), smoothstep(0.0, 0.75, k));
+	col = mix(mix(vec3(0.024, 0.038, 0.012), vec3(0.052, 0.075, 0.022), tupido), punta * (0.8 + 0.4 * h3), smoothstep(0.0, 0.75, k));
 	col *= mix(mix(1.0, claro, 0.7), claro, k);
 	col = mix(col, vec3(dot(col, vec3(0.6))) * vec3(1.2, 0.5, 1.6), c * 0.5);
 }

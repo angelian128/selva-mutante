@@ -855,7 +855,7 @@ func aplicar_calidad() -> void:
 						pos.append(Vector3(x, 0, z))
 			if _pasto.get_child_count() == 0:
 				_hoja_pasto(0)
-			_pasto.get_child(0).multimesh = _campo(Plantas.pasto(Estado.perfil("briznas"), Estado.perfil("ancho")), pos)
+			_pasto.get_child(0).multimesh = _campo(Plantas.pasto(Estado.perfil("briznas"), Estado.perfil("ancho"), true), pos)
 			_pasto.get_child(0).custom_aabb = AABB(Vector3(-radio, -60, -radio), Vector3(radio * 2, 160, radio * 2))
 		else:
 			if _pasto_mm.is_empty():
@@ -868,6 +868,7 @@ func aplicar_calidad() -> void:
 			_ojo_pasto = Vector3(9999, 0, 0)
 		_dato_pasto("radio", radio)
 		_dato_pasto("claro", 2.0 if Estado.movil else 1.0)
+		_dato_pasto("tupido", 1.0 if Estado.movil else 0.0)
 
 func _exit_tree() -> void:
 	for c in _cuerpos:
