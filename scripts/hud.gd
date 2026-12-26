@@ -539,15 +539,26 @@ func _marcas() -> void:
 		if d > 60:
 			continue
 		var p3: Vector3 = a.centro() + Vector3(0, a.t.alto * 0.7 + 0.45, 0)
-		if cam.is_position_behind(p3):
+		var atras := cam.is_position_behind(p3)
+		var p := Vector2.INF if atras else (cam.unproject_position(p3) - _des) / _esc
+		if a.estado == "alerta" and a.alerta > 0.05:
+			if not p.is_finite() or p.x < 40 or p.x > 1880:
+				# una fiera que te busca fuera de la vista: el ojo aparece del lado donde está
+				if not a.t.has("dano"):
+					continue
+				var v: Vector3 = a.global_position - juego.jugador.global_position
+				var g := angle_difference(-juego.jugador.giro, atan2(v.x, -v.z)) - PI / 2
+				p = Vector2(960, 540) + Vector2.from_angle(g) * 215
+				draw_arc(Vector2(960, 540), 262, g - 0.09, g + 0.09, 8, Color(1, 0.6, 0.2, 0.9), 5, true)
+			# blanco: algo oyó; naranja y rojo: ya casi te descubre
+			var c := HUESO.lerp(Color(1, 0.62, 0.15), smoothstep(0.2, 0.45, a.alerta)).lerp(Color(1, 0.2, 0.1), smoothstep(0.6, 0.95, a.alerta))
+			draw_circle(p, 25, Color(0, 0, 0, 0.45))
+			icono("semi-closed-eye", p, 34, c)
+			draw_arc(p, 25, -PI / 2, -PI / 2 + TAU * minf(a.alerta, 1), 24, c, 5, true)
 			continue
-		var p := (cam.unproject_position(p3) - _des) / _esc
 		if not p.is_finite():
 			continue
-		if a.estado in ["alerta"] and a.alerta > 0.05:
-			icono("semi-closed-eye", p, 34, Color(HUESO.lerp(Color(1, 0.35, 0.1), a.alerta), 0.95))
-			draw_arc(p, 24, -PI / 2, -PI / 2 + TAU * minf(a.alerta, 1), 24, Color(1, 0.6, 0.2), 4, true)
-		elif a.vida < a.vida_total() - 0.5:
+		if a.vida < a.vida_total() - 0.5:
 			draw_rect(Rect2(p - Vector2(36, 3), Vector2(72, 6)), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(p - Vector2(36, 3), Vector2(72 * clampf(a.vida / a.vida_total(), 0, 1), 6)), Color(0.85, 0.2, 0.12))
 
