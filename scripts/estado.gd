@@ -125,7 +125,9 @@ func guardar() -> bool:
 	partida.visto = int(Time.get_unix_time_from_system())
 	if probando:
 		return true
-	var texto := JSON.stringify(partida)
+	return _escribir(JSON.stringify(partida))
+
+func _escribir(texto: String) -> bool:
 	var f := FileAccess.open(NUEVA, FileAccess.WRITE)
 	if not f:
 		return false
@@ -138,6 +140,33 @@ func guardar() -> bool:
 	if not _leer(PARTIDA).is_empty():
 		DirAccess.rename_absolute(PARTIDA, ANTERIOR)
 	return DirAccess.rename_absolute(NUEVA, PARTIDA) == OK
+
+func sacar() -> String:
+	# lo guardado, tal cual, para llevarlo a otro aparato
+	for ruta in [PARTIDA, NUEVA, ANTERIOR]:
+		if not _leer(ruta).is_empty():
+			return FileAccess.get_file_as_string(ruta)
+	return ""
+
+func traer(texto: String) -> bool:
+	# el archivo viene de fuera: si algo no tiene la forma de una partida, no se toca la que hay
+	var j := JSON.new()
+	if j.parse(texto) != OK or not _es_partida(j.data):
+		return false
+	return _escribir(texto)
+
+func _es_partida(d) -> bool:
+	if not d is Dictionary or not d.has("paso"):
+		return false
+	var antes := partida
+	nueva()
+	var base := partida
+	partida = antes
+	var num := func(v): return v is float or v is int
+	for k in base:
+		if d.has(k) and not (num.call(d[k]) if num.call(base[k]) else typeof(d[k]) == typeof(base[k])):
+			return false
+	return d.get("inv", {}).values().all(num) and d.get("pos", []).size() in [0, 3] and d.get("pos", []).all(num)
 
 func cargar() -> bool:
 	var d := {}

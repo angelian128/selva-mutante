@@ -37,6 +37,7 @@ var juego = null
 var solo_config := false
 var pag := "INVENTARIO"
 var _config := false
+var _espera_archivo := false  # se abrió "Traer mi partida"
 var _op := "GRÁFICOS"
 var _camino := -1
 var _nodo := ""
@@ -92,8 +93,40 @@ func atras() -> void:
 	else:
 		cerrar()
 
+# ---------- sacar y traer la partida ----------
+# Los botones de guardar y elegir el archivo son de la página (cascara.html): el teléfono solo deja abrir archivos con un toque directo en ella
+func _sacar_partida() -> void:
+	if juego != null and juego.jefe == null and not juego.jugador.muerto:
+		juego.guardar()
+	Estado.son("toque", -8)
+	_en_pagina("sacarPartida(%s)" % JSON.stringify(Estado.sacar()))
+
+func _traer_partida() -> void:
+	Estado.son("toque", -8)
+	_en_pagina("traerPartida()")
+	_espera_archivo = true
+
+func _en_pagina(que: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window." + que)
+
+func _ver_archivo() -> void:
+	var t := str(JavaScriptBridge.eval("window.traida || ''"))
+	if t == "":
+		return
+	var bien: bool = Estado.traer(t)
+	_en_pagina("partidaTraida(%s)" % str(bien))
+	if bien:
+		_espera_archivo = false
+		get_viewport().disable_3d = false
+		get_tree().paused = false
+		Engine.time_scale = 1.0
+		get_tree().change_scene_to_file("res://main.tscn")
+
 func _process(d: float) -> void:
 	super(d)
+	if _espera_archivo and OS.has_feature("web"):
+		_ver_archivo()
 	_abre = minf(_abre + d * 5, 1)
 	_chispa = maxf(0, _chispa - d * 1.4)
 	_dijo[1] -= d
@@ -674,4 +707,11 @@ func _dibuja_config() -> void:
 	texto(Vector2(1010, 200), act[1].to_upper(), 42, HUESO, "rajdhani-700", 0, 0, 1)
 	parrafo(Vector2(1010, 268), act[3], 800, 27, Color(0.82, 0.79, 0.73))
 	if _op == "GENERAL":
+		if Estado.movil:
+			var y2 := 520.0
+			for b in [["sacar", "Sacar mi partida", _sacar_partida], ["traer", "Traer mi partida", _traer_partida]]:
+				imagen("fila.png", Rect2(1000, y2 - 6, 520, 70), Color(0.52, 0.33, 0.19) if zona(Rect2(1010, y2, 500, 58), b[0], b[2]) else Color(0.19, 0.13, 0.09))
+				texto(Vector2(1046, y2 + 39), b[1], 27, HUESO, "barlow-500")
+				y2 += 76
+			parrafo(Vector2(1010, 706), "Guárdala en un archivo y ábrela en otro teléfono o computadora.", 800, 24, Color(0.82, 0.79, 0.73))
 		parrafo(Vector2(1010, 800), "Creado con Godot. Plantas y texturas de Poly Haven (CC0). Iconos de game-icons.net (CC BY 3.0). Letras Cinzel, Rajdhani y Barlow (OFL). Los créditos completos están en CREDITOS.md.", 820, 22, APAGADO)

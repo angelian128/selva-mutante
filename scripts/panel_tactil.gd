@@ -677,6 +677,9 @@ func _config_dedo() -> void:
 	if act[0] == "botones":
 		# muestra a escala de cómo van a quedar
 		boton_grande(self, "arco", Vector2((x + _x1) / 2, 480 + alto), 119.0 * Estado.config.botones / 100.0)
+	if _op == "GENERAL" and Estado.movil:
+		boton(Rect2(x, 588, _x1 - x, 112), "Sacar mi partida", "sacar", _sacar_partida)
+		boton(Rect2(x, 716, _x1 - x, 112), "Traer mi partida", "traer", _traer_partida)
 	if _op == "GENERAL":
 		parrafo(Vector2(x, 870), "Creado con Godot. Plantas y texturas de Poly Haven (CC0). Iconos de game-icons.net (CC BY 3.0). Letras Cinzel, Rajdhani y Barlow (OFL).", _x1 - x, 28, APAGADO)
 
