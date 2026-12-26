@@ -308,6 +308,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `estudio.sh toma.json` | Retrata animaciones sin cargar el valle (tiras o cuadros para video) |
 | `navegador.sh ios` | Abre y cierra la mochila tres veces con toques como los del iPhone. **Hay que mirar `ios.png`**: arriba el panel, abajo el juego |
 | `navegador.sh partida`, `tirones`, `guarda`, `version` | Partida corta, tirones por efectos, si la partida sobrevive al cambio de dirección, y si el menú avisa de una versión nueva y abre el respaldo |
+| `navegador.sh mueve` | Saca la partida con un archivo en un navegador y la trae en otro |
 
 Las fotos necesitan `xvfb-run`; sin tarjeta de video son lentas.
 
