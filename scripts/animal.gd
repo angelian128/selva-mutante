@@ -527,7 +527,7 @@ func _dar_especial(d: float, dist: float, j: Vector3, hacia: Vector3) -> void:
 		_vel = lerpf(_vel, 0.0, minf(5.0 * d, 1.0))
 		if _especial == "embiste":
 			_anima("idle", 1.2)
-	if _especial in ["embiste", "salta"] and (_vel > 4.0 or (_especial == "salta" and _saco > 0.4)) and not _toco and dist < t.radio + 1.0 + t.largo * 0.4 and absf(j.y - global_position.y) < 2.2:
+	if _especial in ["embiste", "salta"] and (_vel > 4.0 or (_especial == "salta" and _saco > 0.4)) and not _toco and dist < t.radio + 1.0 + t.largo * 0.4 + juego.jugador.lanza.estorba(self) and absf(j.y - global_position.y) < 2.2:
 		_toco = true
 		juego.jugador.golpe_de(self, dano * 1.15)
 	if _saco <= (-0.7 if _especial == "embiste" else 0.0):
@@ -591,6 +591,17 @@ func beber(p: Vector3) -> void:
 	aviso = 0.0
 	for m in _m.mats:
 		m.set_shader_parameter("fuerza", t.fuerza * 3.0)
+
+func clavarse(cuanto: float, seg: float) -> void:
+	# se aventó contra la lanza plantada: ahí queda, y tarda en reponerse
+	_especial = ""
+	estado = "persigue"
+	_pega = -1.0
+	aviso = 0.0
+	_vel = 0.0
+	_enfria = 0.8
+	aturdido = seg
+	recibir(cuanto, juego.jugador.global_position, true, true)
 
 func sin_coraza(seg: float) -> void:
 	estado = "persigue"

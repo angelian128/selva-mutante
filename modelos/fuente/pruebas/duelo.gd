@@ -2,11 +2,12 @@ extends SceneTree
 # Mide las peleas con un jugador simulado que apunta con error, tensa, esquiva tarde o no esquiva, y se cura.
 # No dice si una pelea es divertida: dice cuánto dura, cuántas flechas pide y cuánto lastima, para comparar versiones.
 # corre.sh 600 duelo.gd 80 "--quien=alfa --veces=6 --mano=normal"
+# arma: arco (y machete al quedarse sin flechas) o lanza, que se planta contra embestidas y saltos.
 # mano: torpe, normal o buena. equipo: nada o medio. quien: alfa (la pelea final completa) o cualquier tipo de animal.gd
 const MANO := {"torpe": [2.6, 0.35, 0.1], "normal": [1.5, 0.6, 0.25], "buena": [0.8, 0.85, 0.45]}  # grados de error, esquiva, tira a la cabeza
 var E
 var g
-var arg := {"quien": "alfa", "veces": "4", "mano": "normal", "equipo": "medio", "flechas": "24", "vendas": "3"}
+var arg := {"quien": "alfa", "veces": "4", "mano": "normal", "equipo": "medio", "flechas": "24", "vendas": "3", "arma": "arco"}
 func espera(s: float): await create_timer(s, false).timeout
 func ir(p: Vector3): g.jugador.global_position = g.mundo.suelo(p.x, p.z) + Vector3(0, 0.3, 0); g.jugador.velocity = Vector3.ZERO
 func suelta(tajo := false):
@@ -29,7 +30,7 @@ func pelea(i: int) -> Dictionary:
 	seed(100 + i); suelta(); var j = g.jugador; var mano: Array = MANO[arg.mano]
 	for a in g.animales.duplicate(): if a.ser == null: g.quitar_animal(a)
 	g.interactivos = g.interactivos.filter(func(u): return not "antídoto" in u.texto and not "ntídoto" in u.get("texto2", ""))
-	E.partida.habilidades = ["pulso", "vida"] if arg.equipo == "medio" else []; E.partida.equipo = ["arco", "peto"] if arg.equipo == "medio" else []
+	E.partida.habilidades = ["pulso", "vida"] if arg.equipo == "medio" else []; E.partida.equipo = (["arco", "peto"] if arg.equipo == "medio" else []) + ["lanza"]
 	E.partida.inv.flechas = int(arg.flechas); E.partida.inv.vendas = int(arg.vendas); E.partida.inv.carne = 3; j.vida = E.vida_max(); j.energia = 100; j.poner_arma(1); g.hora = 0.4
 	var s: Vector3 = g.mundo.sitios.arena; var a
 	g.pelea._llego = 0
@@ -39,7 +40,7 @@ func pelea(i: int) -> Dictionary:
 	else:
 		E.partida.paso = 15; ir(s); a = g.crear_animal(arg.quien, g.mundo.suelo(s.x + 14, s.z + 6)); a.casa = s; a.despertar(); a.estado = "persigue"
 	var r := {"gana": false, "t": 0.0, "tiros": 0, "dados": 0, "tajos": 0, "dano": 0.0, "vendas": 0, "perf": 0, "cristal": 0.0, "fin": ""}
-	var d := 1.0 / Engine.physics_ticks_per_second; var fl: int = E.partida.inv.flechas; var v: float = j.vida; var ve: int = E.partida.inv.vendas; var c0 := 0; var tomo := {}; var error := Vector3.ZERO; var lado := 1.0; var refu := 0; var golpes := []; var vivos := 0; var pega := -1.0; var furia := 0.0
+	var d := 1.0 / Engine.physics_ticks_per_second; var fl: int = E.partida.inv.flechas; var v: float = j.vida; var ve: int = E.partida.inv.vendas; var c0 := 0; var tomo := {}; var error := Vector3.ZERO; var lado := 1.0; var refu := 0; var golpes := []; var vivos := 0; var pega := -1.0; var furia := 0.0; var planta := 0.0
 	while r.t < 400.0:
 		await physics_frame; r.t += d
 		if j.muerto: r.fin = "muere"; break
@@ -56,7 +57,7 @@ func pelea(i: int) -> Dictionary:
 		furia = j._furia
 		if E.partida.inv.vendas < ve: r.vendas += ve - E.partida.inv.vendas
 		ve = E.partida.inv.vendas
-		suelta(j.arma == 0 and Engine.get_physics_frames() % 8 != 0)  # el tajo se sostiene varios pasos, como un dedo de verdad
+		suelta((j.arma == 0 and Engine.get_physics_frames() % 8 != 0) or (j.arma == 2 and (planta > 0 or Engine.get_physics_frames() % 8 != 0))); planta -= d  # el tajo se sostiene varios pasos, como un dedo de verdad
 		# al que tiene más cerca de los que lo atacan
 		var o = a; var md := 1e9
 		for b in g.animales:
@@ -73,10 +74,21 @@ func pelea(i: int) -> Dictionary:
 			if b.vivo() and b.estado == "ataca" and b._pega > 0:
 				if not tomo.has(b) or tomo[b][0] < b._pega: tomo[b] = [b._pega, randf() < mano[1], randf_range(0.08, 0.3)]
 				tomo[b][0] = b._pega
-				if tomo[b][1] and b._pega < tomo[b][2]: tomo[b][1] = false; Input.action_press("derecha" if randf() < 0.5 else "izquierda"); Input.action_press("esquivar")
+				if arg.arma == "lanza" and b._especial in ["embiste", "salta"]:
+					# se planta si alcanza a reconocer el aviso, con la misma habilidad con que esquivaría
+					if tomo[b][1] and b._pega < tomo[b][2] + 0.35 and j.energia > 25: tomo[b][1] = false; planta = 1.9; Input.action_release("atacar")
+				elif tomo[b][1] and b._pega < tomo[b][2]: tomo[b][1] = false; Input.action_press("derecha" if randf() < 0.5 else "izquierda"); Input.action_press("esquivar")
 		if j.vida < E.vida_max() * 0.42 and Engine.get_physics_frames() % 40 == 0: Input.action_press("curar")
 		if int(r.t * 2) % 6 == 0 and randf() < 0.1: lado = -lado
-		if E.partida.inv.flechas > 0:
+		if arg.arma == "lanza":
+			if j.arma != 2: j.poner_arma(2)
+			j.giro = lerp_angle(j.giro, atan2(-h.x, -h.z), 0.4)
+			if planta > 0: Input.action_press("atacar")
+			elif dist > 2.9 + o.t.radio: Input.action_press("adelante"); Input.action_press("correr")
+			else:
+				if dist < 2.2 + o.t.radio and o.estado != "ataca": Input.action_press("atras")
+				if Engine.get_physics_frames() % 8 == 1 and j.energia > 24: Input.action_press("atacar")
+		elif E.partida.inv.flechas > 0:
 			if j.arma != 1: j.poner_arma(1)
 			var meta: Vector3 = co.p + error * Vector3(1, 1, 0) * dist if co != null else o.centro() - o.global_basis.z * (o.t.largo * 0.8 if error.z > 0 else 0.0) + error * Vector3(1, 1, 0) * dist
 			var cam: Vector3 = j.cam.global_position; var dd := (meta - cam).normalized()
