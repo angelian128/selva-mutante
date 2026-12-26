@@ -302,6 +302,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba12` | Momentos del Primero (cristales que lo cubren, coraza rota, reintento) y el caimán mutante contra quien nada |
 | `prueba13` | Avisos antes de que un animal te descubra: recela a 1.4 veces la distancia a la que te nota, se le pasa, cuello y cola |
 | `prueba14` | Guardianes (`scripts/guardianes.gd`): el jaguar ciego de la cueva y el caimán de cristal del pantano, vencidos peleando y resolviendo el reto |
+| `prueba_caidas` | Al morir cae hacia donde lo empujan o cuesta abajo, corriendo rueda, y el cuerpo queda pegado a la ladera (mide la piel contra el terreno) |
 | `prueba_avisos` | Cada golpe especial con su propio movimiento de aviso, que termina justo cuando sale el golpe |
 | `ataques.sh tapir_mutante:pisa:5` | Retrata los golpes especiales de lado, dentro del juego (animal:golpe:metros) |
 | `duelo.gd` | No es prueba, mide: un jugador simulado pelea y dice cuánto dura, cuántas flechas pide y cuánto lastima (`--quien=alfa --mano=normal --equipo=nada --flechas=12`) |
@@ -329,7 +330,7 @@ bash modelos/fuente/animar/todo.sh modelos/fuente/partida   # escribe modelos/*.
 bash modelos/fuente/taller.sh                                # versiones ligeras
 PY=<python con bpy> bash modelos/fuente/pruebas/blender/retrata.sh j "jaguar attack:8,run:8 90 2.4 0.5"
 ```
-Siempre se parte de `partida/`, nunca de un `.glb` ya animado. Los golpes especiales son los clips `charge` y `ram` (embiste), `stomp` (pisa), `pounce` (salta) y `spit` (escupe): el aviso dura lo mismo que `_pega` en `_elegir_especial` de `animal.gd`, así que **si cambia ese tiempo hay que rehacer el clip**. `prueba_avisos` lo revisa. Comprobado: jaguar, venado, carpincho, caimán y cazador salen idénticos a los del juego.
+Siempre se parte de `partida/`, nunca de un `.glb` ya animado. Los golpes especiales son los clips `charge` y `ram` (embiste), `stomp` (pisa), `pounce` (salta) y `spit` (escupe): el aviso dura lo mismo que `_pega` en `_elegir_especial` de `animal.gd`, así que **si cambia ese tiempo hay que rehacer el clip**. `prueba_avisos` lo revisa. Las caídas son `die` (a su derecha), `die_l` (a su izquierda) y `die_run` (venía corriendo); las escoge `_desplomar` y `_caer` acomoda el cuerpo durante 2.4 s y luego ya no gasta nada. El Primero solo trae `die`. La lanza usa `lance` (estocada, llega a los 0.22 s) y `lance_hold` (plantada): las manos se calculan con `AGARRE` y `EJE` de `cazador.py`, así que si la malla cambia de lugar en `hand_r` hay que cambiarlos ahí y rehacer el modelo. Comprobado: jaguar, venado, carpincho, caimán y cazador salen idénticos a los del juego.
 
 ### Publicar una versión
 1. Subir el número en `project.godot`, `scripts/menu.gd` e `index.html`.

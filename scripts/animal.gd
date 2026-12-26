@@ -88,6 +88,7 @@ var _toco := false
 var _bebedero := Vector3.ZERO
 var guion := false       # lo mueve guardianes.gd; los golpes sí le duelen
 var _tenso := 0.0       # 0 tranquilo, 1 ya te está buscando con el cuerpo tieso
+var _cae := 0.0         # segundos que le quedan para acomodarse en el suelo al morir
 var _bravo := 0.0       # segundos que le quedan de plantar cara (pecaríes)
 
 func preparar(j, que: String, p: Vector3, escala := 0.0) -> void:
@@ -191,6 +192,8 @@ func _process(d: float) -> void:
 		m.set_shader_parameter("golpe", _golpe)
 		m.set_shader_parameter("marcado", clampf(marcado, 0, 1) if vivo() else 0.0)
 		m.set_shader_parameter("aviso", clampf(aviso * 4.0, 0, 1))
+	if estado == "muerto" and _cae > 0.0:
+		_caer(d)
 	if estado == "muerto" or fijo:
 		return
 	_enfria -= d
@@ -628,9 +631,8 @@ func huir_de(quien) -> void:
 
 func cazado_por(quien) -> void:
 	estado = "muerto"
-	_vel = 0
 	marcado = 0
-	_anima("die")
+	_desplomar(quien.global_position)
 	Estado.son3d("critico", global_position, -4.0)
 	if quien.global_position.distance_to(juego.jugador.global_position) < 40.0:
 		juego.primera("caceria", "Aquí todos comen. Yo solo soy uno más.")
@@ -754,7 +756,7 @@ func recibir(cuanto: float, desde: Vector3, golpe := true, critico := false) -> 
 			vida = 1.0
 			juego.jefe_vencido(self)
 			return
-		_morir()
+		_morir(desde)
 		return
 	if golpe and not guion:
 		if _plantar_cara():
@@ -772,12 +774,58 @@ func recibir(cuanto: float, desde: Vector3, golpe := true, critico := false) -> 
 					juego.primera("se_va", "Se retira herido. También quiere vivir.")
 		juego.avisar_grupo(self)
 
-func _morir() -> void:
+func _desplomar(desde: Vector3) -> void:
+	# cae hacia donde lo empujó el golpe o cuesta abajo; si iba corriendo, rueda hacia adelante con lo que llevaba
+	_cae = 2.4 if not guion else 0.0  # a los guardianes los acomoda guardianes.gd: su piso no es el del valle
+	var der := Vector3(cos(_rumbo), 0, -sin(_rumbo))
+	var n: Vector3 = juego.mundo.normal(global_position.x, global_position.z)
+	var lado := ((global_position - desde) * Vector3(1, 0, 1)).normalized().dot(der) + n.dot(der) * 3.0
+	var clip := "die" if lado >= 0.0 else "die_l"
+	if not guion and _vel > t.corre * 0.45 and n.dot(der) > -0.25:
+		clip = "die_run"
+	_anima(clip if _m.anim.has_animation(clip) else "die")
+	_vel = minf(_vel, 8.0) if _clip == "die_run" else 0.0
+
+func _caer(d: float) -> void:
+	# tendido ocupa más suelo que de pie: se acuesta sobre la ladera que tiene debajo, no sobre la de un solo punto
+	_cae -= d
+	if _vel > 0.05:
+		_vel *= exp(-5.0 * d)
+		_mover(d)
+	if _en_agua():
+		_pegar_suelo(d)
+		return
+	var p := global_position
+	var f := Vector3(-sin(_rumbo), 0, -cos(_rumbo))
+	var s := Vector3(-f.z, 0, f.x)
+	var e: float = _esc / t.get("esc", 1.0)
+	f *= t.largo * e
+	s *= t.alto * 0.6 * e
+	# nueve puntos debajo del cuerpo: el plano que mejor les queda, y un poco arriba si asoma un borde
+	var l := []
+	var medio := 0.0
+	var cf := 0.0
+	var cs := 0.0
+	for i in 9:
+		var q := p + f * (i % 3 - 1) + s * (i / 3 - 1)
+		var h: float = juego.mundo.altura(q.x, q.z)
+		l.append(h)
+		medio += h / 9.0
+		cf += h * (i % 3 - 1) / 6.0
+		cs += h * (i / 3 - 1) / 6.0
+	var asoma := 0.0
+	for i in 9:
+		asoma = maxf(asoma, l[i] - medio - cf * (i % 3 - 1) - cs * (i / 3 - 1))
+	var n := (s + Vector3(0, cs, 0)).cross(f + Vector3(0, cf, 0)).normalized()
+	var k := minf(9.0 * d, 1.0)
+	global_position.y = lerpf(p.y, medio + minf(asoma * 0.5, t.alto * 0.2), k)
+	quaternion = quaternion.slerp(Quaternion(Vector3.UP, n) * Quaternion(Vector3.UP, _rumbo), k)
+
+func _morir(desde: Vector3) -> void:
 	estado = "muerto"
 	fuego = 0
 	marcado = 0
-	_vel = 0
-	_anima("die")
+	_desplomar(desde)
 	Estado.son3d("critico", global_position)
 	juego.animal_muerto(self)
 

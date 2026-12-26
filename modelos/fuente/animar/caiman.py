@@ -85,10 +85,18 @@ def hace(s):
         e=K(t,(0,0),(.5,1),(1.2,1),(1.6,0)); v=np.sin(t*70)*np.exp(-((t-.85)/.4)**4); return dict(y=-.12*e,cp=-10*e,np=-14*e+v,boca=42*e+2*v,ty=16*np.sin(t*6),uy=22*np.sin(t*6-1),wy=26*np.sin(t*6-2),tp=8*e)
     s.clip('roar',1.6,ruge)
     def cae(t):
-        w=K(t,(0,0),(.4,0),(1.0,1),(1.6,1)); r=K(t,(0,0),(.35,-14),(1.0,172),(1.2,163),(1.6,166)); H=s.H; o=dict(rr=r,y=K(t,(0,0),(.35,.08),(.65,.10),(1.0,-.36),(1.1,-.30),(1.6,-.36)),cp=K(t,(0,0),(.3,-12),(.7,4),(1.6,1)),np=K(t,(0,0),(.3,-16),(.8,6),(1.6,4)),boca=K(t,(0,0),(.3,44),(.6,20),(1.2,26),(1.6,22)),cy=K(t,(0,0),(.3,16),(.7,-14),(1.6,7)),ny=K(t,(0,0),(.7,14),(1.6,10)),ty=K(t,(0,0),(.35,-34),(.8,30),(1.6,-10)),uy=K(t,(0,0),(.4,-40),(.9,36),(1.6,-16)),wy=K(t,(0,0),(.45,-44),(1.0,40),(1.6,-22)),tp=7*w,up=3*w,wp=1*w,suelto=w)
+        w=K(t,(0,0),(.4,0),(1.0,1),(1.6,1)); r=K(t,(0,0),(.35,-14),(1.0,172),(1.2,163),(1.6,166)); H=s.H; o=dict(rr=r,y=K(t,(0,0),(.35,.08),(.65,.10),(1.0,-.80),(1.1,-.72),(1.6,-.80)),cp=K(t,(0,0),(.3,-12),(.7,4),(1.6,1)),np=K(t,(0,0),(.3,-16),(.8,6),(1.6,4)),boca=K(t,(0,0),(.3,44),(.6,20),(1.2,26),(1.6,22)),cy=K(t,(0,0),(.3,16),(.7,-14),(1.6,7)),ny=K(t,(0,0),(.7,14),(1.6,10)),ty=K(t,(0,0),(.35,-34),(.8,30),(1.6,-10)),uy=K(t,(0,0),(.4,-40),(.9,36),(1.6,-16)),wy=K(t,(0,0),(.45,-44),(1.0,40),(1.6,-22)),tp=15*w,up=10*w,wp=6*w,suelto=w)
         for k in PA: m=1 if k[1]=='l' else -1; o[k+'_c']=(.10*m,(.10+(.05 if k in('al','tr') else -.05)+.05*np.sin(t*9)*np.exp(-t))*w,-.12*w); o[k+'_g']=30*w
         return o
     s.clip('die',1.6,cae)
+    def otro(t):
+        # la misma vuelta, hacia el otro lado
+        n={}
+        for k,v in cae(t).items():
+            pata=k[:2] in PA; k2=k[0]+{'l':'r','r':'l'}[k[1]]+k[2:] if pata else k
+            n[k2]=tuple(np.array(v,float)*(-1,1,1)) if pata and not k.endswith('_g') else (-v if k in('x','rr','ry','cy','cr','ny','ky','kr','ty','uy','wy') else v)
+        return n
+    s.clip('die_l',1.6,otro)
 def escupe(s):
     # .6 s de aviso (lo mismo que en animal.gd): alza el cuello y lo infla como globo; luego avienta la cabeza y se desinfla
     K=curva
@@ -99,4 +107,7 @@ def escupe(s):
         return o
     # la piel del cuello la reparten tres huesos: por eso el suyo crece casi al triple para que se vea hinchado
     n=46; s.g.infla={'spit':('neck',[1+1.9*K(i/FPS,(0,0),(.12,.05),(.30,.55),(.50,1),(.57,1.05),(.68,.05),(.85,0),(1.5,0))+.03*np.sin(i*2.2)*(.25<i/FPS<.58) for i in range(n)])}; s.clip('spit',1.5,f)
-if __name__=='__main__': s=Cai(sys.argv[1]); print(sys.argv[1],'%.2f'%s.H); hace(s); escupe(s) if 'escupe' in sys.argv[3:] else None; suaviza(s.g,None); apoya(s.g,['die','attack','attack2','idle'],1.); s.g.guardar(sys.argv[2])
+if __name__=='__main__':
+    s=Cai(sys.argv[1]); print(sys.argv[1],'%.2f'%s.H); hace(s); escupe(s) if 'escupe' in sys.argv[3:] else None; suaviza(s.g,None)
+    # panza arriba, los cristales del mutante se entierran con su peso: solo cuenta la carne
+    apoya(s.g,['die','die_l'],10. if 'escupe' in sys.argv[3:] else 1.); apoya(s.g,['attack','attack2','idle'],1.); s.g.guardar(sys.argv[2])
