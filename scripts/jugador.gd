@@ -3,6 +3,9 @@ extends CharacterBody3D
 
 signal murio
 
+# metros por segundo a los que cada marcha pisa sin resbalar (los da modelos/fuente/animar/cazador.py)
+const MARCHA := {"walk": 1.34, "jog": 3.5, "run": 6.6, "crouch_walk": 1.7}
+
 var juego
 var mundo
 var vida := 100.0
@@ -44,6 +47,10 @@ var _furia := 0.0      # tras una esquiva perfecta
 var _t_combo := 0.0
 var _mirada
 var _pies
+var _piernas
+var _gira := 0.0      # qué tan rápido da la vuelta, para inclinarse
+var _plano_a := 0.0
+var _pisada := 0
 var _arquero
 var _posa := 0.0      # sigue en postura un momento después de soltar la flecha
 
@@ -63,6 +70,9 @@ func _ready() -> void:
 	cuerpo.add_child(_m.raiz)
 	_m.raiz.rotation.y = PI
 	var sk: Skeleton3D = _m.raiz.find_children("*", "Skeleton3D", true, false)[0]
+	_piernas = load("res://scripts/piernas.gd").new()
+	_piernas.anim = _m.anim
+	sk.add_child(_piernas)
 	if not Estado.movil:
 		_pies = load("res://scripts/pies.gd").new()
 		_pies.mundo = mundo
@@ -99,6 +109,7 @@ func poner_arma(a: int) -> void:
 	_m.mallas.arco.visible = a == 1 and not nadando
 	_m.mallas.cuerda.visible = false  # la cuerda que se tensa la pone arquero.gd
 	_arquero.con_arco = a == 1 and not nadando
+	_piernas.arma = -1 if nadando else a
 
 func ruido() -> float:
 	# qué tan fácil es que lo noten
@@ -122,14 +133,22 @@ func ruido() -> float:
 
 func _anima(c: String, vel := 1.0, mezcla := 0.18) -> void:
 	if _clip != c:
+		# de una marcha a otra sigue en el mismo punto del paso, para no tropezarse
+		var fase := -1.0
+		if _clip in MARCHA and c in MARCHA and _m.anim.is_playing():
+			fase = _m.anim.current_animation_position / _m.anim.current_animation_length
+		elif _clip.begins_with("attack"):
+			mezcla = maxf(mezcla, 0.28)
 		_clip = c
 		_m.anim.play(c, mezcla)
+		if fase >= 0.0:
+			_m.anim.seek(fase * _m.anim.current_animation_length)
 	_m.anim.speed_scale = vel
 
 func _accionar(c: String, seg: float, vel: float) -> void:
 	_clip = ""
-	_m.anim.stop(true)
 	_anima(c, vel, 0.08)
+	_m.anim.seek(0.0)
 	_accion = seg
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -204,7 +223,7 @@ func _physics_process(d: float) -> void:
 		vel = 3.4 if corre else 2.2
 	if apuntando:
 		vel = 1.5
-	if _accion > 0 and _clip == "attack":
+	if _accion > 0 and _clip.begins_with("attack"):
 		vel *= 0.45
 	var gasto := 0.0
 	if corre:
@@ -266,6 +285,9 @@ func _physics_process(d: float) -> void:
 	elif plano > 0.4:
 		cuerpo.rotation.y = lerp_angle(cuerpo.rotation.y, atan2(-velocity.x, -velocity.z), minf(10 * d, 1))
 	_poner_clip(plano)
+	_inclinar(d, plano)
+	_piernas.plano = plano
+	_piernas.activo = _accion > 0 and _clip.begins_with("attack") and firme
 	if _pies:
 		_pies.activo = firme and plano < 1.0 and not nadando and _accion <= 0
 	_arquero.apunta = (apuntando or (_posa > 0 and arma == 1)) and not nadando
@@ -295,6 +317,16 @@ func _mirar(_d: float) -> void:
 			m = cam.global_position - cam.global_basis.z * 14.0
 	_mirada.meta = m
 
+func _inclinar(d: float, plano: float) -> void:
+	# el cuerpo se ladea hacia adentro de la vuelta, se echa adelante al arrancar y atrás al frenar
+	var firme := is_on_floor() and not nadando and not apuntando
+	var g := angle_difference(_gira, cuerpo.rotation.y) / maxf(d, 0.001)
+	_gira = cuerpo.rotation.y
+	var ace := (plano - _plano_a) / maxf(d, 0.001)
+	_plano_a = plano
+	_m.raiz.rotation.z = lerpf(_m.raiz.rotation.z, clampf(-g * plano * 0.011, -0.20, 0.20) if firme else 0.0, minf(7.0 * d, 1.0))
+	_m.raiz.rotation.x = lerpf(_m.raiz.rotation.x, clampf(ace * 0.010, -0.12, 0.12) if firme else 0.0, minf(7.0 * d, 1.0))
+
 func _poner_clip(plano: float) -> void:
 	if _accion > 0:
 		return
@@ -308,18 +340,20 @@ func _poner_clip(plano: float) -> void:
 		_anima("jump", 0.7)
 	elif agachado:
 		if plano > 0.3:
-			_anima("crouch_walk", plano / 0.95)
+			_anima("crouch_walk", clampf(plano / MARCHA.crouch_walk, 0.4, 1.3), 0.25)
 		else:
-			_anima("crouch")
+			_anima("crouch", 1.0, 0.25)
 	elif apuntando:
 		# las piernas; los brazos los pone arquero.gd
 		_anima("aim_walk" if plano > 0.3 else "aim", 1.0)
-	elif plano > 2.3:
-		_anima("run", clampf(plano / 4.43, 0.72, 1.6))
+	elif plano > (4.6 if _clip == "run" else 5.0):
+		_anima("run", clampf(plano / MARCHA.run, 0.75, 1.3), 0.25)
+	elif plano > (2.0 if _clip in ["jog", "run"] else 2.3):
+		_anima("jog", clampf(plano / MARCHA.jog, 0.62, 1.4), 0.25)
 	elif plano > 0.3:
-		_anima("walk", clampf(plano / 1.41, 0.6, 1.7))
+		_anima("walk", clampf(plano / MARCHA.walk, 0.5, 1.7), 0.22)
 	else:
-		_anima("idle")
+		_anima("idle", 1.0, 0.25)
 
 func _brazadas(d: float, plano: float) -> void:
 	# cada brazada suena y salpica; las armas van guardadas mientras nada
@@ -339,7 +373,13 @@ func _brazadas(d: float, plano: float) -> void:
 func _pasos(d: float, plano: float) -> void:
 	if is_on_floor() and plano > 0.6:
 		_paso += plano * d
-		if _paso > (0.85 if agachado else 1.5):
+		var toca := _paso > (0.85 if agachado else 1.5)
+		if _clip in MARCHA and _m.anim.is_playing():
+			# suena justo cuando un pie toca el suelo: el izquierdo al empezar el ciclo y el derecho a la mitad
+			var mitad := int(_m.anim.current_animation_position / _m.anim.current_animation_length * 2.0) % 2
+			toca = mitad != _pisada
+			_pisada = mitad
+		if toca:
 			_paso = 0
 			var agua := global_position.y < 0.05
 			Estado.son("paso" if not agua else "planta", -20 if agachado else -12 + plano * 0.6, 0.9)
@@ -366,7 +406,7 @@ func _armas(_d: float) -> void:
 			_t_combo = 1.1
 			energia -= 8
 			_pega = 0.3 if remate else 0.2
-			_accionar("attack", 0.66 if remate else 0.5, 1.45 if remate else 1.9)
+			_accionar(["attack", "attack2", "attack3"][2 if remate else _combo - 1], 0.66 if remate else 0.5, 1.45 if remate else 1.9)
 			if remate:
 				_combo = 0
 			agachado = false
@@ -452,6 +492,8 @@ func danar(cuanto: float, desde: Vector3) -> void:
 		apuntando = false
 		_arquero.apunta = false
 		_accion = 0
+		_piernas.activo = false
+		_m.raiz.rotation = Vector3(0, PI, 0)
 		_anima("fall")
 		murio.emit()
 

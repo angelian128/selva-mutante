@@ -116,8 +116,8 @@ class Pose:
         s.P[i]=pp+dp@(g.P0[i]-base+np.array(mueve,float)); s.D[i]=giro if abs_ else dp@giro
     def donde(s,n): return s.P[s.g.id[n]]
     def dir(s,n): return s.D[s.g.id[n]]
-    def dos(s,a,b,c,meta,giroc=None,mueve=(0,0,0),polo=None):
-        # hueso a (hombro) y b (codo) para que c (muñeca) llegue a meta; polo = hacia dónde sale el codo
+    def dos(s,a,b,c,meta,giroc=None,mueve=(0,0,0),polo=None,eje=None):
+        # hueso a (hombro) y b (codo) para que c (muñeca) llegue a meta; polo = hacia dónde sale el codo; eje = bisagra en reposo (si no, se deduce)
         g=s.g; s.pon(a,mueve=mueve); A=s.donde(a); a0,b0,c0=(g.P0[g.id[x]] for x in (a,b,c)); l1,l2=np.linalg.norm(b0-a0),np.linalg.norm(c0-b0)
         v=np.array(meta)-A; d=np.linalg.norm(v); tope=(l1+l2)*.997; piso=abs(l1-l2)+.02
         s.err=max(s.err,d-tope); d=np.clip(d,piso,tope); v=v/np.linalg.norm(v)
@@ -125,12 +125,18 @@ class Pose:
             y=(f-o)/np.linalg.norm(f-o); x=pol-y*(pol@y); x/=np.linalg.norm(x); return np.stack([x,y,np.cross(x,y)],1)
         pol0=b0-(a0+c0)/2; pol0=pol0/max(np.linalg.norm(pol0),1e-6)
         pz=np.array(polo,float) if polo is not None else s.D[g.pad[g.id[a]]]@pol0
-        x=pz-v*(pz@v); x/=np.linalg.norm(x); ca=(l1*l1+d*d-l2*l2)/(2*l1*d); C=A+v*d; B=A+v*(l1*ca)+x*(l1*np.sqrt(max(0,1-ca*ca)))
+        x=pz-v*(pz@v)
+        if polo is None:
+            # sin polo manda la bisagra del reposo: así el codo nunca se voltea al revés cuando el cuerpo se encoge
+            nb=np.cross(b0-a0,c0-b0)
+            if np.linalg.norm(nb)>=.12*l1*l2: x=np.cross(v,s.D[g.pad[g.id[a]]]@nb)
+        x/=np.linalg.norm(x); ca=(l1*l1+d*d-l2*l2)/(2*l1*d); C=A+v*d; B=A+v*(l1*ca)+x*(l1*np.sqrt(max(0,1-ca*ca)))
         def hueso(o,f,o2,f2,p0,p1): return marco(o2,None,f2,p1)@marco(o,None,f,p0).T
         # polo del reposo real: si el codo casi no dobla se usa el mismo eje lateral
         n0=np.cross(b0-a0,c0-b0); n1=np.cross(B-A,C-B)
         lat=np.array([1.,0,0]) if polo is None else None
         if np.linalg.norm(n0)<.12*l1*l2: n0=np.array([1.,0,0])*np.sign(n0[0] if abs(n0[0])>1e-6 else 1)
+        if eje is not None: n0=np.array(eje,float); n1=np.cross(v,x)*np.sign(np.cross(v,x)@n1 or 1)
         if np.linalg.norm(n1)<1e-5: n1=np.cross(v,x)*(1 if np.cross(b0-a0,c0-b0)@np.cross(v,x)>=0 else 1)
         da=hueso(a0,b0,A,B,n0,n1); db=hueso(b0,c0,B,C,n0,n1)
         i=g.id[a]; s.D[i]=da; s.pon(b,db,abs_=True); s.pon(c,np.eye(3) if giroc is None else giroc,abs_=giroc is not None)

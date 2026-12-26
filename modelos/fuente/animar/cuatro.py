@@ -5,6 +5,8 @@ from huesos import *
 from piel import suaviza
 FPS=30; pi2=2*np.pi
 PATAS={'al':('arm_l','forearm_l','hand_l'),'ar':('arm_r','forearm_r','hand_r'),'tl':('thigh_l','shin_l','foot_l'),'tr':('thigh_r','shin_r','foot_r')}
+# hasta dónde llega la carne de cada pata alrededor de su hueso (en largos de ese hueso): (entera, nada)
+CARNE={'felino':dict(parte=.45,suave=2.7,patas={('arm','forearm','hand'):(.42,.95),('thigh','shin','foot'):(.55,1.05)})}
 class Bicho:
     def __init__(s,ruta,clase):
         s.g=g=Glb(ruta); s.c=clase; s.H=g.P0[g.id['thigh_l']][1]; p={k:g.pies(v[2]) for k,v in PATAS.items()}; s.p0=p; s.n={}
@@ -100,8 +102,8 @@ def golpes(s):
     if c=='felino':
         def salto(t):
             # se encoge, brinca y cae con las dos garras (toca a los .52 s)
-            o=dict(y=K(t,(0,0),(.26,-.30),(.34,-.24),(.48,.12),(.60,-.10),(.70,-.22),(.86,-.05),(1.1,0)),z=K(t,(0,0),(.26,-.20),(.48,.16),(.62,.16),(.85,.05),(1.1,0)),
-                rp=K(t,(0,0),(.26,5),(.34,-8),(.47,-32),(.60,2),(.70,11),(.88,2),(1.1,0)),sp=K(t,(0,0),(.26,12),(.45,-10),(.58,9),(.72,7),(1.1,0)),cp=K(t,(0,0),(.26,7),(.44,-8),(.58,12),(.74,3),(1.1,0)),np=K(t,(0,0),(.26,-16),(.44,10),(.56,20),(.72,-9),(1.1,0)),kp=K(t,(0,0),(.26,-10),(.44,10),(.56,9),(.74,-8),(1.1,0)),
+            o=dict(y=K(t,(0,0),(.26,-.20),(.34,-.16),(.48,.12),(.60,-.08),(.70,-.13),(.86,-.05),(1.1,0)),z=K(t,(0,0),(.26,-.20),(.48,.16),(.62,.16),(.85,.05),(1.1,0)),
+                rp=K(t,(0,0),(.26,5),(.34,-8),(.47,-32),(.60,2),(.70,11),(.88,2),(1.1,0)),sp=K(t,(0,0),(.26,9),(.45,-10),(.58,9),(.72,5),(1.1,0)),cp=K(t,(0,0),(.26,2),(.44,-8),(.58,8),(.74,1),(1.1,0)),np=K(t,(0,0),(.26,-16),(.44,10),(.56,20),(.72,-9),(1.1,0)),kp=K(t,(0,0),(.26,-10),(.44,10),(.56,9),(.74,-8),(1.1,0)),
                 tp=K(t,(0,0),(.26,26),(.48,-10),(.7,62),(1.1,0)),up=K(t,(0,0),(.26,14),(.5,30),(.75,24),(1.1,0)),ty=K(t,(0,0),(.16,14),(.3,-14),(.5,0),(.75,16),(1.1,0)),uy=K(t,(0,0),(.16,24),(.3,-24),(.75,24),(1.1,0)))
             for k,m in(('al',1),('ar',-1)):
                 r=.02*(m<0); o[k]=K(t,(0,(0,0,0)),(.26,(.05*m,0,.06)),(.33,(.05*m,.10,.10)),(.43,(.16*m,1.02,.52)),(.52+r,(.02*m,.80,.95)),(.63+r,(.04*m,0,.52)),(.78,(.04*m,0,.42)),(.93+r*3,(0,.10,.22)),(1.06,(0,0,0)),(1.1,(0,0,0))); o[k+'_g']=K(t,(0,0),(.26,0),(.33,45),(.42,-62),(.52,18),(.63,-6),(.80,0),(.92,45),(1.06,0),(1.1,0)); o[k+'_y']=K(t,(0,0),(.42,18*m),(.55,-8*m),(.7,0),(1.1,0))
@@ -147,4 +149,4 @@ def golpes(s):
             return o
         s.clip('attack',D,corna,False,(3,.4)); s.clip('attack2',D,patea,False,(3,.4))
 if __name__=='__main__':
-    s=Bicho(sys.argv[1],sys.argv[3]); print(sys.argv[1],'alto de cadera %.2f, medio ancho %.2f'%(s.H,s.ancho)); anda(s,{}); anda(s,{'n':'stalk','bajo':1.,'largo':1.05}) if s.c=='felino' else None; corre(s,{}); quieto(s); come(s); cae(s); golpes(s); suaviza(s.g,None); apoya(s.g,['die']); s.g.guardar(sys.argv[2])
+    s=Bicho(sys.argv[1],sys.argv[3]); print(sys.argv[1],'alto de cadera %.2f, medio ancho %.2f'%(s.H,s.ancho)); anda(s,{}); anda(s,{'n':'stalk','bajo':1.,'largo':1.05}) if s.c=='felino' else None; corre(s,{}); quieto(s); come(s); cae(s); golpes(s); suaviza(s.g,None,CARNE.get(s.c)); apoya(s.g,['die']); s.g.guardar(sys.argv[2])
