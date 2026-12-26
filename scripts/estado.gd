@@ -54,6 +54,7 @@ const PERFIL := [
 	{"lineas": 830.0, "pasto": 11.0, "briznas": 40, "ancho": 1.55, "arbol": 26.0, "arbol_medio": 52.0, "bajas": 0.8, "sombra": 15.0, "suelo": 118.0, "animales": 12, "lejos": 85.0, "aves": 0.34, "vida": 38.0},
 	{"lineas": 1050.0, "pasto": 14.0, "briznas": 52, "ancho": 1.35, "arbol": 44.0, "arbol_medio": 92.0, "bajas": 1.0, "sombra": 26.0, "suelo": 118.0, "animales": 15, "lejos": 125.0, "aves": 0.5, "vida": 52.0}]
 var probando := false
+var fuera := 0.0     # días que pasaron desde la última vez que se guardó la partida cargada
 var movil := OS.has_feature("web") or "--movil" in OS.get_cmdline_user_args()  # versión de navegador: todo más ligero
 var tactil := "--tactil" in OS.get_cmdline_user_args()
 
@@ -97,15 +98,17 @@ func _reproductor(bus: String) -> AudioStreamPlayer:
 
 # ---------- partida ----------
 func nueva() -> void:
+	fuera = 0.0
 	partida = {"nivel": 1, "xp": 0, "puntos": 0, "habilidades": [], "paso": 0, "cuenta": 0, "hora": 0.29, "campamentos": [], "pos": [], "vida": 62.0, "notas": [],
 		"bestiario": {}, "nidos": [], "final": "", "mutacion": false, "oso_usado": false,
-		"version": 4, "vistos": [], "equipo": [], "encargos": {}, "encargos_hechos": [], "sigue": "", "descubierto": [], "guia": [], "mia": [],
+		"version": 4, "vistos": [], "equipo": [], "encargos": {}, "encargos_hechos": [], "sigue": "", "descubierto": [], "guia": [], "mia": [], "usos": {}, "visto": 0,
 		"inv": {"madera": 0, "piedra": 0, "fibra": 0, "hierba": 0, "carne": 0, "cuero": 0, "muestra": 0, "flechas": 12, "vendas": 0, "trampas": 0, "antidoto": 0}}
 
 func hay_partida() -> bool:
 	return FileAccess.file_exists("user://partida.json")
 
 func guardar() -> void:
+	partida.visto = int(Time.get_unix_time_from_system())
 	if probando:
 		return
 	var f := FileAccess.open("user://partida.json", FileAccess.WRITE)
@@ -134,6 +137,8 @@ func cargar() -> bool:
 		partida.guia = ["caminar", "mirar", "leer", "rombo", "correr", "juntar"]
 	for k in ["nivel", "xp", "puntos", "paso", "cuenta"]:
 		partida[k] = int(partida[k])
+	if partida.visto > 0:
+		fuera = (Time.get_unix_time_from_system() - partida.visto) / 86400.0
 	return true
 
 func tiene(id: String) -> bool:

@@ -92,7 +92,7 @@ func tarea() -> Array:
 		3:
 			if inv.vendas > 0:
 				s = "Usa la venda para curarte"
-				c = "Toca el botón de la cruz, abajo a la derecha" if t else "Presiona H"
+				c = "Toca el botón de la cruz, abajo a la " + ("izquierda" if juego.tactil._donde("curar").x < juego.tactil.size.x / 2 else "derecha") if t else "Presiona H"
 			elif inv.fibra < 3:
 				s = "Junta fibra para una venda   %d / 3" % inv.fibra
 				c = "Son las plantas amarillentas. El rombo dorado marca la más cercana"

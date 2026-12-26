@@ -260,7 +260,7 @@ func _draw() -> void:
 	if _cine > 0:
 		franja(-_des.y / _esc - 4, (_des.y / _esc) + 4 + 110 * _cine, Color.BLACK)
 		franja(1080 - 110 * _cine, 110 * _cine + _des.y / _esc + 4, Color.BLACK)
-	var ver: bool = not cine and not juego.panel.visible and not juego.decision.visible and _nota.is_empty() and not caido
+	var ver: bool = not cine and not juego.panel.visible and not juego.decision.visible and not juego.regreso.visible and _nota.is_empty() and not caido
 	if ver:
 		if not t:
 			_brujula()

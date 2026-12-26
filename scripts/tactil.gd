@@ -53,7 +53,7 @@ func margen() -> Vector2:
 	return Vector2(_m.x, _m.y) * _u
 
 func activo() -> bool:
-	return Estado.tactil and juego.listo and not juego.panel.visible and not juego.decision.visible and not juego.mover.visible
+	return Estado.tactil and juego.listo and not juego.tapado()
 
 func _jugando() -> bool:
 	return activo() and juego.jugador.libre and not juego.hud.ocupado() and not juego.hud.cine and not juego.hud.caido
