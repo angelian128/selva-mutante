@@ -129,3 +129,4 @@ c|El jaguar debe mirar al oeste.
 c|La serpiente debe mirar al sur.
 c|Suena como una campana. En la mesa hay una grabadora.
 c|Si me fijo bien, el que sigue brilla un poco.
+c|Se va. Ya no quiere pelear.

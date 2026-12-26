@@ -309,6 +309,9 @@ func _draw() -> void:
 			l = _recogidos.slice(-maxi(1, int((640 - y) / 38)))
 		for r in l:
 			var a := clampf(minf(r[2] * 5, 3.2 - r[2]), 0, 1)
+			var caja := Rect2(_des + Vector2(_lado + 1480, _baja + y - 26) * _esc, Vector2(300, 34) * _esc)
+			if t and ocupa.any(func(o): return o.intersects(caja)):
+				break  # lo que se dice va primero; lo recogido no se le encima
 			icono(r[1], Vector2(1500, y - 8), 30, Color(ORO, a))
 			texto(Vector2(1526, y), r[0], 25, Color(HUESO, a), "rajdhani-700")
 			y += 38
@@ -332,24 +335,27 @@ func _draw() -> void:
 	if _frase[1] > 0 and Estado.config.subtitulos and not juego.panel.visible and _nota.is_empty():
 		var a := clampf(_frase[1] * 3, 0, 1)
 		var fu := fuente("barlow-500")
-		var w: float = minf(fu.get_string_size(_frase[0], 0, -1, 32).x, ancho)
-		var h: float = fu.get_multiline_string_size(_frase[0], HORIZONTAL_ALIGNMENT_CENTER, w + 2, 32).y
+		var tl := letra(32)
+		var tn := letra(24)
+		var sube := tn - 24.0
+		var w: float = minf(fu.get_string_size(_frase[0], 0, -1, tl).x, ancho)
+		var h: float = fu.get_multiline_string_size(_frase[0], HORIZONTAL_ALIGNMENT_CENTER, w + 2, tl).y
 		var y := 908.0 - h - ((112.0 if juego.cerca != null else 62.0) if t else 0.0)
-		tope = minf(tope, y - (66 if _frase[2] != "" else 34))
-		_ocupa(Rect2(cx - w / 2 - 30, y - (54 if _frase[2] != "" else 12), w + 60, h + (64 if _frase[2] != "" else 22)))
+		tope = minf(tope, y - (66 + sube if _frase[2] != "" else 34))
+		_ocupa(Rect2(cx - w / 2 - 30, y - (54 + sube if _frase[2] != "" else 12), w + 60, h + (64 + sube if _frase[2] != "" else 22)))
 		imagen("fila.png", Rect2(cx - w / 2 - 30, y - 12, w + 60, h + 22), Color(0, 0, 0, 0.6 * a))
-		parrafo(Vector2(cx - w / 2 - 1, y + 30), _frase[0], w + 2, 32, Color(HUESO, a), "barlow-500", HORIZONTAL_ALIGNMENT_CENTER)
+		parrafo(Vector2(cx - w / 2 - 1, y + tl - 2), _frase[0], w + 2, tl, Color(HUESO, a), "barlow-500", HORIZONTAL_ALIGNMENT_CENTER)
 		if _frase[2] != "":
 			var q: String = _frase[2].to_upper()
-			var wq: float = fuente("rajdhani-700").get_string_size(q, 0, -1, 24).x
-			imagen("fila.png", Rect2(cx - wq / 2 - 44, y - 48, wq + 88, 36), Color(0, 0, 0, 0.6 * a))
+			var wq: float = fuente("rajdhani-700").get_string_size(q, 0, -1, tn).x
+			imagen("fila.png", Rect2(cx - wq / 2 - 44, y - 48 - sube, wq + 88, 36 + sube), Color(0, 0, 0, 0.6 * a))
 			if q != "TÚ":
-				draw_circle(Vector2(cx - wq / 2 - 20, y - 26), 6 + 1.5 * sin(reloj * 9), Color(1, 0.5, 0.25, a))
-			texto(Vector2(cx, y - 18), q, 24, Color(ORO, a), "rajdhani-700", 1, 0, 3)
+				draw_circle(Vector2(cx - wq / 2 - 20, y - 26 - sube / 2), 6 + 1.5 * sin(reloj * 9), Color(1, 0.5, 0.25, a))
+			texto(Vector2(cx, y - 18), q, tn, Color(ORO, a), "rajdhani-700", 1, 0, 3)
 	if _corto[1] > 0 and not juego.panel.visible:
 		# arriba de la frase, si hay una
 		var a := clampf(_corto[1] * 2, 0, 1)
-		var tam := 34 if t else 28
+		var tam := letra(34 if t else 28)
 		var fu := fuente("rajdhani-700")
 		var w := minf(fu.get_string_size(_corto[0], 0, -1, tam).x, minf(ancho, 720) if t else 1800.0)
 		var h := fu.get_multiline_string_size(_corto[0], HORIZONTAL_ALIGNMENT_CENTER, w + 2, tam).y
@@ -450,42 +456,45 @@ func _brujula() -> void:
 func _mision() -> void:
 	var p: Array = juego.historia.dato()
 	var c := HUESO.lerp(ORO, clampf(mision_nueva * 1.5, 0, 1))
+	var baja := 10.0 if Estado.config.letra else 0.0
 	# sombra que se desvanece hacia la derecha, para que se lea sobre las hojas
 	var f := Color(0, 0, 0, 0.5)
 	var nada := Color(0, 0, 0, 0)
-	for q in [[44.0, 66.0, nada, f], [66.0, 138.0, f, f], [138.0, 166.0, f, nada]]:
+	for q in [[44.0, 66.0, nada, f], [66.0, 138.0 + baja * 2, f, f], [138.0 + baja * 2, 166.0 + baja * 2, f, nada]]:
 		draw_polygon(PackedVector2Array([Vector2(-60, q[0]), Vector2(360, q[0]), Vector2(360, q[1]), Vector2(-60, q[1])]), PackedColorArray([q[2], q[2], q[3], q[3]]))
 		draw_polygon(PackedVector2Array([Vector2(360, q[0]), Vector2(860, q[0]), Vector2(860, q[1]), Vector2(360, q[1])]), PackedColorArray([q[2], nada, nada, q[3]]))
 	texto(Vector2(52, 72), p[0], 21, ORO, "rajdhani-700", 0, 0, 2)
 	rombo(Vector2(60, 100), 7, ORO)
 	var ta: Array = juego.historia.tarea()
 	var s: String = ta[0]
-	texto(Vector2(82, 111), s, 29, Color(0, 0, 0, 0.7), "rajdhani-700")
-	texto(Vector2(80, 109), s, 29, c, "rajdhani-700")
+	texto(Vector2(82, 111 + baja / 2), s, letra(29), Color(0, 0, 0, 0.7), "rajdhani-700")
+	texto(Vector2(80, 109 + baja / 2), s, letra(29), c, "rajdhani-700")
 	var co: String = ta[1]
 	if co != "" and (not Estado.tactil or _avisos.is_empty()):
-		texto(Vector2(81, 143), co, 22, Color(0, 0, 0, 0.7), "barlow-500")
-		texto(Vector2(80, 142), co, 22, Color(HUESO, 0.85), "barlow-500")
+		texto(Vector2(81, 143 + baja * 1.6), co, letra(22), Color(0, 0, 0, 0.7), "barlow-500")
+		texto(Vector2(80, 142 + baja * 1.6), co, letra(22), Color(HUESO, 0.85), "barlow-500")
 	var id: String = Estado.partida.sigue
 	if id != "" and Estado.partida.encargos.has(id):
 		var e: Array = juego.historia.ENCARGOS[id]
-		var y := 184.0 if co != "" else 150.0
+		var y := 184.0 + baja * 3 if co != "" else 150.0 + baja * 1.6
 		icono(e[1], Vector2(62, y - 8), 26, Color(0.6, 0.9, 1.0))
 		s = e[2] + ("   %d / %d" % [juego.historia.hechos(id), e[3]] if e[3] > 1 else "")
-		texto(Vector2(83, y + 1), s, 23, Color(0, 0, 0, 0.7), "rajdhani-700")
-		texto(Vector2(82, y), s, 23, Color(0.72, 0.92, 1.0), "rajdhani-700")
+		texto(Vector2(83, y + 1), s, letra(23), Color(0, 0, 0, 0.7), "rajdhani-700")
+		texto(Vector2(82, y), s, letra(23), Color(0.72, 0.92, 1.0), "rajdhani-700")
 
 func _mision_dedo() -> void:
 	# lo mismo con letra que se lee en un celular; el consejo se parte en renglones
 	var p: Array = juego.historia.dato()
 	var ta: Array = juego.historia.tarea()
 	var an := 640.0
+	var t1 := letra(36)
+	var t2 := letra(30)
 	var consejo: String = ta[1]
-	var alto := fuente("rajdhani-700").get_multiline_string_size(ta[0], HORIZONTAL_ALIGNMENT_LEFT, an, 36).y
-	var alto2 := fuente("barlow-500").get_multiline_string_size(consejo, HORIZONTAL_ALIGNMENT_LEFT, an, 30).y if consejo != "" else 0.0
+	var alto := fuente("rajdhani-700").get_multiline_string_size(ta[0], HORIZONTAL_ALIGNMENT_LEFT, an, t1).y
+	var alto2 := fuente("barlow-500").get_multiline_string_size(consejo, HORIZONTAL_ALIGNMENT_LEFT, an, t2).y if consejo != "" else 0.0
 	var id: String = Estado.partida.sigue
 	var va: bool = id != "" and Estado.partida.encargos.has(id)
-	var fin := 84.0 + alto + alto2 + (52.0 if va else 0.0)
+	var fin := 84.0 + alto + alto2 + (22.0 + t2 if va else 0.0)
 	_fin_mision = fin
 	caja_mision = Rect2(0, _des.y + (24 + _baja) * _esc, _des.x + (_lado + 90 + an) * _esc, fin * _esc)
 	var o := 1.0  # hacia dónde se desvanece la sombra
@@ -502,13 +511,16 @@ func _mision_dedo() -> void:
 		draw_polygon(PackedVector2Array([Vector2(ox + 420 * o, q[0]), Vector2(ox + 860 * o, q[0]), Vector2(ox + 860 * o, q[1]), Vector2(ox + 420 * o, q[1])]), PackedColorArray([q[2], nada, nada, q[3]]))
 	texto(Vector2(52, 76), p[0], 26, ORO, "rajdhani-700", 0, 0, 2)
 	rombo(Vector2(60, 104), 9, ORO)
-	parrafo(Vector2(80, 116), ta[0], an, 36, HUESO.lerp(ORO, clampf(mision_nueva * 1.5, 0, 1)), "rajdhani-700")
+	parrafo(Vector2(80, 80 + t1), ta[0], an, t1, HUESO.lerp(ORO, clampf(mision_nueva * 1.5, 0, 1)), "rajdhani-700")
 	if consejo != "":
-		parrafo(Vector2(80, 112 + alto), consejo, an, 30, Color(HUESO, 0.92), "barlow-500")
+		parrafo(Vector2(80, 82 + alto + t2), consejo, an, t2, Color(HUESO, 0.92), "barlow-500")
 	if va:
+		var s: String = juego.historia.ENCARGOS[id][2]
+		if juego.historia.ENCARGOS[id][3] > 1:
+			s += "   %d / %d" % [juego.historia.hechos(id), juego.historia.ENCARGOS[id][3]]
 		var e: Array = juego.historia.ENCARGOS[id]
 		icono(e[1], Vector2(62, fin - 10), 34, Color(0.6, 0.9, 1.0))
-		texto(Vector2(86, fin), e[2] + ("   %d / %d" % [juego.historia.hechos(id), e[3]] if e[3] > 1 else ""), 29, Color(0.72, 0.92, 1.0), "rajdhani-700")
+		texto(Vector2(86, fin), s, que_quepa(s, "rajdhani-700", an, t2 * 1.6, letra(29)), Color(0.72, 0.92, 1.0), "rajdhani-700")
 
 func _barras(j, inv: Dictionary) -> void:
 	var mx: float = Estado.vida_max()
@@ -622,10 +634,13 @@ func _accion_cerca() -> void:
 func _dibuja_nota() -> void:
 	todo(Color(0, 0, 0, 0.62 * minf(_t_nota * 4, 1)))
 	var y := 170 + 40 * (1.0 - minf(_t_nota * 4, 1))
-	imagen("panel.png", Rect2(560, y, 800, 720), Color(0.87, 0.82, 0.69))
-	texto(Vector2(640, y + 120), _nota[0], 42, Color(0.2, 0.12, 0.06), "rajdhani-700")
-	imagen("linea.png", Rect2(630, y + 134, 640, 22), Color(0.45, 0.25, 0.1, 0.8))
-	parrafo(Vector2(640, y + 205), _nota[1], 640, 30, Color(0.17, 0.12, 0.08), "barlow-500")
+	var an := 1040.0 if Estado.config.letra else 800.0
+	var x := 960 - an / 2
+	imagen("panel.png", Rect2(x, y, an, 720), Color(0.87, 0.82, 0.69))
+	texto(Vector2(x + 80, y + 120), _nota[0], 42, Color(0.2, 0.12, 0.06), "rajdhani-700")
+	imagen("linea.png", Rect2(x + 70, y + 134, an - 160, 22), Color(0.45, 0.25, 0.1, 0.8))
+	var tam := que_quepa(_nota[1], "barlow-500", an - 160, 440, letra(30))
+	parrafo(Vector2(x + 80, y + 175 + tam), _nota[1], an - 160, tam, Color(0.17, 0.12, 0.08), "barlow-500")
 	tecla(Vector2(885, y + 640), "E", "")
 	if Estado.tactil:
 		texto(Vector2(960, y + 667), "Toca para seguir", 36, Color(0.5, 0.24, 0.06), "rajdhani-700", 1)

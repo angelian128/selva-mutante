@@ -47,8 +47,8 @@ const RECURSOS := {
 
 var partida := {}
 var config := {"calidad": 2, "vegetacion": 2, "sombras": 2, "ssao": true, "niebla": true, "vsync": true, "limite": 0, "escala": 100, "fov": 70, "completa": true,
-	"general": 80, "musica": 55, "efectos": 85, "voces": 90, "cazador": 0, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true, "perfil": 0, "contador": false, "botones": 100,
-	"zurdo": false, "lugares": {}}  # lugares: botón -> cuánto lo movió el jugador, en puntos
+	"general": 80, "musica": 55, "efectos": 85, "voces": 90, "cazador": 0, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true, "perfil": 0, "contador": false, "brillo": 100, "botones": 100,
+	"zurdo": false, "letra": false, "lugares": {}}  # lugares: botón -> cuánto lo movió el jugador, en puntos
 # perfil del celular: lo que cambia entre Fluido y Detallado
 const PERFIL := [
 	{"lineas": 830.0, "pasto": 11.0, "briznas": 40, "ancho": 1.55, "arbol": 26.0, "arbol_medio": 52.0, "bajas": 0.8, "sombra": 15.0, "suelo": 118.0, "animales": 12, "lejos": 85.0, "aves": 0.34, "vida": 38.0},
@@ -125,7 +125,9 @@ func guardar() -> bool:
 	partida.visto = int(Time.get_unix_time_from_system())
 	if probando:
 		return true
-	var texto := JSON.stringify(partida)
+	return _escribir(JSON.stringify(partida))
+
+func _escribir(texto: String) -> bool:
 	var f := FileAccess.open(NUEVA, FileAccess.WRITE)
 	if not f:
 		return false
@@ -138,6 +140,33 @@ func guardar() -> bool:
 	if not _leer(PARTIDA).is_empty():
 		DirAccess.rename_absolute(PARTIDA, ANTERIOR)
 	return DirAccess.rename_absolute(NUEVA, PARTIDA) == OK
+
+func sacar() -> String:
+	# lo guardado, tal cual, para llevarlo a otro aparato
+	for ruta in [PARTIDA, NUEVA, ANTERIOR]:
+		if not _leer(ruta).is_empty():
+			return FileAccess.get_file_as_string(ruta)
+	return ""
+
+func traer(texto: String) -> bool:
+	# el archivo viene de fuera: si algo no tiene la forma de una partida, no se toca la que hay
+	var j := JSON.new()
+	if j.parse(texto) != OK or not _es_partida(j.data):
+		return false
+	return _escribir(texto)
+
+func _es_partida(d) -> bool:
+	if not d is Dictionary or not d.has("paso"):
+		return false
+	var antes := partida
+	nueva()
+	var base := partida
+	partida = antes
+	var num := func(v): return v is float or v is int
+	for k in base:
+		if d.has(k) and not (num.call(d[k]) if num.call(base[k]) else typeof(d[k]) == typeof(base[k])):
+			return false
+	return d.get("inv", {}).values().all(num) and d.get("pos", []).size() in [0, 3] and d.get("pos", []).all(num)
 
 func cargar() -> bool:
 	var d := {}

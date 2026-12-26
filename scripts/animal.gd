@@ -20,6 +20,8 @@ const TIPOS := {
 	"sombra": {"modelo": "jaguar", "piel": "pantera", "pelo": 1.0, "nombre": "Sombra, la pantera", "vida": 420.0, "anda": 1.3, "corre": 9.6, "alto": 0.84, "largo": 1.05, "radio": 0.65, "ve": 26.0, "xp": 200, "dano": 24.0, "alcance": 2.6, "suelta": {"cuero": 5}, "caza": true, "esc": 1.36, "leyenda": true, "ojos": Color(1.0, 0.8, 0.2)},
 	"abuelo": {"modelo": "caiman", "nombre": "El Abuelo", "vida": 600.0, "anda": 1.0, "corre": 6.4, "alto": 0.5, "largo": 1.9, "radio": 0.95, "ve": 17.0, "xp": 220, "dano": 32.0, "alcance": 3.8, "suelta": {"cuero": 7}, "caza": true, "agua": true, "esc": 1.6, "leyenda": true},
 	"caiman_mutante": {"modelo": "caiman_mutante", "nombre": "Caimán mutante", "vida": 290.0, "fuerza": 1.7, "anda": 1.0, "corre": 6.0, "alto": 0.45, "largo": 1.6, "radio": 0.85, "ve": 18.0, "xp": 75, "dano": 27.0, "alcance": 3.2, "suelta": {"muestra": 2, "cuero": 2}, "caza": true, "agua": true, "mutante": true, "luz": 1.05},
+	"ciego": {"modelo": "jaguar", "pelo": 1.0, "nombre": "El Ciego de la cueva", "vida": 330.0, "anda": 1.2, "corre": 6.0, "alto": 0.7, "largo": 0.9, "radio": 0.55, "ve": 0.0, "xp": 90, "dano": 18.0, "alcance": 2.2, "suelta": {"cuero": 3}, "caza": true, "esc": 1.12, "familia": "ciego", "ojos": Color(0.9, 0.95, 1.0), "luz": 1.35},
+	"hondo": {"modelo": "caiman_mutante", "nombre": "El Hondo, caimán de cristal", "vida": 300.0, "fuerza": 2.2, "anda": 1.0, "corre": 6.0, "alto": 0.6, "largo": 1.9, "radio": 1.1, "ve": 0.0, "xp": 130, "dano": 24.0, "alcance": 3.2, "suelta": {"muestra": 3, "cuero": 2}, "agua": true, "mutante": true, "esc": 1.7, "luz": 1.05},
 	"alfa": {"modelo": "alfa", "nombre": "El Primero", "vida": 1000.0, "fuerza": 2.4, "anda": 1.8, "corre": 10.0, "alto": 1.35, "largo": 1.7, "radio": 1.2, "ve": 90.0, "xp": 400, "dano": 30.0, "alcance": 4.0, "suelta": {}, "caza": true, "mutante": true, "ojos": Color(0.6, 0.2, 1.0), "luz": 1.05},
 }
 
@@ -84,6 +86,7 @@ var _especial := ""     # el golpe especial que está dando
 var _descanso_esp := 1.5
 var _toco := false
 var _bebedero := Vector3.ZERO
+var guion := false       # lo mueve guardianes.gd; los golpes sí le duelen
 var _tenso := 0.0       # 0 tranquilo, 1 ya te está buscando con el cuerpo tieso
 var _bravo := 0.0       # segundos que le quedan de plantar cara (pecaríes)
 
@@ -206,6 +209,8 @@ func _process(d: float) -> void:
 		recibir(1.6 * d, j, false)
 		if estado == "muerto":
 			return
+	if guion:
+		return
 	if aturdido > 0:
 		aturdido -= d
 		_vel = 0
@@ -471,11 +476,8 @@ func _elegir_especial(dist: float, j: Vector3) -> bool:
 	_toco = false
 	_vel = 0
 	_clip = ""
-	match _especial:
-		"embiste": _anima("roar" if jefe else "idle", 2.2)
-		"pisa": _anima("attack", 0.7)
-		"escupe": _anima("roar", 1.6)
-		"salta": _anima("stalk", 0.3)
+	# cada golpe trae su propio aviso: el clip empieza con él y dura lo mismo que _pega
+	_anima({"embiste": "charge", "pisa": "stomp", "escupe": "spit", "salta": "pounce"}[_especial])
 	Estado.son3d("va_" + _especial, global_position, 2.0)  # el rugido va al soltarlo, para no taparlo
 	juego.primera("esp_" + _especial, {"embiste": "Embiste en línea recta. Si me quito, se estrella.", "pisa": "Cuando golpea el suelo hay que saltar la onda.",
 		"escupe": "Escupe agua morada. El círculo marca dónde cae.", "salta": "Se encoge antes de saltar. Hay que moverse de ahí."}[_especial])
@@ -497,8 +499,6 @@ func _dar_especial(d: float, dist: float, j: Vector3, hacia: Vector3) -> void:
 				"salta":
 					_saco = 0.95
 					_brinco = maxf(dist - 0.6, 1.0) / 0.5  # medio segundo en el aire
-					_clip = ""
-					_anima("attack", 1.5)
 				"pisa":
 					_saco = 0.8
 					juego.pelea.onda(self, 7.5 if jefe else 6.5, dano * 0.7)
@@ -508,7 +508,7 @@ func _dar_especial(d: float, dist: float, j: Vector3, hacia: Vector3) -> void:
 		return
 	if _especial == "embiste" and _saco > 0.0:
 		_vel = t.corre * (1.45 if jefe else 1.6)
-		_anima("run", 2.0)
+		_anima("ram", clampf(_vel / (PASO[Modelo.BASE.get(t.modelo, t.modelo)][1] * _esc), 0.6, 2.9))
 		var fr := Vector3(-sin(_rumbo), 0, -cos(_rumbo))
 		if juego.pelea.choca(global_position + fr * _vel * d, t.radio, fr):
 			# contra un tronco o un muro: es el momento de pegarle
@@ -522,7 +522,7 @@ func _dar_especial(d: float, dist: float, j: Vector3, hacia: Vector3) -> void:
 		_vel = _brinco if dist > t.radio + 0.9 else 0.0  # cae junto al cazador, no encima
 	else:
 		_vel = lerpf(_vel, 0.0, minf(5.0 * d, 1.0))
-		if _especial in ["embiste", "salta"]:
+		if _especial == "embiste":
 			_anima("idle", 1.2)
 	if _especial in ["embiste", "salta"] and (_vel > 4.0 or (_especial == "salta" and _saco > 0.4)) and not _toco and dist < t.radio + 1.0 + t.largo * 0.4 and absf(j.y - global_position.y) < 2.2:
 		_toco = true
@@ -712,7 +712,7 @@ func animar(c: String, v := 1.0) -> void:
 	_anima(c, v)
 
 func atrapar(seg: float) -> void:
-	if vivo() and not jefe:
+	if vivo() and not jefe and not guion:
 		estado = "atrapado"
 		_espera = seg
 
@@ -756,7 +756,7 @@ func recibir(cuanto: float, desde: Vector3, golpe := true, critico := false) -> 
 			return
 		_morir()
 		return
-	if golpe:
+	if golpe and not guion:
 		if _plantar_cara():
 			return
 		despertar()

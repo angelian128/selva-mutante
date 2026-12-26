@@ -12,6 +12,7 @@ const VOCES := {
 	"caiman": ["", "caiman", "caiman", "caiman", 1.0], "abuelo": ["", "caiman", "caiman", "caiman", 0.72],
 	"jaguar_mutante": ["ronca", "ronca", "mutante", "mutante_ruge", 1.0], "caiman_mutante": ["", "caiman", "mutante", "mutante_ruge", 0.78],
 	"ciervo_mutante": ["ciervo_mutante", "ciervo_mutante", "mutante", "ciervo_mutante", 1.1], "tapir_mutante": ["", "ronca", "mutante", "mutante_ruge", 0.66],
+	"ciego": ["ronca", "ronca", "felino", "jaguar", 0.72], "hondo": ["", "caiman", "mutante", "mutante_ruge", 0.62],
 	"alfa": ["", "ronca", "mutante_ruge", "rugido", 0.8],
 }
 # lo que se oye a lo lejos: [sonido, de día, de noche, altura sobre el suelo, volumen]

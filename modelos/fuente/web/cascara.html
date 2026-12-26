@@ -28,6 +28,14 @@ canvas{display:block;outline:none;touch-action:none}
 #gira b{font:700 28px Raj,sans-serif;color:#f2c14e;margin:26px 0 8px}
 #gira div{width:58px;height:104px;border:3px solid #f2c14e;border-radius:12px;animation:g 2.6s ease-in-out infinite}
 #gira p{margin:0;max-width:20em}
+/* dialog: es lo único que queda encima del juego cuando está en pantalla completa */
+#archivo{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box;background:rgba(8,5,3,.93);color:#f5f0e4;font:17px/1.4 Barlow,sans-serif;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px max(24px,env(safe-area-inset-left));touch-action:manipulation}
+#archivo[open]{display:flex}
+#archivo b{font:700 26px Raj,sans-serif;color:#f2c14e}
+#archivo p{margin:8px 0 18px;max-width:32em}
+#archivo button,#archivo label{box-sizing:border-box;width:min(80vw,340px);margin:5px;padding:12px;border:2px solid #b8a98c;border-radius:4px;background:#1a1512;color:#f5f0e4;font:700 20px Raj,sans-serif;cursor:pointer}
+#archivo .si{background:#db9933;border-color:#ffe6a6;color:#1a1208}
+#archivo [hidden]{display:none}
 @keyframes g{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (pointer:coarse){#gira{display:flex}}
 </style>
@@ -36,6 +44,7 @@ canvas{display:block;outline:none;touch-action:none}
 <canvas id="canvas" tabindex="-1">Tu navegador no puede mostrar el juego.</canvas>
 <div id="carga"><img src="../ui/logo.png" alt="Selva Mutante"><div id="barra"><i></i></div><p id="dice">Descargando el valle...</p></div>
 <div id="gira"><div></div><b>Gira el teléfono</b><p>Se juega acostado. Si no gira, quita el bloqueo de rotación.</p></div>
+<dialog id="archivo"><b></b><p></p><button class="si" id="guarda">Guardar el archivo</button><label class="si" id="elige">Elegir el archivo<input type="file" hidden></label><button class="si" id="pone">Usar esta partida</button><button id="cierra">Cerrar</button></dialog>
 <script src="$GODOT_URL?v=__VERSION__"></script>
 <script>
 const config=$GODOT_CONFIG,$=s=>document.querySelector(s),version='__VERSION__';
@@ -49,6 +58,19 @@ mira();setInterval(mira,6e5);document.addEventListener('visibilitychange',()=>do
 window.margenes=()=>{const e=document.createElement('div');e.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(e);const c=getComputedStyle(e),r=[c.paddingLeft,c.paddingTop,c.paddingRight,c.paddingBottom].map(parseFloat);e.remove();return r};
 for(const t of['gesturestart','dblclick','contextmenu'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+// sacar y traer la partida con un archivo. El juego abre esta ventana y lee window.traida cuando ya hay algo que traer
+const ventana=(t,p,...b)=>{$('#archivo').open||$('#archivo').showModal();$('#archivo b').textContent=t;$('#archivo p').textContent=p;for(const i of['guarda','elige','pone'])$('#'+i).hidden=!b.includes(i);$('#cierra').textContent=b.includes('pone')?'Cancelar':'Cerrar'};
+const cierra=()=>{$('#archivo').close();$('#canvas').focus()},SACA='Sacar mi partida',TRAE='Traer mi partida';let texto='';
+window.sacarPartida=t=>{texto=t;t?ventana(SACA,'Guárdala en Archivos o mándatela por mensaje. En el otro aparato abre el juego y toca Ajustes, General, Traer mi partida.','guarda'):ventana(SACA,'Todavía no tienes una partida guardada.')};
+window.traerPartida=()=>{window.traida='';$('#elige input').value='';ventana(TRAE,'Elige el archivo que guardaste con Sacar mi partida. Se llama partida-selva.json.','elige')};
+window.partidaTraida=bien=>{window.traida='';bien?ventana(TRAE,'Listo. Ciérralo y toca Continuar.'):ventana(TRAE,'Ese archivo no es una partida de Selva Mutante o está dañado. No se cambió nada.','elige')};
+$('#guarda').onclick=async()=>{const f=new File([texto],'partida-selva.json',{type:'application/json'});
+ // en el teléfono, el menú de compartir (ahí está "Guardar en Archivos"); si no hay, una descarga normal
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return ventana(SACA,'Listo. Tu partida de aquí sigue igual.')}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);ventana(SACA,'Listo. Busca partida-selva.json en tus descargas. Tu partida de aquí sigue igual.')};
+$('#elige input').onchange=async e=>{const f=e.target.files[0];if(!f)return;texto=f.size<2e6?await f.text().catch(()=>''):'';e.target.value='';let d=null;try{d=JSON.parse(texto)}catch(x){}
+ d&&typeof d==='object'&&'paso'in d?ventana(TRAE,'Es una partida de nivel '+(+d.nivel||1)+'. Va a reemplazar la que tengas en este aparato.','pone'):partidaTraida(false)};
+$('#pone').onclick=()=>{ventana(TRAE,'Un momento...');window.traida=texto};$('#cierra').onclick=cierra;$('#archivo').addEventListener('close',()=>window.traida='');
 const falla=t=>{$('#carga').style.display='flex';$('#carga').style.opacity=1;$('#dice').textContent=t};
 $('#canvas').addEventListener('webglcontextlost',()=>falla('El teléfono se quedó sin memoria. Cierra otras pestañas y vuelve a abrir esta página: tu partida está guardada.'));
 const g=new Engine(config),falta=Engine.getMissingFeatures({threads:false});

@@ -12,10 +12,9 @@ func _va():
 	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.tonemap_mode = 0; sv.add_child(e)
 	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; sv.add_child(cam); cam.current = true; cam.far = 200
 	var mi := MeshInstance3D.new(); sv.add_child(mi); var sh := Shader.new(); sh.code = COD
-	var hojas := [Color(0.78, 0.95, 0.62), Color(0.9, 1.05, 0.75), Color(1.0, 1.0, 0.62)]; var alto := [17.0, 21.0, 14.0, 25.0, 12.0, 19.0]
 	var sal := [Image.create(T * 4, T * 4, false, Image.FORMAT_RGBA8), Image.create(T * 4, T * 4, false, Image.FORMAT_RGBA8)]
 	for c in P.FOTOS:
-		var k := int(c.substr(1)); var pal: bool = c[0] == "p"; mi.mesh = P.palma(k * 7 + 2, [6.5, 8.5, 10.5][k], 0) if pal else P.arbol(k * 31 + 5, alto[k], k % 3, 0)
+		var k := int(c.substr(1)); var pal: bool = c[0] == "p"; mi.mesh = P.palma(k * 7 + 2, [6.5, 8.5, 10.5][k], 0) if pal else P.especie(k, 0)
 		print(c, " ", mi.mesh.get_aabb()); var l: float = P.LADO[c]; cam.size = l
 		for vista in (1 if pal else 2):
 			var a: float = vista * 1.9 + 0.4; cam.position = Vector3(sin(a) * 60, l * 0.46, cos(a) * 60); cam.look_at(Vector3(0, l * 0.46, 0))
@@ -23,7 +22,7 @@ func _va():
 				for i in 2:
 					var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("relieve", q == 1); m.set_shader_parameter("corte", i == 1)
 					m.set_shader_parameter("tex", load("res://texturas/%s.webp" % ("corteza" if i == 0 else ("fronda" if pal else "racimos"))))
-					var t: Color = (Color(0.95, 1.1, 0.75) if pal else hojas[k % 3]) if i == 1 else Color(0.66, 0.58, 0.5); m.set_shader_parameter("tinte", Vector3(t.srgb_to_linear().r, t.srgb_to_linear().g, t.srgb_to_linear().b)); mi.set_surface_override_material(i, m)
+					var t: Color = (Color(0.95, 1.1, 0.75) if pal else P.TINTES[P.ESPECIES[k][1]]) if i == 1 else (P.CORTEZAS[0] if pal else P.CORTEZAS[P.ESPECIES[k][1]]); m.set_shader_parameter("tinte", Vector3(t.srgb_to_linear().r, t.srgb_to_linear().g, t.srgb_to_linear().b)); mi.set_surface_override_material(i, m)
 				for f in 3: await process_frame
 				await RenderingServer.frame_post_draw; var im := sv.get_texture().get_image(); im.convert(Image.FORMAT_RGBA8); im.fix_alpha_edges(); im.resize(T, T, Image.INTERPOLATE_LANCZOS); im.fix_alpha_edges()
 				var n: int = P.FOTOS[c][vista]; sal[q].blit_rect(im, Rect2i(0, 0, T, T), Vector2i(n % 4, n / 4) * T)

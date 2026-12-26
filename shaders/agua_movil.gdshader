@@ -15,11 +15,16 @@ void fragment() {
 	float d = -texture(alturas, (w.xz + 512.0) / 1024.0 * (512.0 / 513.0) + 0.5 / 513.0).r;
 	float c = 1.0 - smoothstep(mancha.z * 0.62, mancha.z, distance(w.xz, mancha.xy));
 	vec3 hondo = mix(vec3(0.016, 0.060, 0.040), vec3(0.10, 0.025, 0.16), c) * (0.12 + 0.88 * dia);
-	float esp = texture(ruido, w.xz * 0.23 + TIME * 0.03).r; float orilla = (1.0 - smoothstep(0.0, 0.35, d)) * smoothstep(0.42, 0.6, esp);
+	// espuma: rayitas que llegan y se van, solo en lo más bajito; en el agua enferma salen moradas
+	float esp = texture(ruido, w.xz * 0.23 + (m.xy - 0.5) * 0.25 + TIME * 0.012).r;
+	float orilla = (1.0 - smoothstep(0.02, 0.20, d)) * smoothstep(0.35, 0.95, 0.5 + 0.5 * sin(d * 42.0 + TIME * 0.9 + esp * 14.0)) * smoothstep(0.30, 0.62, esp);
+	orilla *= 1.0 - smoothstep(45.0, 110.0, length(VERTEX)); // de lejos solo parpadeaba
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz); float fr = 0.04 + 0.96 * pow(1.0 - clamp(v.y + (m.x - 0.5) * 0.35, 0.0, 1.0), 4.0);
-	ALBEDO = mix(hondo, vec3(0.75) * dia, orilla * 0.55);
-	float brillo = c * smoothstep(0.52, 0.72, texture(ruido, w.xz * 0.05 + TIME * vec2(0.012, -0.009)).r);
-	EMISSION = cielo * fr * 0.8 + vec3(0.42, 0.08, 0.75) * brillo * 0.55;
+	ALBEDO = mix(hondo, mix(vec3(0.75), vec3(0.50, 0.36, 0.60), c) * dia, orilla * 0.55);
+	// el brillo morado va en velos sin orilla, torcidos por las olas, y se apaga y se enciende despacio
+	float velo = texture(ruido, w.xz * 0.031 + (m.xy - 0.5) * 0.22 + TIME * vec2(0.006, -0.0045)).r * 0.68 + esp * 0.32;
+	float brillo = c * pow(smoothstep(0.34, 0.80, velo), 1.6) * (0.85 + 0.15 * sin(TIME * 0.7 + w.x * 0.05));
+	EMISSION = cielo * fr * 0.8 + vec3(0.42, 0.08, 0.75) * brillo * 0.55 + vec3(0.010, 0.020, 0.036) * (1.0 - dia) * (0.35 + fr * 2.0);
 	ALPHA = clamp(1.0 - exp(-max(d, 0.0) * mix(1.1, 1.8, c)) + fr * 0.6 + orilla * 0.5, 0.0, 1.0);
 	ROUGHNESS = 0.12; SPECULAR = 0.3;
 }
