@@ -447,7 +447,9 @@ func ambiente(volumenes: Dictionary) -> void:
 		var p: AudioStreamPlayer = _ambiente[n]
 		var v: float = volumenes.get(n, 0.0)
 		if v > 0.004:
-			p.volume_linear = v
+			# solo cuando cambia: cada escritura hace que el motor cambie sus datos mientras el hilo de sonido los lee, y a veces se cae
+			if absf(p.volume_linear - v) > 0.002:
+				p.volume_linear = v
 			if not p.playing:
 				p.play()
 		elif p.playing:
