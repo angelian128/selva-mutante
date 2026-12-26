@@ -35,6 +35,7 @@ var _xp := 0.0
 var _lineas := []
 var _linea := -1
 var _t_linea := 0.0
+var _dur_linea := 0.0
 var _fin := Callable()
 var _telon := 0.0
 var _telon_f := Callable()
@@ -62,7 +63,7 @@ func decir(s: String, seg: float) -> void:
 	if not callado():
 		_dialogo.append(["", s])
 	else:
-		_frase = [s, seg, ""]
+		_frase = [s, maxf(seg, _di(s, "")), ""]
 
 func platica(l: Array, fin := Callable()) -> void:
 	# conversación: cada línea espera a la anterior
@@ -70,10 +71,16 @@ func platica(l: Array, fin := Callable()) -> void:
 	if fin.is_valid():
 		_fin_dialogo = fin
 
+func _di(s: String, quien: String) -> float:
+	# si la línea está grabada, el letrero dura al menos lo que tarda en decirse
+	var t: float = juego.sonido.habla(s, quien in ["Inés", "Radio"]) if juego.sonido else 0.0
+	return t + 0.5 if t > 0.0 else 0.0
+
 func callar() -> void:
 	# lo que quedaba por decir ya no viene al caso; lo que iba a pasar al terminar sí pasa
 	_dialogo.clear()
 	_frase = ["", 0.0, ""]
+	juego.sonido.calla()
 	if _fin_dialogo.is_valid():
 		var f := _fin_dialogo
 		_fin_dialogo = Callable()
@@ -121,6 +128,10 @@ func escena(l: Array, fin: Callable) -> void:
 	_linea = 0
 	_t_linea = 0.0
 	_fin = fin
+	_dur_linea = _dura()
+
+func _dura() -> float:
+	return maxf(3.0 + _lineas[_linea].length() * 0.045, _di(_lineas[_linea], "") + 0.4)
 
 func telon(f: Callable) -> void:
 	_telon_v = 1.0
@@ -164,7 +175,7 @@ func _process(d: float) -> void:
 		var q: Array = _dialogo.pop_front()
 		if q[0] != "" and _frase[2] == "":
 			Estado.son("radio", -14)
-		_frase = [q[1], 2.0 + q[1].length() * 0.048, q[0]]
+		_frase = [q[1], maxf(2.0 + q[1].length() * 0.048, _di(q[1], q[0])), q[0]]
 	elif _frase[1] <= -0.15 and _fin_dialogo.is_valid() and _dialogo.is_empty():
 		var f := _fin_dialogo
 		_fin_dialogo = Callable()
@@ -189,12 +200,15 @@ func _process(d: float) -> void:
 			_avisos.pop_front()
 	if _linea >= 0:
 		_t_linea += d
-		if _t_linea > 3.0 + _lineas[_linea].length() * 0.045:
+		if _t_linea > _dur_linea:
 			_linea += 1
 			_t_linea = 0
 			if _linea >= _lineas.size():
 				_linea = -1
+				juego.sonido.calla()
 				_fin.call()
+			else:
+				_dur_linea = _dura()
 	if _telon_v > 0:
 		_telon = minf(_telon + d * 1.8, 1.25)
 		if _telon >= 1.25:
@@ -239,7 +253,7 @@ func _draw() -> void:
 		return
 	if _linea >= 0:
 		todo(Color.BLACK)
-		var dur: float = 3.0 + _lineas[_linea].length() * 0.045
+		var dur := _dur_linea
 		var a := clampf(minf(_t_linea * 1.4, (dur - _t_linea) * 1.4), 0, 1)
 		var tam := 72 if _lineas[_linea] == "FIN" else 40
 		parrafo(Vector2(260, 520), _lineas[_linea], 1400, tam, Color(HUESO, a), "barlow-400" if tam < 60 else "cinzel-700", HORIZONTAL_ALIGNMENT_CENTER)
