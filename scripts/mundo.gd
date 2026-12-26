@@ -633,6 +633,21 @@ func _selva_movil(avance: Callable) -> void:
 				m.surface_set_material(i, H.call("pachira_aquatica_01_leaves") if m.surface_get_name(i) != "bark" else Plantas.solido("pachira_aquatica_01_bark"))
 			else:
 				m.surface_set_material(i, H.call(n))
+		if b.nombre.begins_with("rock") or b.nombre.begins_with("dead"):
+			var orilla := orilla_roca(m)
+			for ce in b.celdas:
+				var l: PackedFloat32Array = b.celdas[ce]
+				for i in range(0, l.size(), 12):
+					var t := Transform3D(Basis(Vector3(l[i], l[i + 4], l[i + 8]), Vector3(l[i + 1], l[i + 5], l[i + 9]), Vector3(l[i + 2], l[i + 6], l[i + 10])), Vector3(l[i + 3], l[i + 7], l[i + 11]))
+					t.basis = Basis(Quaternion(t.basis.y.normalized(), _ladera(t.origin.x, t.origin.z, t.basis.y.length()))) * t.basis
+					t.origin.y -= _al_aire(orilla, t)
+					# la punta siempre asoma: varias de estas tienen choque y no debe quedar un estorbo que no se ve
+					var cima := t * Vector3(0, m.get_aabb().end.y, 0)
+					t.origin.y += maxf(0.0, suelo_visto(cima.x, cima.z) + 0.3 - cima.y)
+					var fila := _doce(t)
+					for k in 12:
+						l[i + k] = fila[k]
+				b.celdas[ce] = l
 		_cerca.append(_conjunto(m, b.celdas, 16.0, 0.0, b.hasta, false))
 	var foto := _malla_foto()
 	_lejanos = Plantas.mat_lejano()
@@ -646,6 +661,43 @@ func _selva_movil(avance: Callable) -> void:
 	if avance.is_valid():
 		await avance.call(0.85)
 
+func suelo_visto(x: float, z: float) -> float:
+	# la altura del suelo como la dibuja el celular de cerca: un punto cada 4 m
+	var fx := clampf((x + TAM / 2) / PASO / 2.0, 0.0, (N - 1) / 2.0 - 0.001)
+	var fz := clampf((z + TAM / 2) / PASO / 2.0, 0.0, (N - 1) / 2.0 - 0.001)
+	var k := int(fz) * 2 * N + int(fx) * 2
+	var u := fx - int(fx)
+	var v := fz - int(fz)
+	var b := alturas[k + 2]
+	var c := alturas[k + 2 * N]
+	if u + v <= 1.0:
+		return alturas[k] * (1.0 - u - v) + b * u + c * v
+	return alturas[k + 2 * N + 2] * (u + v - 1.0) + c * (1.0 - u) + b * (1.0 - v)
+
+static func orilla_roca(m: Mesh) -> PackedVector3Array:
+	# los puntos que más sobresalen en la mitad de abajo, uno por cada rumbo: si tocan tierra, la roca se ve enterrada
+	var caja := m.get_aabb()
+	var l := PackedVector3Array()
+	l.resize(16)
+	for v in m.get_faces():
+		var k := int(fposmod(atan2(v.z, v.x), TAU) / TAU * 15.999)
+		if v.y < caja.position.y + caja.size.y * 0.5 and Vector2(v.x, v.z).length() > Vector2(l[k].x, l[k].z).length():
+			l[k] = v
+	return l
+
+func _ladera(x: float, z: float, esc: float) -> Vector3:
+	# hacia dónde mira el cerro en todo lo que ocupa una roca de ese tamaño
+	var p := maxf(1.5, esc * 1.3)
+	return Vector3(altura(x - p, z) - altura(x + p, z), 2.0 * p, altura(x, z - p) - altura(x, z + p)).normalized()
+
+func _al_aire(orilla: PackedVector3Array, t: Transform3D) -> float:
+	# cuánto hay que bajar una roca para que ningún lado quede en el aire
+	var aire := 0.0
+	for v in orilla:
+		var q := t * v
+		aire = maxf(aire, q.y - suelo_visto(q.x, q.z) + 0.08)
+	return aire
+
 func penascos(cosas: Dictionary) -> void:
 	# rocas grandes medio enterradas en las laderas, para que los cerros no queden lisos.
 	# Solo donde está más empinado de lo que aceptan árboles y animales, y lejos de los recursos: así no tapan nada.
@@ -655,6 +707,8 @@ func penascos(cosas: Dictionary) -> void:
 	var celdas := [{}, {}]
 	var cuerpos := {}
 	var formas := {}
+	var mallas := [Plantas.ligera("rock_moss_set_01", 0).duplicate(), Plantas.ligera("rock_moss_set_01", 1).duplicate()]
+	var orillas := mallas.map(orilla_roca)
 	for cz in range(-64, 64):
 		for cx in range(-64, 64):
 			var x := (cx + r.randf()) * 7.0
@@ -670,9 +724,19 @@ func penascos(cosas: Dictionary) -> void:
 					tapa = tapa or Vector2(c.pos.x - x, c.pos.z - z).length() < 1.7 * esc
 			if tapa:
 				continue
-			var nn := normal(x, z).lerp(Vector3.UP, 0.08).normalized()
-			var b := Basis(Quaternion(Vector3.UP, nn)) * Basis(Vector3.UP, giro)
-			var t := Transform3D(b * Basis.from_scale(Vector3(esc, esc * 1.35, esc)), Vector3(x, h, z) - nn * 0.45 * esc)
+			# se hunde hasta que la orilla de abajo toque tierra; si tendría que enterrarse casi entera, se prueba más chica
+			var t: Transform3D
+			var aire := 1e9
+			for k in 3:
+				var nn := _ladera(x, z, esc)
+				t = Transform3D(Basis(Quaternion(Vector3.UP, nn)) * Basis(Vector3.UP, giro) * Basis.from_scale(Vector3(esc, esc * 1.35, esc)), Vector3(x, h, z) - nn * 0.35 * esc)
+				aire = _al_aire(orillas[(cx + cz) & 1], t)
+				if aire < 0.9 * esc:
+					break
+				esc *= 0.7
+			if aire > 0.9 * esc:
+				continue
+			t.origin.y -= aire
 			var ce := Vector2i(floori(x / 32.0), floori(z / 32.0))
 			var l: Dictionary = celdas[(cx + cz) & 1]
 			if not l.has(ce):
@@ -683,9 +747,9 @@ func penascos(cosas: Dictionary) -> void:
 				PhysicsServer3D.body_set_mode(cuerpos[ce], PhysicsServer3D.BODY_MODE_STATIC)
 				PhysicsServer3D.body_set_space(cuerpos[ce], get_world_3d().space)
 				_cuerpos.append(cuerpos[ce])
-			_choque(cuerpos[ce], formas, 0.8 * esc, 1.2 * esc, Vector3(x, h, z), x, z)
+			_choque(cuerpos[ce], formas, 0.8 * esc, 1.2 * esc, Vector3(x, h - aire, z), x, z)
 	for k in 2:
-		var m: Mesh = Plantas.ligera("rock_moss_set_01", k).duplicate()
+		var m: Mesh = mallas[k]
 		m.surface_set_material(0, Plantas.solido("rock_moss_set_01", Color(0.66, 0.69, 0.66)))
 		_cerca.append(_conjunto(m, celdas[k], 32.0, 0.0, 85.0, false))
 
