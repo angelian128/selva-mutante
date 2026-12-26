@@ -142,9 +142,6 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 
 ### Fallas conocidas
 - Sombras casi negras en el suelo del celular.
-- El caimán resbala un poco al correr.
-- El vientre de los felinos hace pliegues en las posturas más encogidas.
-- El cazador camina, corre y usa el machete con las animaciones viejas y tiesas.
 - Falta adjuntar el texto de la licencia OFL junto a las letras (ver sección 8).
 - `plantas/grass_medium_01.*` ya no lo usa ningún script.
 
@@ -157,7 +154,7 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 1. **Saber si ya pudo hacer la venda** y seguir la historia, y **qué número marca el contador** en su iPhone. En PC: F4 dentro de la partida y quedarse quieto 35 segundos.
 2. Si el número es bajo, fluidez antes que nada.
 3. **Primeros 10 minutos impecables:** que nunca haya duda de qué hacer.
-4. Animaciones del cazador: caminar, correr, machete.
+4. Animaciones del cazador que siguen siendo de la 0.2: quieto, saltar, caer y las piernas al apuntar. Caminar, trotar, correr, agacharse y machete ya se rehicieron (falta que Ángel diga si le gustan).
 5. Selva del celular: suavizar sombras, pasto más tupido, mejores hojas, rocas en lugar de cerros lisos.
 6. Combate: más enemigos y ataques, jefes con su propia zona (pantano, cueva), más armas.
 7. Mundo: cuevas, cascadas, ruinas, zonas distintas.
@@ -192,7 +189,7 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `juego.gd` | Une todo: luz, clima, combate, objetos, guardado |
 | `historia.gd` | Pasos, notas, encargos, consejos, brújula, nidos, jefe, finales |
 | `mundo.gd`, `plantas.gd` | Terreno, agua, selva, pasto; árboles hechos por código |
-| `jugador.gd`, `arquero.gd`, `pies.gd` | Cazador, brazos del arco y pies sobre el terreno |
+| `jugador.gd`, `arquero.gd`, `pies.gd`, `piernas.gd` | Cazador, brazos del arco, pies sobre el terreno, y piernas que andan durante el machetazo |
 | `animal.gd` | Tipos, vida, conducta y ataques |
 | `inercia.gd`, `mirada.gd` | Curva del cuerpo y cola; cabeza que mira. En ese orden |
 | `manadas.gd`, `fauna.gd` | Animales lejanos como datos; aves, peces y demás |
@@ -260,7 +257,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado en la 0.7:** `prueba` 33 en PC y 33 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 58, y 0 FALLA.
+**Resultado esperado en la 0.9:** `prueba` 33 en PC y 33 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 58, `prueba7` 16 en PC y 16 en móvil, y 0 FALLA. `prueba --movil` falla a veces en "encargos" (también en la 0.7): con muchos animales persiguiendo, el tope del celular impide que aparezca una leyenda.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -270,6 +267,8 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba4` | Lo reportado: venda con el dedo, arco sin flechas, aguante de animales |
 | `prueba5` | Animaciones nuevas dentro del juego |
 | `prueba6` | Los primeros minutos en un iPhone solo con toques: la guía, la venda, y que en cada menú los botones quepan, no se encimen y se puedan tocar |
+| `prueba7` | Marchas del cazador sin resbalar, tres golpes y piernas que siguen andando |
+| `estudio.sh toma.json` | Retrata animaciones sin cargar el valle (tiras o cuadros para video) |
 | `navegador.sh ios` | Abre y cierra la mochila tres veces con toques como los del iPhone. **Hay que mirar `ios.png`**: arriba el panel, abajo el juego |
 | `navegador.sh partida`, `tirones`, `guarda` | Partida corta, tirones por efectos, y si la partida sobrevive al cambio de dirección |
 
@@ -316,6 +315,7 @@ Se publica en https://angelian128.github.io/selva-mutante/ desde la rama `main` 
 | El cazador nadaba con los pies por delante | Animación heredada al revés | `animar/cazador.py` |
 | Ataques tiesos | Se conservaban animaciones de la 0.2 | Rehechas en `animar/` |
 | Grietas en la piel al doblarse | Al exportar solo caben 4 huesos por punto y se perdía el quinto | `animar/piel.py` junta huesos y reparte el quinto |
+| Vientre y pecho plegados en felinos encogidos | El codo se volteaba al revés y los brazos no tenían piel propia | Bisagra fija en `dos()` de `huesos.py` y `hombros()` en `piel.py` |
 | Muertos hundidos 30 cm | La caída no miraba el piso | `apoya()` en `huesos.py`; `mide.py` lo mide |
 | Animales quietos hundidos en laderas | Se quedaban horizontales | `_pegar_suelo(1.0)` en `mirar()` y `preparar()` |
 | Manchas negras en la cara | Se veían caras interiores de la cabeza | Dejar de dibujar las caras de atrás en la cabeza |

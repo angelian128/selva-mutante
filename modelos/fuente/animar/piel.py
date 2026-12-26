@@ -1,6 +1,31 @@
 # Suaviza cómo se reparte la piel entre los huesos: sin escalones no se agrieta al doblarse. Los cristales siguen a la piel donde nacen.
 import numpy as np
-def suaviza(g,vueltas=26,quita=()):
+def hombros(g,Vu,E,quien):
+    # el modelo de partida no le dio piel a los brazos ni a los muslos: todo el hombro y el anca colgaban del codo y la rodilla, y al encogerse
+    # el pecho y el vientre se doblaban con ellos. Aquí cada pata recibe su parte y el pecho, el vientre y la ingle se quedan con el tronco.
+    S=lambda x,a,b: (lambda u:u*u*(3-2*u))(np.clip((x-a)/(b-a),0,1)); x,y,z=Vu.T; id=g.id; E=E.copy(); P=lambda n:g.P0[id[n]].astype(float)
+    tr=[id[n] for n in g.nom if n.replace('_half','') in('hips','spine','chest','neck','head','tail','tail2')]
+    # línea del vientre: lo más bajo cerca del centro, sin contar patas
+    zs=np.linspace(P('hips')[2],P('neck')[2],26); T=E[:,tr].sum(1); vi=[]
+    for c in zs: m=(np.abs(z-c)<np.ptp(zs)/40)&(np.abs(x)<.12*np.ptp(x))&(y>P('forearm_l')[1]*.85)&(y<P('hips')[1]); vi.append(y[m].min() if m.any() else np.nan)
+    vi=np.array(vi); ok=~np.isnan(vi); vi=np.interp(zs,zs[ok],vi[ok]); vi=np.convolve(np.pad(vi,2,mode='edge'),np.ones(5)/5,'valid'); panza=np.interp(z,zs,vi)
+    # tronco por tramos, para lo que se le quita a las patas
+    def tramo(n): return S(z,P(n)[2]-.10*np.ptp(zs),P(n)[2]+.10*np.ptp(zs))
+    a,b,c=tramo('spine'),tramo('chest'),tramo('neck'); por={'hips':1-a,'spine':a*(1-b),'chest':b*(1-c),'neck':c}; base=np.zeros_like(E)
+    for n,v in por.items(): base[:,id[n]]=v
+    t0=E[:,tr].sum(1,keepdims=True); suyo=np.zeros_like(E); suyo[:,tr]=E[:,tr]/np.maximum(t0,1e-6); k=S(t0[:,0],.25,.75)[:,None]; tron=suyo*k+base*(1-k); N=np.zeros_like(E); resto=np.ones(len(Vu))
+    ancho=np.array([np.percentile(np.abs(x[(np.abs(z-c)<.04*np.ptp(z))&(y>np.interp(c,zs,vi))]),96) for c in zs]); anc=np.interp(z,zs,ancho)
+    for (u,m,f),(r0,r1) in quien['patas'].items():
+        for l,sg in(('_l',1),('_r',-1)):
+            A,B=P(u+l),P(m+l); L=np.linalg.norm((B-A)[1:]); d=(B-A)[1:]/L; q=np.stack([y-A[1],z-A[2]],1); t=q@d/L; tc=np.clip(t,-.3,1); lej=np.linalg.norm(q-tc[:,None]*d*L,axis=1)/L
+            ids=[id[n] for n in g.nom if n.replace('_half','') in(u+l,m+l,f+l)]; act=E[:,ids].sum(1); pun=[id[n] for n in g.nom if n.replace('_half','')==f+l]; ph=E[:,pun].sum(1)/np.maximum(act,1e-6)
+            sh=(1-S(lej,r0,r1))*S(x*sg/anc,.42,.80)*S(t,-.45,.15); bajo=S(panza-y,-.10*L,.12*L)*S(act,.15,.5); sh=np.maximum(sh,bajo)*(x*sg>-.02*L); sh=np.where(t>1.15,np.maximum(sh,S(act,.3,.7)*(y<panza)),sh)
+            co=S(t,.78,1.22); N[:,id[u+l]]+=sh*(1-ph)*(1-co); N[:,id[m+l]]+=sh*(1-ph)*co
+            for i in pun: N[:,i]+=sh*E[:,i]/np.maximum(act,1e-6)
+            resto-=sh
+    resto=np.clip(resto,0,1); N+=tron*resto[:,None]
+    return N/np.maximum(N.sum(1,keepdims=True),1e-9)
+def suaviza(g,vueltas=26,quien=None):
     N=len(g.nom); piezas=[]
     for x in g.ns:
         if 'mesh' in x and 'skin' in x:
@@ -23,6 +48,7 @@ def suaviza(g,vueltas=26,quita=()):
     for i,n0 in enumerate(g.nom):
         if n0.endswith('_half') and n0[:-5] in ('hips','spine','chest','neck','tail','tail2','tail3','arm_l','arm_r','thigh_l','thigh_r','leg_l','leg_r'):
             b=g.id[n0[:-5]]; q=g.pad[b]; E[:,b]+=E[:,i]*(.5 if q>=0 else 1); E[:,q if q>=0 else b]+=E[:,i]*(.5 if q>=0 else 0); E[:,i]=0
+    if quien: E=hombros(g,Vu,E,quien)*quien['parte']+E*(1-quien['parte']); vu=int(vu*quien['suave'])
     for _ in range(vu):
         S=np.zeros_like(E); np.add.at(S,e[:,0],E[e[:,1]]); np.add.at(S,e[:,1],E[e[:,0]]); E=.45*E+.55*S/np.maximum(gd,1)[:,None]
     pon(gr,E[inv]); 

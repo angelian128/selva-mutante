@@ -24,7 +24,7 @@ const TIPOS := {
 }
 
 # metros por segundo a los que cada animación pisa sin resbalar: anda, corre, acecha (los da modelos/fuente/animar)
-const PASO := {"jaguar": [0.75, 4.64, 0.56], "jaguar_mutante": [0.94, 5.76, 0.69], "alfa": [1.56, 9.63, 1.16], "venado": [0.82, 5.76, 0.6], "carpincho": [0.39, 2.69, 0.3], "caiman": [0.55, 1.67, 0.5], "caiman_mutante": [0.71, 2.18, 0.6]}
+const PASO := {"jaguar": [0.75, 4.64, 0.56], "jaguar_mutante": [0.94, 5.76, 0.69], "alfa": [1.56, 9.63, 1.16], "venado": [0.82, 5.76, 0.6], "carpincho": [0.39, 2.69, 0.3], "caiman": [0.55, 3.0, 0.5], "caiman_mutante": [0.71, 3.9, 0.6]}
 
 var tipo := ""
 var t: Dictionary

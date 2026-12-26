@@ -6,7 +6,8 @@ from cuatro import paso
 FPS=30; pi2=2*np.pi; PA={'al':('arm_l','hand_l'),'ar':('arm_r','hand_r'),'tl':('leg_l','foot_l'),'tr':('leg_r','foot_r')}
 class Cai:
     def __init__(s,ruta):
-        s.g=g=Glb(ruta); s.H=g.P0[g.id['leg_l']][1]; s.p0={k:g.pies(v[1]) for k,v in PA.items()}; s.panza=g.V[:,1].min(); s.abre=1.
+        s.g=g=Glb(ruta); s.H=g.P0[g.id['leg_l']][1]; s.p0={k:g.pies(v[1]) for k,v in PA.items()}; s.panza=g.V[:,1].min(); s.abre=1.; s.estira=0; s.suela={}
+        for k,(_,b) in PA.items(): v=g.V[(g.W*np.isin(g.J,[g.id[b],g.id[b+'_half']])).sum(1)>.6]; v=v[v[:,1]<v[:,1].min()+.03]; s.suela[k]=(np.percentile(v[:,2],8)-s.p0[k][2],np.percentile(v[:,2],92)-s.p0[k][2])
     def pose(s,f):
         g,H=s.g,s.H; P=Pose(g); v=lambda k:f.get(k,0.)
         P.pon('hips',giro(v('rp'),v('ry'),v('rr')),(v('x')*H,v('y')*H,v('z')*H)); P.pon('chest',giro(v('cp'),v('cy'),v('cr'))); P.pon('neck',giro(v('np'),v('ny'),v('nr'))); P.pon('head',giro(v('kp')-v('boca')*.35,v('ky'),v('kr'))); P.pon('jaw',giro(v('kp')+v('boca')*.7,v('ky'),v('kr')))
@@ -14,27 +15,47 @@ class Cai:
         for k,(a,b) in PA.items():
             # la pata sale de lado: el brazo entero apunta de su raíz al apoyo, y la palma queda plana
             sg=1 if k[1]=='l' else -1; of=np.array(f.get(k,(0,0,0)),float)*H; A0,B0=g.P0[g.id[a]],g.P0[g.id[b]]; su=f.get(k+'_s',v('suelto')); base='chest' if k[0]=='a' else 'hips'; Db=P.dir(base); gi=f.get(k+'_g',0.); D=giro(gi)
-            meta=s.p0[k]+of+D@(B0-s.p0[k]); P.pon(a); A=P.donde(a); c=np.array(f.get(k+'_c',(0,0,0)),float)*H; m2=P.donde(base)+Db@(B0+c-g.P0[g.id[base]]); meta=meta*(1-su)+m2*su
+            # al inclinarse, la palma gira sobre el talón o sobre los dedos, nunca se clava
+            ej=np.array([0,0,s.suela[k][1 if gi>0 else 0]]); meta=s.p0[k]+of+ej+D@(B0-s.p0[k]-ej); P.pon(a); A=P.donde(a); c=np.array(f.get(k+'_c',(0,0,0)),float)*H; m2=P.donde(base)+Db@(B0+c-g.P0[g.id[base]]); meta=meta*(1-su)+m2*su
             u=(B0-A0)/np.linalg.norm(B0-A0); w=meta-A; w/=np.linalg.norm(w); x=np.cross(u,w); se=np.linalg.norm(x); co=u@w; X=np.array([[0,-x[2],x[1]],[x[2],0,-x[0]],[-x[1],x[0],0]]); R=np.eye(3)+X+X@X/(1+co) if co>-.99 else np.eye(3)
-            P.D[g.id[a]]=R; Q=m_de(slerp(q_de(D),q_de(Db@giro(gi)),su)); P.pon(b,Q,abs_=True)
+            # lo poco que no alcanza lo pone el codo: la pata se alarga o se encoge en vez de resbalar
+            fa=np.clip(np.linalg.norm(meta-A)/np.linalg.norm(B0-A0),.62,1.38) if su<.01 else 1.; s.estira=max(s.estira,abs(fa-1)); mu=(B0-A0)*(fa-1)
+            P.D[g.id[a]]=R; Q=m_de(slerp(q_de(D),q_de(Db@giro(gi)),su)); P.pon(b,Q,mu,abs_=True)
         return P
     def clip(s,nom,dur,fn,ciclo=False):
         n=int(round(dur*FPS)); F=[fn(0. if ciclo and i==n else i/FPS) for i in range(n+1)]
         for k,fr in (('ty',2.4),('uy',2.0),('wy',1.7),('tp',2.4),('up',2),('wp',1.7)):
             for f,x in zip(F,resorte([f.get(k,0.) for f in F],FPS,fr,.5,ciclo)): f[k]=float(x)
         if ciclo: F[-1]=dict(F[0])
-        s.g.anims[nom]=(FPS,[s.pose(f).fin() for f in F]); print('  ',nom,dur)
+        s.estira=0; s.g.anims[nom]=(FPS,[s.pose(f).fin() for f in F]); print('  ',nom,dur,'la pata se estira o encoge hasta %.0f%%'%(100*s.estira))
+def inclina(s,k,r,ap,ph,g):
+    # apoyada, la palma se inclina según qué tan adelante o atrás quedó: así la pata alcanza el mismo punto del suelo todo el paso
+    alto=(s.g.P0[s.g.id[PA[k][1]]]-s.p0[k])[1]/s.H; f=lambda z: float(np.degrees(np.arcsin(np.clip(-z*.55/alto,-.62,.75))))
+    if ph<ap: return f(r[2])
+    u=(ph-ap)/(1-ap); return curva(u,(0,f(-.5*abs(s.S[k]))),(.35,g+18),(.8,-12),(1,f(.5*abs(s.S[k]))))
 def hace(s):
     K=curva
+    s.S={}
     def camina(dur,largo,ap,am,alto):
         def f(t):
-            p=t/dur; a=pi2*p; o={}
+            p=t/dur; a=pi2*p; o={}; s.S=dict.fromkeys(PA,largo*ap)
             for k,q in(('tl',0),('ar',.08),('tr',.5),('al',.58)):
-                r,g=paso(p-q,largo*ap,ap,alto,28,16); m=1 if k[1]=='l' else -1; o[k]=(r[0]+m*r[1]*.5,r[1],r[2]); o[k+'_g']=g
+                r,g=paso(p-q,largo*ap,ap,alto,28,16); m=1 if k[1]=='l' else -1; o[k]=(r[0]+m*r[1]*.5,r[1],r[2]); o[k+'_g']=inclina(s,k,r,ap,(p-q)%1,g)
             # el cuerpo serpentea: cadera y pecho giran al revés y la onda sigue por la cola
             o.update(ry=am*np.sin(a+.9),cy=-1.7*am*np.sin(a+.9),ny=.6*am*np.sin(a+.5),ky=.35*am*np.sin(a+.3),ty=-1.5*am*np.sin(a+.2),uy=-1.9*am*np.sin(a-.9),wy=-2.1*am*np.sin(a-2.0),rr=2.2*np.sin(a),cr=-2.6*np.sin(a),y=.02*np.cos(2*a),rp=-1+.8*np.cos(2*a),np=1.2*np.cos(2*a+1)); return o
         return f
-    s.clip('walk',32/30,camina(32/30,1.75,.62,6.5,.30),True); s.clip('run',.6,camina(.6,3.0,.44,9,.42),True); print('   velocidad natural anda %.2f corre %.2f'%(1.75*s.H/(32/30),3.0*s.H/.6))
+    def galopa(dur,vel,ap):
+        # galope de caimán: empujan juntas las de atrás, vuela estirado y recibe con las de adelante; el lomo se arquea y la cola compensa
+        S=vel*dur*ap/s.H
+        def f(t):
+            p=t/dur; a=pi2*p; o={}; s.S=dict.fromkeys(PA,S)
+            for k,q in(('tl',0),('tr',.10),('ar',.47),('al',.57)):
+                r,g=paso(p-q,S,ap,.55 if k[0]=='a' else .48,60,30); m=1 if k[1]=='l' else -1; o[k]=(r[0]+m*r[1]*.35,r[1],r[2]); o[k+'_g']=inclina(s,k,r,ap,(p-q)%1,g)
+            en=np.cos(a-pi2*.93) # 1 = encogido, -1 = estirado
+            o.update(y=.10+.13*np.cos(2*a-pi2*.72),z=.05*np.sin(a),rp=-2+7*np.sin(a-pi2*.40)-5*en,cp=9*en,np=-5*en-5*np.sin(a-pi2*.40)+2,kp=-2*en,boca=9+4*np.sin(a),ry=4*np.sin(a+.6),cy=-6*np.sin(a+.6),ny=2.5*np.sin(a+.3),rr=2.5*np.sin(a+.5),cr=-2.5*np.sin(a),
+                tp=13+7*np.sin(a-1.4),up=3+6*np.sin(a-2.4),wp=-3+7*np.sin(a-3.3),ty=-9*np.sin(a+.2),uy=-13*np.sin(a-.9),wy=-16*np.sin(a-2.)); return o
+        return f
+    s.clip('walk',32/30,camina(32/30,1.75,.62,6.5,.30),True); VC=3.0*s.H/.335; s.clip('run',.5,galopa(.5,VC,.30),True); print('   velocidad natural anda %.2f corre %.2f'%(1.75*s.H/(32/30),VC))
     def quieto(t):
         a=pi2*t/4; return dict(y=-.18+.02*np.sin(2*a),cp=.8*np.sin(2*a),np=1+1.2*np.sin(2*a-.6),ky=K(t,(0,0),(1,0),(1.5,9),(2.6,9),(3.1,-5),(4,0)),boca=K(t,(0,3),(1.2,3),(2,15),(3,15),(3.25,2),(4,3)),ty=5*np.sin(a),uy=8*np.sin(a-.9),wy=12*np.sin(a-1.8))
     s.clip('idle',4,quieto,True)
