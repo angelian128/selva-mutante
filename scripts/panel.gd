@@ -386,16 +386,16 @@ func _inventario() -> void:
 	for r in Estado.RECETAS:
 		var ok: bool = Estado.puede_fabricar(r)
 		var ya: bool = r[1] == 0 and Estado.lleva(r[0])
-		var s := zona(Rect2(1000, y, 850, 88), "r_" + r[0], _fabrica.bind(r))
-		imagen("fila.png", Rect2(1000, y, 850, 88), (Color(0.52, 0.33, 0.19) if s else Color(0.19, 0.13, 0.09)) if ok else (Color(0.13, 0.15, 0.10) if ya else Color(0.09, 0.07, 0.055)))
+		var s := zona(Rect2(1000, y, 850, 71), "r_" + r[0], _fabrica.bind(r))
+		imagen("fila.png", Rect2(1000, y, 850, 71), (Color(0.52, 0.33, 0.19) if s else Color(0.19, 0.13, 0.09)) if ok else (Color(0.13, 0.15, 0.10) if ya else Color(0.09, 0.07, 0.055)))
 		if juego.historia.pide() == r[0]:
 			# lo que pide la misión
-			draw_rect(Rect2(1004, y + 4, 842, 80), Color(ORO, 0.55 + 0.35 * sin(reloj * 5)), false, 3.0)
-		icono(r[3], Vector2(1052, y + 44), 60, ORO if ya else (HUESO if ok else APAGADO.darkened(0.35)))
-		texto(Vector2(1102, y + 38), "%s%s" % [r[2], "  x%d" % r[1] if r[1] > 1 else ""], 29, HUESO if ok or ya else APAGADO)
-		texto(Vector2(1102, y + 68), r[5], 21, Color(0.8, 0.76, 0.68) if ok or ya else APAGADO.darkened(0.2), "barlow-400")
+			draw_rect(Rect2(1004, y + 4, 842, 63), Color(ORO, 0.55 + 0.35 * sin(reloj * 5)), false, 3.0)
+		icono(r[3], Vector2(1052, y + 36), 52, ORO if ya else (HUESO if ok else APAGADO.darkened(0.35)))
+		texto(Vector2(1102, y + 31), "%s%s" % [r[2], "  x%d" % r[1] if r[1] > 1 else ""], 29, HUESO if ok or ya else APAGADO)
+		texto(Vector2(1102, y + 58), r[5], 21, Color(0.8, 0.76, 0.68) if ok or ya else APAGADO.darkened(0.2), "barlow-400")
 		if ya:
-			texto(Vector2(1824, y + 53), "Lo llevas puesto", 24, ORO, "rajdhani-700", 2)
+			texto(Vector2(1824, y + 44), "Lo llevas puesto", 24, ORO, "rajdhani-700", 2)
 		else:
 			var x := 1822.0
 			var l: Array = r[4].keys()
@@ -403,10 +403,10 @@ func _inventario() -> void:
 			for k in l:
 				var t: int = Estado.partida.inv.get(k, 0)
 				var c := HUESO if t >= r[4][k] else Color(0.9, 0.35, 0.25)
-				texto(Vector2(x, y + 53), "%d/%d" % [mini(t, 99), r[4][k]], 23, c, "rajdhani-700", 2)
-				icono(Estado.RECURSOS[k][1], Vector2(x - 72, y + 45), 28, c)
+				texto(Vector2(x, y + 44), "%d/%d" % [mini(t, 99), r[4][k]], 23, c, "rajdhani-700", 2)
+				icono(Estado.RECURSOS[k][1], Vector2(x - 72, y + 36), 28, c)
 				x -= 108
-		y += 94
+		y += 75
 	# premios de los encargos
 	var x2 := 100.0
 	for id in Estado.REGALOS:

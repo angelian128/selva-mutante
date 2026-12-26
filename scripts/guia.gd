@@ -115,7 +115,7 @@ func _hizo(id: String) -> bool:
 		"instinto": return juego.instinto > 0
 		"flechas": return inv.flechas > 0
 		"antidoto": return inv.antidoto > 0
-		"machete": return juego.jugador.arma == 0
+		"machete": return juego.jugador.arma != 1
 	return false
 
 func _vista(id: String) -> bool:

@@ -13,7 +13,7 @@ var juego
 var mundo
 var vida := 100.0
 var energia := 100.0
-var arma := 1  # 0 machete, 1 arco
+var arma := 1  # 0 machete, 1 arco, 2 lanza
 var nadando := false
 var _nadaba := false
 var _izq := false
@@ -64,6 +64,7 @@ var _gira := 0.0      # qué tan rápido da la vuelta, para inclinarse
 var _plano_a := 0.0
 var _pisada := 0
 var _arquero
+var lanza               # lanza.gd
 var _posa := 0.0      # sigue en postura un momento después de soltar la flecha
 
 func _ready() -> void:
@@ -115,6 +116,9 @@ func _ready() -> void:
 	_venda.position = sk.get_bone_global_rest(sk.find_bone("hand_r")).affine_inverse() * (sk.get_bone_global_rest(sk.find_bone("fingers_r")).origin + Vector3(0.035, -0.02, 0.01))
 	_venda.visible = false
 	mano.add_child(_venda)
+	lanza = load("res://scripts/lanza.gd").new()
+	sk.add_child(lanza)
+	lanza.preparar(self)
 	_pivote = Node3D.new()
 	_pivote.top_level = true
 	add_child(_pivote)
@@ -141,7 +145,13 @@ func poner_arma(a: int) -> void:
 	_m.mallas.arco.visible = con_arco
 	_m.mallas.cuerda.visible = false  # la cuerda que se tensa la pone arquero.gd
 	_arquero.con_arco = con_arco
-	_piernas.arma = -1 if nadando or (_guardada and (a == 0 or not con_arco)) else a
+	lanza.ver(a == 2 and not nadando and not _guardada)
+	# la lanza la lleva el mismo puño que el machete
+	_piernas.arma = -1 if nadando or (_guardada and not con_arco) else a % 2
+
+func siguiente() -> int:
+	# la que sigue al cambiar: arco, machete, lanza
+	return [2 if Estado.lleva("lanza") else 1, 0, 1][arma]
 
 func ruido() -> float:
 	# qué tan fácil es que lo noten
@@ -178,14 +188,14 @@ func _anima(c: String, vel := 1.0, mezcla := 0.18) -> void:
 	_m.anim.speed_scale = vel
 
 func _puede_gesto() -> bool:
-	return not (muerto or nadando or _aire > 0.25 or _salta or apuntando or _esquiva > 0 or (_accion > 0 and _clip.begins_with("attack")))
+	return not (muerto or nadando or _aire > 0.25 or _salta or apuntando or _esquiva > 0 or (_accion > 0 and _atacando()) or lanza.plantada)
 
 func usar_manos(que: String, donde = null) -> void:
 	# que: "touch" (tocar), "push" (empujar) o "pick" (agacharse a tomar). Es solo el gesto: la cosa ya se usó
 	if not _puede_gesto():
 		return
-	if que != "push" and arma == 0:
-		que += "_l"  # la derecha lleva el machete
+	if que != "push" and arma != 1:
+		que += "_l"  # la derecha lleva el machete o la lanza
 	_accionar(que, GESTOS[que], 1.0)
 	_posa = 0.0
 	_hacia = donde
@@ -204,6 +214,9 @@ func curarse(venda: bool) -> void:
 	poner_arma(arma)
 	_venda.mesh.material.albedo_color = Color(0.86, 0.82, 0.72) if venda else Color(0.40, 0.22, 0.13)
 	_venda.visible = true
+
+func _atacando() -> bool:
+	return _clip.begins_with("attack") or _clip == "lance"
 
 func _gesticula() -> bool:
 	return _accion > 0 and _clip in GESTOS
@@ -284,7 +297,7 @@ func _physics_process(d: float) -> void:
 		_cansado = true
 	elif energia > 25:
 		_cansado = false
-	var corre := libre and Input.is_action_pressed("correr") and not _cansado and dir.length() > 0.2 and not apuntando
+	var corre: bool = libre and Input.is_action_pressed("correr") and not _cansado and dir.length() > 0.2 and not apuntando and not lanza.plantada
 	if corre:
 		agachado = false
 	var vel := 3.5
@@ -296,7 +309,9 @@ func _physics_process(d: float) -> void:
 		vel = (3.4 if corre else 2.2) * (1.5 if Estado.lleva("concha") else 1.0)
 	if apuntando:
 		vel = 1.5
-	if _accion > 0 and _clip.begins_with("attack"):
+	if lanza.plantada:
+		vel = 1.2
+	if _accion > 0 and _atacando():
 		vel *= 0.45
 	var gasto := 0.0
 	if corre:
@@ -369,13 +384,15 @@ func _physics_process(d: float) -> void:
 		vida = minf(vida + 2.2 * d, Estado.vida_max())
 	if libre:
 		_armas(d)
+	else:
+		lanza.soltar()
 	if _pega > 0:
 		_pega -= d
 		if _pega <= 0:
 			juego.golpe_machete()
 	_posa -= d
 	var plano := Vector2(velocity.x, velocity.z).length()
-	if apuntando or _posa > 0:
+	if apuntando or _posa > 0 or lanza.de_frente():
 		cuerpo.rotation.y = lerp_angle(cuerpo.rotation.y, giro, minf(16 * d, 1))
 	elif _gesticula() and _hacia != null and dir.length() <= 0.2:
 		var v: Vector3 = _hacia - global_position
@@ -400,11 +417,11 @@ func _physics_process(d: float) -> void:
 	_piernas.rumbo = velocity
 	_piernas.perfil = move_toward(_piernas.perfil, 1.0 if apuntando or _posa > 0 else 0.0, 5.0 * d)
 	_piernas.zancada = 0.62 if plano < 2.0 or empujado else 0.95
-	_piernas.pasos = firme and not nadando and not agachado and _accion <= 0 and (apuntando or empujado or (_posa > 0 and de_lado))
+	_piernas.pasos = firme and not nadando and not agachado and _accion <= 0 and (apuntando or empujado or lanza.plantada or (_posa > 0 and de_lado))
 	_piernas.marcha = ""
 	if _gesticula():
 		_piernas.marcha = ("crouch_walk" if plano > 0.3 else "crouch") if agachado else ("run" if plano > 5.0 else "")
-	_piernas.activo = _accion > 0 and firme and (_clip.begins_with("attack") or _gesticula())
+	_piernas.activo = _accion > 0 and firme and (_atacando() or _gesticula())
 	if _pies:
 		_pies.activo = firme and plano < 1.0 and not nadando and _accion <= 0
 	_arquero.apunta = (apuntando or (_posa > 0 and arma == 1)) and not nadando
@@ -469,6 +486,8 @@ func _poner_clip(plano: float) -> void:
 	elif apuntando:
 		# los brazos los pone arquero.gd, y los pasos, piernas.gd
 		_anima("aim", 1.0)
+	elif lanza.plantada:
+		_anima(lanza.postura(), 1.0, 0.12)
 	elif plano > (4.6 if _clip == "run" else 5.0):
 		_anima("run", clampf(plano / MARCHA.run, 0.75, 1.3), 0.25)
 	elif plano > (2.0 if _clip in ["jog", "run"] else 2.3):
@@ -524,7 +543,7 @@ func _pasos(d: float, plano: float) -> void:
 			_paso = 0
 			juego.sonido.paso(plano, agachado)
 
-func _armas(_d: float) -> void:
+func _armas(d: float) -> void:
 	if nadando:
 		return
 	if Input.is_action_just_pressed("machete"):
@@ -534,8 +553,14 @@ func _armas(_d: float) -> void:
 		poner_arma(1)
 		Estado.son("equipa", -12)
 	elif Input.is_action_just_pressed("cambiar"):
-		poner_arma(1 - arma)
+		poner_arma(siguiente())
 		Estado.son("equipa", -12)
+	elif Input.is_action_just_pressed("lanza") and Estado.lleva("lanza"):
+		poner_arma(2)
+		Estado.son("equipa", -12)
+	if arma == 2:
+		lanza.paso(d)
+		return
 	if Input.is_action_pressed("atacar") and _enfria <= 0 and _esquiva <= 0:
 		if arma == 0 and Input.is_action_just_pressed("atacar"):
 			if energia < 8:
@@ -612,7 +637,8 @@ func _hueco_hombro() -> float:
 	q.motion = _pivote.global_basis.x * (_lado + _brazo.margin)
 	return maxf((_lado + _brazo.margin) * get_world_3d().direct_space_state.cast_motion(q)[0] - _brazo.margin, 0.0)
 
-func golpe_de(quien, cuanto: float) -> void:
+func golpe_de(quien, cuanto: float, frena := true) -> void:
+	# frena: es un cuerpo que se avienta y la lanza lo puede parar; una onda o un escupitajo, no
 	if _sin_dano > 0.02 and _sin_dano <= 0.4 and _esquiva > -0.1 and not muerto and libre:
 		# esquivó justo a tiempo
 		_furia = 4.0
@@ -621,6 +647,10 @@ func golpe_de(quien, cuanto: float) -> void:
 		juego.hud.aviso_corto("¡Esquiva perfecta! Tu siguiente golpe pega más")
 		Estado.son("perfecta", -3)
 		return
+	if frena and _sin_dano <= 0 and not muerto and libre:
+		cuanto = lanza.frenar(quien, cuanto)
+		if cuanto <= 0:
+			return
 	danar(cuanto, quien.global_position)
 
 func danar(cuanto: float, desde: Vector3) -> void:
@@ -648,6 +678,7 @@ func danar(cuanto: float, desde: Vector3) -> void:
 		muerto = true
 		apuntando = false
 		_arquero.apunta = false
+		lanza.soltar()
 		_accion = 0
 		_piernas.activo = false
 		_piernas.pasos = false

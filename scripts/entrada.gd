@@ -5,7 +5,7 @@ static func preparar() -> void:
 	if InputMap.has_action("adelante"):
 		return
 	var teclas := {"izquierda": [KEY_A], "derecha": [KEY_D], "adelante": [KEY_W], "atras": [KEY_S], "saltar": [KEY_SPACE], "correr": [KEY_SHIFT], "agacharse": [KEY_C, KEY_CTRL],
-		"esquivar": [KEY_ALT], "machete": [KEY_1], "arco": [KEY_2], "cambiar": [KEY_Q], "usar": [KEY_E], "instinto": [KEY_V], "curar": [KEY_H], "trampa": [KEY_T], "rugir": [KEY_R],
+		"esquivar": [KEY_ALT], "machete": [KEY_1], "arco": [KEY_2], "lanza": [KEY_3], "cambiar": [KEY_Q], "usar": [KEY_E], "instinto": [KEY_V], "curar": [KEY_H], "trampa": [KEY_T], "rugir": [KEY_R],
 		"pausa": [KEY_ESCAPE], "inventario": [KEY_TAB, KEY_I], "mapa": [KEY_M], "habilidades": [KEY_K], "completa": [KEY_F11], "cuadros": [KEY_F3],
 		"atacar": [], "apuntar": [], "ver_izq": [], "ver_der": [], "ver_arr": [], "ver_aba": [], "pag_izq": [KEY_Q], "pag_der": [KEY_E]}
 	for a in teclas:

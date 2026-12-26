@@ -119,6 +119,7 @@ func preparar(avance: Callable) -> void:
 		_malla(juego.malla_flecha(fuego))
 		_pon(juego.gotitas(fuego))
 	_malla(juego.jugador._venda.mesh)
+	_malla(juego.jugador.lanza._malla.mesh)
 	_malla(juego.pelea.malla_onda())
 	_malla(juego.pelea.malla_escupido())
 	_malla(juego.pelea.malla_rayo())

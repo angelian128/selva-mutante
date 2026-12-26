@@ -231,28 +231,28 @@ func _inventario_dedo() -> void:
 	for r in Estado.RECETAS:
 		var ok: bool = Estado.puede_fabricar(r)
 		var ya: bool = r[1] == 0 and Estado.lleva(r[0])
-		var q := Rect2(x + (i / 4) * (an + 16), 236 + (i % 4) * 164, an, 152)
+		var q := Rect2(x + (i / 5) * (an + 16), 232 + (i % 5) * 131, an, 121)
 		zona(q, "r_" + r[0], _fabrica.bind(r))
 		var toca: bool = pide == r[0]
 		placa(q, Color(0.36, 0.23, 0.12) if ok else (Color(0.12, 0.15, 0.10) if ya else Color(0.085, 0.068, 0.055, 0.92)), Color(ORO, 0.65 + 0.35 * sin(reloj * 5)) if toca else Color(HUESO, 0.4 if ok else 0.12), 5 if toca else 2)
-		icono(r[3], q.position + Vector2(66, 76), 88, ORO if ya else (HUESO if ok else APAGADO))
+		icono(r[3], q.position + Vector2(62, 60), 82, ORO if ya else (HUESO if ok else APAGADO))
 		var tx := q.position.x + 126
-		cabe(Vector2(tx, q.position.y + 46), "%s%s" % [r[2], "  x%d" % r[1] if r[1] > 1 else ""], an - 140 - (180 if ok else 0), 40, HUESO if ok or ya else Color(0.75, 0.71, 0.64))
-		cabe(Vector2(tx, q.position.y + 84), r[5], an - 140, 32, Color(0.82, 0.78, 0.7) if ok or ya else APAGADO, "barlow-400")
+		cabe(Vector2(tx, q.position.y + 40), "%s%s" % [r[2], "  x%d" % r[1] if r[1] > 1 else ""], an - 140 - (180 if ok else 0), 40, HUESO if ok or ya else Color(0.75, 0.71, 0.64))
+		cabe(Vector2(tx, q.position.y + 72), r[5], an - 140, 32, Color(0.82, 0.78, 0.7) if ok or ya else APAGADO, "barlow-400")
 		if ya:
-			texto(Vector2(tx, q.position.y + 130), "Lo llevas puesto", 34, ORO)
+			texto(Vector2(tx, q.position.y + 107), "Lo llevas puesto", 34, ORO)
 		else:
 			for k in r[4]:
 				var t: int = Estado.partida.inv.get(k, 0)
 				var c := VERDE if t >= r[4][k] else ROJO
-				icono(Estado.RECURSOS[k][1], Vector2(tx + 18, q.position.y + 119), 38, c)
-				texto(Vector2(tx + 44, q.position.y + 131), "%d/%d" % [mini(t, 99), r[4][k]], 34, c)
+				icono(Estado.RECURSOS[k][1], Vector2(tx + 18, q.position.y + 96), 34, c)
+				texto(Vector2(tx + 44, q.position.y + 107), "%d/%d" % [mini(t, 99), r[4][k]], 34, c)
 				tx += 148
 		if ok:
 			# la tarjeta completa se toca; el letrero solo lo hace evidente
-			var b := Rect2(q.end.x - 170, q.position.y + 8, 160, 50)
+			var b := Rect2(q.end.x - 170, q.position.y + 6, 160, 44)
 			placa(b, Color(0.86, 0.6, 0.2), Color.TRANSPARENT, 0, 12)
-			texto(b.get_center() + Vector2(0, 12), "Fabricar", 35, Color(0.1, 0.07, 0.03), "rajdhani-700", 1)
+			texto(b.get_center() + Vector2(0, 11), "Fabricar", 34, Color(0.1, 0.07, 0.03), "rajdhani-700", 1)
 		i += 1
 	# qué pasó, o qué conviene tocar
 	var s := "Toca un material para saber dónde está"

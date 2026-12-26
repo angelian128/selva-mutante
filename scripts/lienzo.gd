@@ -21,9 +21,9 @@ static func tex(ruta: String) -> Texture2D:
 		_tex[ruta] = load("res://ui/" + ruta) if ResourceLoader.exists("res://ui/" + ruta) else null
 	return _tex[ruta]
 
-# lugar de cada dibujo en ui/botones.svg (lo hace modelos/fuente/botones.py): los chicos miden 256 y su aro 116; los grandes 384
-const CHICOS := ["ojo", "correr", "saltar", "trampa", "machete", "arco", "agachado", "curar", "craneo", "mochila", "rama", "mapa", "engrane", "perilla"]
-const GRANDES := {"arco": [0, 130], "machete": [1, 130], "palanca": [2, 160], "aro": [3, 160]}
+# lugar de cada dibujo en ui/botones.svg (lo hace modelos/fuente/botones.py): los chicos miden 256 y su aro 116; los grandes [esquina, lado, su aro]
+const CHICOS := ["ojo", "correr", "saltar", "trampa", "machete", "arco", "agachado", "curar", "craneo", "mochila", "rama", "mapa", "engrane", "perilla", "lanza"]
+const GRANDES := {"arco": [Vector2(0, 0), 384, 130], "machete": [Vector2(384, 0), 384, 130], "palanca": [Vector2(768, 0), 384, 160], "lanza": [Vector2(1152, 0), 384, 130], "aro": [Vector2(768, 896), 256, 106.7]}
 
 static func boton_chico(en: CanvasItem, n: String, c: Vector2, r: float, a := 1.0) -> void:
 	var k := CHICOS.find(n)
@@ -31,8 +31,8 @@ static func boton_chico(en: CanvasItem, n: String, c: Vector2, r: float, a := 1.
 
 static func boton_grande(en: CanvasItem, n: String, c: Vector2, r: float, a := 1.0) -> void:
 	var q: Array = GRANDES[n]
-	var t: float = r * 192 / q[1]
-	en.draw_texture_rect_region(tex("botones.svg"), Rect2(c - Vector2.ONE * t, Vector2.ONE * t * 2), Rect2(q[0] * 384, 0, 384, 384), Color(1, 1, 1, a))
+	var t: float = r * q[1] / 2.0 / q[2]
+	en.draw_texture_rect_region(tex("botones.svg"), Rect2(c - Vector2.ONE * t, Vector2.ONE * t * 2), Rect2(q[0], Vector2.ONE * q[1]), Color(1, 1, 1, a))
 
 static func orillas() -> Array:
 	# [izquierda, arriba, derecha y abajo que tapan la cámara y la barra del iPhone, alto de la pantalla], en puntos como los de iOS
