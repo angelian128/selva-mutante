@@ -187,6 +187,7 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `estado.gd` | Siempre cargado. Partida, habilidades, recetas, configuración, perfiles, sonido. `Estado.movil` y `Estado.tactil` |
 | `juego.gd` | Une todo: luz, clima, combate, objetos, guardado |
 | `historia.gd` | Pasos, notas, encargos, consejos, brújula, nidos, jefe, finales |
+| `estacion.gd`, `armar.gd` | Interior de la estación. `armar.gd` junta piezas simples en una malla por material: usarlo para llenar lugares sin gastar órdenes de dibujo |
 | `mundo.gd`, `plantas.gd` | Terreno, agua, selva, pasto; árboles hechos por código |
 | `jugador.gd`, `arquero.gd`, `pies.gd`, `piernas.gd` | Cazador, brazos del arco, pies sobre el terreno, y piernas que andan durante el machetazo |
 | `animal.gd` | Tipos, vida, conducta y ataques |
@@ -249,14 +250,14 @@ De las plantillas solo se usan `web_nothreads_release.zip` y `windows_release_x8
 ### Probar
 Desde la carpeta del proyecto, con `G` definida. Los resultados caen en `S` (por omisión `/tmp/selva_pruebas`).
 ```bash
-bash modelos/fuente/pruebas/todas.sh                              # las siete pruebas, unos 2 min
+bash modelos/fuente/pruebas/todas.sh                              # las nueve pruebas, unos 2 min
 bash modelos/fuente/pruebas/corre.sh 110 prueba4.gd 70 --movil    # una sola
 bash modelos/fuente/pruebas/fotos.sh movil inicio,caza 110 --tactil
 bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado en la 0.9:** `prueba` 33 en PC y 33 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 58, `prueba7` 16 en PC y 16 en móvil, y 0 FALLA. `prueba --movil` falla a veces en "encargos" (también en la 0.7): con muchos animales persiguiendo, el tope del celular impide que aparezca una leyenda.
+**Resultado esperado en la 0.9:** `prueba` 33 en PC y 33 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 58, `prueba7` 16 en PC y 16 en móvil, `prueba8` 25 en móvil, y 0 FALLA. `prueba --movil` falla a veces en "encargos" (también en la 0.7): con muchos animales persiguiendo, el tope del celular impide que aparezca una leyenda.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -267,6 +268,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba5` | Animaciones nuevas dentro del juego |
 | `prueba6` | Los primeros minutos en un iPhone solo con toques: la guía, la venda, y que en cada menú los botones quepan, no se encimen y se puedan tocar |
 | `prueba7` | Marchas del cazador sin resbalar, tres golpes y piernas que siguen andando |
+| `prueba8` | La historia fuera de orden: recorre corriendo todo el rastro de huellas sin nadar, el Primero a la vista desde 24 lados, nidos y antenas antes de conocer a Inés, y la radio después de cada final |
 | `estudio.sh toma.json` | Retrata animaciones sin cargar el valle (tiras o cuadros para video) |
 | `navegador.sh ios` | Abre y cierra la mochila tres veces con toques como los del iPhone. **Hay que mirar `ios.png`**: arriba el panel, abajo el juego |
 | `navegador.sh partida`, `tirones`, `guarda` | Partida corta, tirones por efectos, y si la partida sobrevive al cambio de dirección |

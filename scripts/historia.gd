@@ -38,7 +38,7 @@ const ENCARGOS := {
 	"trampas": ["Trampas ajenas", "wolf-trap", "Libera a los animales atrapados", 4, "Los animales te reconocen: te notan más tarde.", "Trampas de hierro, nuevas. Alguien más sabe de este valle y no viene a curarlo."],
 	"tomas": ["El último guía", "footprint", "Sigue las marcas de Tomás", 4, "El arco de Tomás: 25% más daño.", "La libreta habla de un guía que se fue al oeste. Prometió dejar marcas."],
 	"leyendas": ["Tres leyendas", "tiger-head", "Caza a Corona, a Sombra y al Abuelo", 3, "Manto de leyenda: 12% menos daño.", "En el pueblo contaban de tres animales que nadie ha podido cazar. Los tres viven aquí."],
-	"radio": ["La voz de la antena", "spyglass", "Enciende las antenas repetidoras", 3, "Inés te marca las manadas en el mapa.", "Inés puede ver el valle si alguien enciende las antenas de su mamá."],
+	"radio": ["La voz de la antena", "spyglass", "Enciende las antenas repetidoras", 3, "Las manadas aparecen en tu mapa.", "Hay antenas apagadas en los cerros. Alguien las puso para ver el valle entero."],
 	"agua": ["Agua limpia", "drop", "Cierra los barriles que gotean", 4, "Raíz del valle: 25 puntos más de vida.", "Quedaron barriles abiertos junto al agua. Cada gota llega hasta donde vive Nela."],
 	"carta": ["Carta para Inés", "notebook", "Léele la carta por la radio de la estación", 1, "150 de experiencia.", "La carta que nunca se envió es para Inés. Tiene que escucharla."],
 }
@@ -51,6 +51,7 @@ var _alfa = null
 var _refugio: Node3D
 var _camp := {}
 var _escena := false
+var _estacion
 var _lugares := []  # {encargo, i, pos, hecho, ...}
 
 func paso() -> int:
@@ -98,7 +99,9 @@ func tarea() -> Array:
 				c = "Agáchate. Mantén el arco para tensar y suéltalo. La cabeza duele el doble"
 			else:
 				c = "C para agacharte. Clic derecho tensa, clic izquierdo suelta. La cabeza duele el doble"
-		5: c = "El ojo enciende tu instinto y las huellas brillan" if t else "V enciende tu instinto y las huellas brillan"
+		5:
+			c = "El ojo enciende tu instinto y las huellas brillan" if t else "V enciende tu instinto y las huellas brillan"
+			c += ". Faltan %d m" % (ceili((_huellas.size() - _en_rastro()) * 0.19 + 1.0) * 10)
 		6: c = "Cuando brillen en rojo, esquiva%s. La cabeza rompe su cristal más rápido" % ("" if t else " con Alt")
 		9: c = "La radio está junto a la mesa de la estación"
 		10: c = "Dispárales o golpéalos con el machete. No están solos"
@@ -177,7 +180,7 @@ func marca():
 			return _cerca_de("muestra", _animal.bind(["jaguar_mutante", "ciervo_mutante"])) if inv.muestra < 3 else null
 		0: return s.bote
 		2: return s.campamento
-		5: return s.mirador
+		5: return _cerca_de("rastro", _rastro_adelante)
 		6: return _cerca_de("mutante", _animal.bind(["jaguar_mutante", "ciervo_mutante"])) if juego.jugador.global_position.distance_to(Vector3(125, 0, 95)) < 60.0 or juego.mundo.contaminado(juego.jugador.global_position) else Vector3(125, 0, 95)
 		7, 8, 9: return s.estacion
 		10:
@@ -225,21 +228,20 @@ func montar() -> void:
 	for par in [["orilla", s.campamento, "La Orilla"], ["mirador", s.mirador, "El Mirador"], ["oeste", m.seco(-300, 120), "Lago del Oeste"], ["norte", m.seco(-60, -330), "Cumbre Norte"], ["sur", m.seco(-60, 320), "Orilla Sur"], ["claro", m.seco(285, 300), "Borde del Claro"]]:
 		_campamento(par[0], par[1], par[2])
 	# estación
-	var e := Modelo.objeto(juego, ["muros", "marcos", "tanques", "antena", "mesas"], true)
+	var e := Modelo.objeto(juego, ["muros", "marcos", "tanques", "antena"], true)
 	e.global_position = s.estacion
 	for p in [Vector3(-5.5, 0, 5.6), Vector3(-6.2, 0, 5.0), Vector3(6.0, 0, 5.8), Vector3(11.4, 0, 0.2)]:
 		var ba := Modelo.objeto(juego, ["barril"], true)
 		ba.global_position = m.suelo(s.estacion.x + p.x, s.estacion.z + p.z)
-	var luz := OmniLight3D.new()
-	luz.light_color = Color(0.6, 0.3, 1.0)
-	luz.light_energy = 2.0
-	luz.omni_range = 9.0
-	juego.add_child(luz)
-	luz.global_position = s.estacion + Vector3(2, 2.2, -1)
-	_nota("estacion", s.estacion + Vector3(3.0, 0.94, -2.4), "Leer la bitácora", 2.6)
-	_nota("campamento", s.campamento + Vector3(-3.4, 0, 1.0), "Leer las marcas")
+	_estacion = load("res://scripts/estacion.gd").new()
+	juego.add_child(_estacion)
+	_estacion.global_position = s.estacion
+	_estacion.construir()
+	_nota("estacion", s.estacion + _estacion.BITACORA, "Leer la bitácora", 2.6)
+	_nota("campamento", s.campamento + Vector3(-3.4, 0, 1.0), "Leer las marcas", 2.6)
+	_tronco_marcado(m.suelo(s.campamento.x - 4.1, s.campamento.z + 1.2))
 	_nota("mirador", s.mirador + Vector3(-2.6, 0, 1.6), "Leer la libreta")
-	_radio(s.estacion + Vector3(-1.2, 0.95, -2.4))
+	_radio(s.estacion + _estacion.RADIO)
 	_poner_encargos()
 	_nota("rio", m.seco(60, -110), "Leer")
 	_nota("oeste", m.seco(-330, 160), "Leer")
@@ -273,12 +275,49 @@ func montar() -> void:
 		_fibra_junto_al_fuego()
 	if Estado.partida.final == "antidoto":
 		m.poner_mancha(Vector3(m.mancha.x, m.mancha.y, 1.0))
-		get_tree().call_group("cristales", "hide")
+		_sin_cristales()
+
+func _sin_cristales() -> void:
+	get_tree().call_group("cristales", "hide")
+	_estacion.luz_morada.light_energy = 0.0
+
+func _tronco_marcado(p: Vector3) -> void:
+	# tocón de pie: once rayas, una por año, y una gota tachada
+	var n := Node3D.new()
+	juego.add_child(n)
+	n.global_position = p
+	var c: Vector3 = juego.mundo.sitios.campamento - p
+	n.rotation = Vector3(0.05, atan2(c.x, c.z), 0.04)
+	var a = load("res://scripts/armar.gd").new()
+	a.cilindro("madera_vieja", Vector3(0, 0.95, 0), 0.42, 2.3, Vector3.ZERO, Transform3D(), 0.34, 14)
+	a.cilindro("madera_vieja", Vector3(0.1, 2.2, -0.08), 0.24, 0.5, Vector3(-0.15, 0, -0.1), Transform3D(), 0.02, 7)
+	a.cilindro("madera_vieja", Vector3(-0.14, 2.15, 0.02), 0.16, 0.32, Vector3(0, 0, 0.12), Transform3D(), 0.02, 6)
+	for k in 5:
+		var g := k * TAU / 5 + 0.6
+		a.cilindro("madera_vieja", Vector3(cos(g) * 0.42, 0.05, sin(g) * 0.42), 0.2, 0.7, Vector3(sin(g) * 0.7, 0, -cos(g) * -0.7), Transform3D(), 0.06, 6)
+	# donde quitó la corteza se ve la madera clara
+	var cara := Transform3D(Basis(Vector3.RIGHT, -0.035), Vector3(0, 1.28, 0.335))
+	a.caja("madera", Vector3.ZERO, Vector3(0.4, 0.86, 0.09), Vector3.ZERO, cara)
+	for k in 11:
+		var f := k / 5
+		if k % 5 == 4:
+			a.caja("carbon", Vector3(-0.035, 0.31 - f * 0.17, 0.05), Vector3(0.27, 0.016, 0.02), Vector3(0, 0, 0.4), cara)
+		else:
+			a.caja("carbon", Vector3(-0.13 + (k % 5) * 0.065, 0.31 - f * 0.17, 0.05), Vector3(0.016, 0.13, 0.02), Vector3(0, 0, 0.06 * (k % 3 - 1)), cara)
+	for x in [-1, 1]:
+		a.caja("carbon", Vector3(x * 0.045, -0.2, 0.05), Vector3(0.018, 0.17, 0.02), Vector3(0, 0, x * 0.52), cara)
+		a.caja("carbon", Vector3(x * 0.052, -0.315, 0.05), Vector3(0.018, 0.12, 0.02), Vector3(0, 0, x * -0.85), cara)
+	a.caja("oxido", Vector3(0, -0.25, 0.055), Vector3(0.34, 0.024, 0.02), Vector3(0, 0, 0.75), cara)
+	a.choque(Vector3(0, 1.0, 0), Vector3(0.65, 2.0, 0.65))
+	a.cerrar(n, 70.0)
 
 func _nota(id: String, p: Vector3, texto: String, radio := 2.2) -> void:
 	if p.y == 0 or id in ["bote", "campamento", "mirador", "nido"] or id.begins_with("tomas"):
 		p.y = juego.mundo.altura(p.x, p.z)
-	var n := Modelo.objeto(juego, ["nota"])
+	var n := Node3D.new()
+	juego.add_child(n)
+	if id != "campamento":
+		Modelo.objeto(n, ["nota"])
 	n.global_position = p + Vector3(0, 0.03, 0)
 	n.rotation.y = p.x
 	n.scale = Vector3.ONE * 1.3
@@ -384,31 +423,103 @@ func _hacer_huellas() -> void:
 	_mat_huella = ShaderMaterial.new()
 	_mat_huella.shader = load("res://shaders/huella.gdshader")
 	_mat_huella.set_shader_parameter("tex", load("res://ui/iconos/paw-print.svg"))
-	var a: Vector3 = juego.mundo.sitios.campamento
-	var b: Vector3 = juego.mundo.sitios.mirador
-	var dir := (b - a)
-	dir.y = 0
-	var pasos := int(dir.length() / 1.9)
 	var q := QuadMesh.new()
 	q.size = Vector2(0.62, 0.62)
 	q.orientation = PlaneMesh.FACE_Y
 	q.material = _mat_huella
-	var lado := dir.normalized().cross(Vector3.UP)
-	var ant := a
-	for k in range(4, pasos - 3):
-		var t := float(k) / pasos
-		var p := a + dir * t + lado * (sin(t * 9.0) * 14.0 * sin(t * PI) + (0.3 if k % 2 == 0 else -0.3))
-		p.y = maxf(juego.mundo.altura(p.x, p.z), 0.0) + 0.07
+	var l := _camino(juego.mundo.sitios.campamento, juego.mundo.sitios.mirador)
+	for k in range(4, l.size() - 3):
+		var v: Vector2 = (l[k + 1] - l[k - 1]).normalized()
+		var c: Vector2 = l[k] + v.orthogonal() * (0.3 if k % 2 == 0 else -0.3)
+		var p: Vector3 = juego.mundo.empujar(Vector3(c.x, 0, c.y), 0.5)
+		p.y = juego.mundo.altura(p.x, p.z) + 0.07
+		if p.y < 0.07:
+			continue  # el agua borra las huellas
 		var m := MeshInstance3D.new()
 		m.mesh = q
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visibility_range_end = 55.0
 		juego.add_child(m)
-		m.global_position = p
-		m.rotation.y = atan2(-(p.x - ant.x), -(p.z - ant.z)) if k > 4 else 0.0
+		# acostada sobre la ladera, con los dedos hacia donde camina
+		var n: Vector3 = juego.mundo.normal(p.x, p.z)
+		m.global_transform = Transform3D(Basis.looking_at(Vector3(v.x, 0, v.y).slide(n), n), p)
 		m.visible = false
-		ant = p
 		_huellas.append(m)
+
+func _camino(a: Vector3, b: Vector3) -> PackedVector2Array:
+	# por tierra firme y sin trepar cerros: el rastro se puede seguir a pie de principio a fin
+	const C := 2.0
+	var m = juego.mundo
+	var g := AStarGrid2D.new()
+	var o := Vector2i(floori(minf(a.x, b.x) / C) - 50, floori(minf(a.z, b.z) / C) - 20)
+	g.region = Rect2i(o, Vector2i(ceili(absf(a.x - b.x) / C) + 65, ceili(absf(a.z - b.z) / C) + 35))
+	g.cell_size = Vector2(C, C)
+	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	g.update()
+	for z in range(g.region.position.y, g.region.end.y):
+		for x in range(g.region.position.x, g.region.end.x):
+			var h: float = m.altura(x * C, z * C)
+			if h < 0.0:
+				# el agua queda de último recurso, por si no hubiera otro paso
+				g.set_point_weight_scale(Vector2i(x, z), 2000.0)
+				continue
+			var pe := 0.0
+			for q in [Vector2(1.2, 0), Vector2(-1.2, 0), Vector2(0, 1.2), Vector2(0, -1.2)]:
+				pe = maxf(pe, m.pendiente(x * C + q.x, z * C + q.y))
+			for t in m.troncos.get(Vector2i(floori(x * C / 16.0), floori(z * C / 16.0)), []):
+				if Vector2(x * C - t.x, z * C - t.y).length() < t.z + 1.3:
+					pe = maxf(pe, 0.23)  # rodea árboles y rocas
+			g.set_point_weight_scale(Vector2i(x, z), 1.0 + pe * 4.0 + maxf(0.0, pe - 0.22) * 3000.0)
+	var l := g.get_point_path(Vector2i(roundi(a.x / C), roundi(a.z / C)), Vector2i(roundi(b.x / C), roundi(b.z / C)))
+	l[0] = Vector2(a.x, a.z)
+	l[-1] = Vector2(b.x, b.z)
+	for v in 3:
+		var s := PackedVector2Array([l[0]])
+		for i in l.size() - 1:
+			s.append(l[i].lerp(l[i + 1], 0.25))
+			s.append(l[i].lerp(l[i + 1], 0.75))
+		s.append(l[-1])
+		l = s
+	# un paso cada 1.9 metros
+	var r := PackedVector2Array([l[0]])
+	var falta := 1.9
+	for i in l.size() - 1:
+		var p := l[i]
+		while p.distance_to(l[i + 1]) >= falta:
+			p = p.move_toward(l[i + 1], falta)
+			r.append(p)
+			falta = 1.9
+		falta -= p.distance_to(l[i + 1])
+	return r
+
+const PIENSA := {35: "Pisa con las cuatro, pero arrastra una. Está cansado.", 90: "Aquí se echó a dormir. La hierba sigue tibia.", 145: "Pasó junto a los venados y no tocó a ninguno. No tiene hambre.", 200: "Se detiene cada tanto. Como si me esperara."}
+var _pensado := {}
+
+func _pensar() -> void:
+	# lo que el cazador va leyendo en el rastro: hace compañía durante la caminata
+	var k := _en_rastro()
+	for c in PIENSA:
+		if absi(k - c) < 6 and not _pensado.has(c) and juego.hud.callado() and _huellas[k].global_position.distance_to(juego.jugador.global_position) < 8.0:
+			_pensado[c] = true
+			juego.hud.decir(PIENSA[c], 5)
+
+func _en_rastro() -> int:
+	var j: Vector3 = juego.jugador.global_position
+	var m := 0
+	var md := 1e9
+	for k in _huellas.size():
+		var d: float = _huellas[k].global_position.distance_squared_to(j)
+		if d < md:
+			md = d
+			m = k
+	return m
+
+func _rastro_adelante() -> Vector3:
+	# la marca va por el rastro, no en línea recta sobre el lago
+	var k := _en_rastro()
+	if _huellas[k].global_position.distance_to(juego.jugador.global_position) < 30.0:
+		k += 11
+	return _huellas[k].global_position if k < _huellas.size() else juego.mundo.sitios.mirador
 
 func empezar() -> void:
 	if paso() == 0 and Estado.partida.pos.is_empty():
@@ -486,8 +597,9 @@ func _process(_d: float) -> void:
 	var j: Vector3 = juego.jugador.global_position
 	var s: Dictionary = juego.mundo.sitios
 	_mat_huella.set_shader_parameter("fuerza", 0.12 + 1.1 * clampf(juego.instinto / 1.5, 0, 1))
-	for h in _huellas:
-		h.visible = paso() == 5
+	if _huellas[0].visible != (paso() == 5):
+		for h in _huellas:
+			h.visible = paso() == 5
 	if paso() == 3:
 		if Estado.partida.cuenta == 0 and Estado.partida.inv.vendas > 0:
 			Estado.partida.cuenta = 1
@@ -496,14 +608,19 @@ func _process(_d: float) -> void:
 			# también vale haber descansado junto al fuego
 			Estado.partida.cuenta = 1
 			evento("cura", null)
-	if paso() == 10 and _nidos.is_empty():
-		_avanzar()
+	if paso() == 10:
+		# cuentan también los que rompiste antes de que te lo pidieran
+		Estado.partida.cuenta = Estado.partida.nidos.size()
+		if _nidos.is_empty():
+			_avanzar()
 	if paso() == 11 and Estado.partida.inv.antidoto > 0:
 		_avanzar()
 		juego.hud.platica([["", "Un frasco. Una dosis."], ["Inés", "Él vuelve siempre al claro del este. Ahí le enseñé a traer la pelota."]])
 	if paso() == 7 and j.distance_to(s.estacion) < 24.0:
 		_avanzar()
 		juego.hud.decir("Paredes, en medio de la nada. Alguien trabajaba aquí.", 5)
+	if paso() == 5 and Engine.get_process_frames() % 30 == 0:
+		_pensar()
 	if paso() == 5 and not _escena and j.distance_to(s.mirador) < 13.0:
 		_encuentro()
 	if paso() == 12 and not _escena and j.distance_to(s.arena) < 17.0:
@@ -517,40 +634,98 @@ func _process(_d: float) -> void:
 				var g = juego.crear_animal("jaguar_mutante", juego.mundo.suelo(n.pos.x + cos(a) * 9.0, n.pos.z + sin(a) * 9.0))
 				g.casa = n.pos
 
+func _ojo_escena(p: Vector3) -> Vector3:
+	# detrás del hombro del cazador, mirando hacia p
+	var j: Vector3 = juego.jugador.global_position
+	var v := ((p - j) * Vector3(1, 0, 1)).normalized()
+	var o := j - v * 2.3 + v.cross(Vector3.UP) * 0.95 + Vector3(0, 1.75, 0)
+	o.y = maxf(o.y, juego.mundo.altura(o.x, o.z) + 0.6)
+	return o
+
+func _tapado(o: Vector3, p: Vector3) -> float:
+	# qué tanto estorba el terreno, un tronco o una roca entre el ojo y un animal parado en p. 0 = se ve entero
+	var m = juego.mundo
+	var malo := 0.0
+	for alto in [0.25, 1.3]:
+		for k in range(1, 20):
+			var q := o.lerp(p + Vector3(0, alto, 0), k / 20.0)
+			malo += maxf(0.0, m.altura(q.x, q.z) + 0.1 - q.y)
+			for t in m.troncos.get(Vector2i(floori(q.x / 16.0), floori(q.z / 16.0)), []):
+				if Vector2(q.x - t.x, q.z - t.y).length() < t.z + 0.9:
+					malo += 1.0
+	var r := PhysicsRayQueryParameters3D.create(o, p + Vector3(0, 1.0, 0))
+	r.exclude = [juego.jugador.get_rid()]
+	return malo + (3.0 if not juego.get_world_3d().direct_space_state.intersect_ray(r).is_empty() else 0.0)
+
+func _donde_se_vea() -> Vector3:
+	# el claro del Mirador es plano y sin árboles: ahí se presenta, donde de verdad se vea entero
+	var m = juego.mundo
+	var c: Vector3 = m.sitios.mirador
+	var j: Vector3 = juego.jugador.global_position
+	var mejor := c
+	var mp := 1e9
+	for k in 120:
+		var g := k * 2.4
+		var r := sqrt(k / 120.0) * 11.0
+		var p: Vector3 = m.suelo(c.x + cos(g) * r, c.z + sin(g) * r)
+		var d := Vector2(p.x - j.x, p.z - j.z).length()
+		# ni encima de la fogata, el tronco o el toldo
+		if r < 2.2 or Vector2(p.x - c.x - 3.6, p.z - c.z + 1.2).length() < 3.4 or Vector2(p.x - c.x + 1.9, p.z - c.z - 0.3).length() < 2.2:
+			continue
+		var n: float = absf(d - 9.5) * 0.25 + m.pendiente(p.x, p.z) * 6.0
+		if d < 7.0:
+			n += 20.0
+		if n < mp:
+			n += _tapado(_ojo_escena(p), p) * 4.0
+			if n < mp:
+				mp = n
+				mejor = p
+	return mejor
+
 func _encuentro() -> void:
 	_escena = true
 	var jug = juego.jugador
 	jug.libre = false
 	jug.velocity = Vector3.ZERO
-	var dir := Vector3(0.7, 0, 0.7)
-	var mejor := -99.0
-	for k in 16:
-		var v := Vector3(cos(k * TAU / 16), 0, sin(k * TAU / 16))
-		var q: Vector3 = jug.global_position + v * 17.0
-		var h: float = juego.mundo.altura(q.x, q.z)
-		if h > mejor and h < 30.0 and juego.mundo.pendiente(q.x, q.z) < 0.35 and h > 1.0:
-			mejor = h
-			dir = v
-	var p: Vector3 = jug.global_position + dir * 17.0
-	var a = juego.crear_animal("alfa", juego.mundo.suelo(p.x, p.z))
+	var p := _donde_se_vea()
+	var a = juego.crear_animal("alfa", p)
 	a.fijo = true
 	a.mirar(jug.global_position)
 	a.animar("idle", 0.8)
 	Estado.son3d("grunido1", a.global_position, 6.0, 0.7)
 	juego.hud.cine = true
 	var t := create_tween()
-	t.tween_method(func(k): jug.mirar_a(jug.global_position + Vector3(0, 1.5, 0) + (-jug.cam.global_basis.z * Vector3(1, 0, 1)).normalized().slerp((a.global_position + Vector3(0, 1.3, 0) - jug.global_position - Vector3(0, 1.5, 0)).normalized(), k) * 10.0), 0.0, 1.0, 1.6)
+	t.tween_method(func(k): jug.mirar_a(jug.global_position + Vector3(0, 1.5, 0) + (-jug.cam.global_basis.z * Vector3(1, 0, 1)).normalized().slerp((a.global_position + Vector3(0, 1.3, 0) - jug.global_position - Vector3(0, 1.5, 0)).normalized(), k) * 10.0), 0.0, 1.0, 1.1)
+	# cámara propia: primero sobre el hombro, luego de cerca
+	var cam := Camera3D.new()
+	juego.add_child(cam)
+	cam.far = jug.cam.far
+	var ojos: Vector3 = p + Vector3(0, 1.2, 0)
+	var desde := _ojo_escena(p)
+	var inicio: Transform3D = jug.cam.global_transform
+	var fin := Transform3D(Basis(), desde).looking_at(ojos, Vector3.UP)
+	cam.global_transform = inicio
+	cam.fov = jug.cam.fov
+	cam.make_current()
+	var tc := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tc.tween_method(func(k): cam.global_transform = inicio.interpolate_with(fin, k), 0.0, 1.0, 1.4)
+	tc.parallel().tween_property(cam, "fov", 40.0, 1.4)
 	juego.hud.decir("Ahí estás.", 3)
 	await get_tree().create_timer(4.0, false).timeout
+	var cerca: Vector3 = p + (desde - p).normalized() * 5.2
+	cerca.y = maxf(p.y + 1.0, juego.mundo.altura(cerca.x, cerca.z) + 0.6)
+	cam.global_transform = Transform3D(Basis(), cerca).looking_at(ojos, Vector3.UP)
 	a.animar("roar", 0.75)
 	Estado.son3d("rugido", a.global_position, 8.0)
-	jug.temblar(2.0)
 	await get_tree().create_timer(2.2, false).timeout
+	cam.global_transform = fin
 	a.fijo = false
 	a.estado = "huye"
 	a._espera = 60.0
 	juego.hud.decir("Pudo matarme. ¿Por qué no lo hizo?", 5)
 	await get_tree().create_timer(1.6, false).timeout
+	jug.cam.make_current()
+	cam.queue_free()
 	juego.hud.cine = false
 	jug.libre = true
 	_escena = false
@@ -620,7 +795,7 @@ func _despues() -> void:
 		_alfa.queue_free()
 	_alfa = null
 	if Estado.partida.final == "antidoto":
-		get_tree().call_group("cristales", "hide")
+		_sin_cristales()
 		for a in juego.animales.duplicate():
 			if a.t.get("mutante", false) and a.ser == null:
 				juego.quitar_animal(a)
@@ -690,6 +865,18 @@ func _radio(p: Vector3) -> void:
 	u["usar"] = func(): _hablar()
 	juego.interactivos.append(u)
 
+func ines_habla() -> bool:
+	# ya la conoces, y no le has quitado al Primero
+	return paso() > 9 and Estado.partida.final != "caza"
+
+func _voz_antena(i: int) -> void:
+	if ines_habla():
+		juego.hud.platica([["Inés", ["¡Te veo! Bueno, veo un puntito verde. Hola, puntito.", "Mi mamá subió esa antena sola. Tenía miedo a las alturas.", "Desde ahí se escucha el río. Déjame oírlo un momento."][i]]])
+	elif Estado.partida.final == "caza":
+		juego.hud.platica([["", "La luz cambió a verde. Sé que del otro lado alguien la vio. Nadie dijo nada."]])
+	else:
+		juego.hud.platica([["Radio", ["...frecuencia de siempre... si alguien...", "...once años... ¿me escuchan?...", "...mamá, soy yo otra vez..."][i]], ["", ["Una voz de mujer, entre la estática. No me oye.", "Otra vez esa voz. Llama a alguien, y nadie contesta.", "Se cortó. Debe haber una radio de verdad en alguna parte."][i]]])
+
 func _hablar() -> void:
 	Estado.son("radio", -4)
 	var hud = juego.hud
@@ -698,12 +885,34 @@ func _hablar() -> void:
 		return
 	if paso() == 9:
 		_avanzar()
-		hud.platica([["Radio", "...aquí Inés Montiel, en la frecuencia de siempre. Once años llamando. Si alguien me escucha..."], ["Tú", "Te escucho."], ["Inés", "¿Quién habla? ¿Dónde está mi mamá?"], ["Tú", "Aquí no hay nadie desde hace mucho. Dejó su bitácora."],
-			["Inés", "...El cachorro que menciona dormía a los pies de mi cama. Yo le puse Primero."], ["Tú", "Mi hermana tiene la fiebre. ¿El antídoto la cura?"], ["Inés", "Sí. Pero alcanza para uno. Y mientras haya nidos, el agua va a seguir enfermando gente."], ["Inés", "Son tres. Rómpelos y luego hablamos de para quién es."]], func():
+		Estado.partida.cuenta = Estado.partida.nidos.size()
+		# que ningún mutante interrumpa la llamada
+		for a in juego.animales:
+			if a.vivo() and a.t.get("mutante", false) and a.global_position.distance_to(juego.jugador.global_position) < 30.0:
+				a.estado = "huye"
+				a._espera = 12.0
+		var antenas := hechos("radio")
+		var luces := [["Inés", "Entonces fuiste tú. En mi tablero se prendieron luces que llevaban once años apagadas."]] if antenas > 0 else []
+		var faltan := _nidos.size()
+		var orden: Array = [["Inés", "Son tres. Rómpelos y luego hablamos de para quién es."]]
+		if faltan == 0:
+			orden = [["Tú", "Había tres nidos. Ya los rompí."], ["Inés", "¿Tú solo? ...Entonces falta el antídoto. Tres muestras y cuatro hierbas azules. Luego hablamos de para quién es."]]
+		elif faltan < 3:
+			orden = [["Tú", "Ya rompí %s." % ("uno" if faltan == 2 else "dos")], ["Inés", "Entonces %s. Rómpelos y luego hablamos de para quién es." % "quedan dos" if faltan == 2 else "Entonces queda uno. Rómpelo y luego hablamos de para quién es."]]
+		hud.platica([["Radio", "...aquí Inés Montiel, en la frecuencia de siempre. Once años llamando. Si alguien me escucha..."], ["Tú", "Te escucho."], ["Inés", "¿Quién habla? ¿Dónde está mi mamá?"], ["Tú", "Aquí no hay nadie desde hace mucho. Dejó su bitácora."]] + luces + [["Inés", "...El cachorro que menciona dormía a los pies de mi cama. Yo le puse Primero."], ["Tú", "Mi hermana tiene la fiebre. ¿El antídoto la cura?"], ["Inés", "Sí. Pero alcanza para uno. Y mientras haya nidos, el agua va a seguir enfermando gente."]] + orden, func():
 				empezar_encargo("radio")
 				empezar_encargo("agua")
 				if "oeste" in Estado.partida.notas:
 					empezar_encargo("carta"))
+		return
+	if Estado.partida.final == "caza":
+		if Estado.partida.encargos.has("carta"):
+			hud.platica([["Tú", "Inés. No cuelgues. Encontré una carta de tu mamá."], ["Tú", "\"Tu cachorro creció. Cuando canto lo que te cantaba a ti, se acuesta y cierra los ojos\"."], ["Inés", "..."], ["Inés", "Gracias por leérmela. No vuelvas a llamar."]])
+			cumplir("carta", 0)
+		elif "carta" in Estado.partida.encargos_hechos:
+			hud.decir("Solo estática. Del otro lado ya no hay nadie.", 5)
+		else:
+			hud.decir("La luz de la radio parpadea. Es ella. Bajo el volumen.", 5)
 		return
 	if Estado.partida.encargos.has("carta"):
 		hud.platica([["Tú", "Encontré una carta de tu mamá. Dice: \"Inés: el valle es hermoso. Quise que lo vieras y no supe cuidarlo\"."], ["Tú", "\"Tu cachorro creció. Cuando canto lo que te cantaba a ti, se acuesta y cierra los ojos\"."], ["Inés", "..."], ["Inés", "Gracias. Llevaba once años preguntándome si se acordaba de mí."]])
@@ -758,7 +967,8 @@ func cumplir(id: String, i: int) -> void:
 	juego.hud.aviso("ENCARGO CUMPLIDO", e[0], e[1])
 	juego.hud.aviso("RECOMPENSA", e[4], "upgrade")
 	if id == "radio":
-		juego.hud.platica([["Inés", "Puedo ver el valle entero. Es... es como en las fotos de mi mamá."], ["Inés", "Te voy marcando las manadas en el mapa."]])
+		if ines_habla():
+			juego.hud.platica([["Inés", "Puedo ver el valle entero. Es... es como en las fotos de mi mamá."], ["Inés", "Te voy marcando las manadas en el mapa."]])
 	if Estado.partida.sigue == id:
 		Estado.partida.sigue = ""
 		for k in Estado.partida.encargos:
@@ -816,7 +1026,7 @@ func _poner_encargos() -> void:
 			luz.light_color = Color(0.4, 1, 0.6)
 			Estado.son("radio", -2)
 			revelar(p, 250.0)
-			juego.hud.platica([["Inés", ["¡Te veo! Bueno, veo un puntito verde. Hola, puntito.", "Mi mamá subió esa antena sola. Tenía miedo a las alturas.", "Desde ahí se escucha el río. Déjame oírlo un momento."][i]]])
+			_voz_antena(i)
 			cumplir("radio", i), 3.4)
 	# barriles que gotean
 	var cb := [Vector2(125, 110), Vector2(190, 330), Vector2(330, 120), Vector2(70, 250)]
