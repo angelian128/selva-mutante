@@ -14,6 +14,7 @@ static func hojas(textura: String, copa := 0.0, viento := 1.0, tinte := Color.WH
 		m.set_shader_parameter("viento", viento)
 		m.set_shader_parameter("tinte", tinte)
 		m.set_shader_parameter("luz", luz)
+		m.set_shader_parameter("apaga", 1.0 if Estado.movil else 0.0)
 		var nr := "res://" + textura.replace(".webp", "_n.webp")
 		if textura.begins_with("plantas/") and not Estado.movil and ResourceLoader.exists(nr):
 			m.set_shader_parameter("relieve", load(nr))
@@ -126,8 +127,9 @@ static func arbol(semilla: int, alto: float, tipo: int, lod: int) -> ArrayMesh:
 	for c in copas:
 		centro += c[0]
 	centro /= copas.size()
-	var por: int = [58, 20, 8][lod]
-	var tam: float = alto * [0.042, 0.068, 0.112][lod]
+	# en el celular las copas cercanas llevan más racimos y más chicos: con pocos y grandes se veían como parches
+	var por: int = [58, 32 if Estado.movil else 20, 12 if Estado.movil else 8][lod]
+	var tam: float = alto * [0.042, 0.056 if Estado.movil else 0.068, 0.094 if Estado.movil else 0.112][lod]
 	for c in copas:
 		for k in por:
 			var d := Vector3(r.randfn(), r.randfn() * 0.62, r.randfn()).normalized()
@@ -281,6 +283,7 @@ static func mat_lejano() -> ShaderMaterial:
 		m.shader = load("res://shaders/lejano.gdshader")
 		m.set_shader_parameter("tex", load("res://texturas/lejos.webp"))
 		m.set_shader_parameter("relieve", load("res://texturas/lejos_n.webp"))
+		m.set_shader_parameter("apaga", 1.0 if Estado.movil else 0.0)
 		_mats["lejano"] = m
 	return _mats["lejano"]
 

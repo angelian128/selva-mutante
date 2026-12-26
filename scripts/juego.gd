@@ -99,6 +99,8 @@ func _ready() -> void:
 	jugador.global_position = mundo.sitios.inicio
 	jugador.vida = minf(Estado.partida.vida, Estado.vida_max())
 	_poner_cosas()
+	if Estado.movil:
+		mundo.penascos(_celdas)
 	manadas = load("res://scripts/manadas.gd").new()
 	manadas.juego = self
 	add_child(manadas)
@@ -198,6 +200,8 @@ func _ambiente() -> void:
 		_amb.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		_amb.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 		_amb.glow_enabled = false
+		# sin luz rebotada la sombra quedaba casi negra: deja pasar una parte del sol
+		_sol.shadow_opacity = 0.74
 		_amb.adjustment_saturation = 1.0
 	var w := WorldEnvironment.new()
 	w.environment = _amb
@@ -328,7 +332,7 @@ func _luz(d: float) -> void:
 	var cont: bool = jugador != null and mundo.contaminado(jugador.global_position)
 	var fc := hor.lerp(Color(0.30, 0.16, 0.42) * maxf(dia, 0.12), 0.38 if cont else 0.0)
 	_amb.fog_light_color = _amb.fog_light_color.lerp(fc, minf(d * 0.8, 1.0) if d < 1 else 1.0)
-	_amb.fog_density = lerpf(_amb.fog_density, 0.0011 + lluvia * 0.004 + (0.002 if cont else 0.0) + tarde * 0.0007, minf(d * 0.6, 1.0))
+	_amb.fog_density = lerpf(_amb.fog_density, (0.0019 if Estado.movil else 0.0011) + lluvia * 0.004 + (0.002 if cont else 0.0) + tarde * 0.0007, minf(d * 0.6, 1.0))
 	_amb.volumetric_fog_density = lerpf(0.0034, 0.012, maxf(lluvia, tarde * 0.6)) + (0.006 if cont else 0.0)
 	_amb.volumetric_fog_albedo = Color(0.9, 0.95, 1.0).lerp(Color(0.75, 0.5, 1.0), 0.4 if cont else 0.0)
 	_t_clima -= d

@@ -141,7 +141,6 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 - **Parecido con Gemini:** en el celular todavía está lejos.
 
 ### Fallas conocidas
-- Sombras casi negras en el suelo del celular.
 - Falta adjuntar el texto de la licencia OFL junto a las letras (ver sección 8).
 - `plantas/grass_medium_01.*` ya no lo usa ningún script.
 
@@ -155,7 +154,7 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 2. Si el número es bajo, fluidez antes que nada.
 3. **Primeros 10 minutos impecables:** que nunca haya duda de qué hacer.
 4. Animaciones del cazador que siguen siendo de la 0.2: quieto, saltar, caer y las piernas al apuntar. Caminar, trotar, correr, agacharse y machete ya se rehicieron (falta que Ángel diga si le gustan).
-5. Selva del celular: suavizar sombras, pasto más tupido, mejores hojas, rocas en lugar de cerros lisos.
+5. Selva del celular: ya van sombras claras, pasto tupido, hojas más finas y rocas en laderas. Falta textura en los cerros grandes y más especies de árboles.
 6. Combate: más enemigos y ataques, jefes con su propia zona (pantano, cueva), más armas.
 7. Mundo: cuevas, cascadas, ruinas, zonas distintas.
 8. Voces y personajes en persona. Física en las caídas (*ragdoll*), que en celular puede costar.
@@ -310,6 +309,7 @@ Se publica en https://angelian128.github.io/selva-mutante/ desde la rama `main` 
 | "Cerrar" y la venda no respondían en iPhone | En iOS cada toque trae un número nuevo; el ratón que Godot imita se atoraba tras cerrar un menú | Los menús leen `InputEventScreenTouch` y `emulate_mouse_from_touch=false`. **No volver a activarlo.** Probar con `navegador.sh ios`, no con toques comunes |
 | No se podía hacer la venda | La fogata gastaba la fibra y nada lo decía | Fibra junto al fuego, rombo que guía, botón iluminado y texto "Te falta" |
 | Tirones en el celular | 14 efectos se preparaban a media partida | `calentar.gd` los dibuja durante la carga. **Todo efecto nuevo debe agregarse ahí** |
+| Tirón al alejarse de una fogata o un nido | Los árboles nunca se ensayaban sin luces cerca, y al borrar las muestras se olvidaban efectos | `calentar.gd` pone el valle en su lugar, apaga todos los focos en la mitad de las vueltas y guarda un uso de cada efecto |
 | Lentitud en el celular | Demasiadas órdenes de dibujo | Perfil propio: de 552 a 229 estando quieto (medido en navegador simulado) |
 | Pasto muy pesado en PC | Un solo bloque que nunca se recortaba | Cuadros con versión ligera de lejos: 47 a 49 % menos triángulos visibles |
 | Codo como manguera | Piel mal repartida entre huesos | `personajes/codo.py` |
