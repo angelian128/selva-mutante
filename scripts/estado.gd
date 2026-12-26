@@ -53,6 +53,11 @@ const PERFIL := [
 	{"lineas": 830.0, "pasto": 11.0, "briznas": 40, "ancho": 1.55, "arbol": 26.0, "arbol_medio": 52.0, "bajas": 0.8, "sombra": 15.0, "suelo": 118.0, "animales": 12, "lejos": 85.0, "aves": 0.34, "vida": 38.0},
 	{"lineas": 1050.0, "pasto": 14.0, "briznas": 52, "ancho": 1.35, "arbol": 44.0, "arbol_medio": 92.0, "bajas": 1.0, "sombra": 26.0, "suelo": 118.0, "animales": 15, "lejos": 125.0, "aves": 0.5, "vida": 52.0}]
 var probando := false
+# la partida y su respaldo: se escribe en NUEVA, y solo si quedó completa pasa a ser la buena
+const PARTIDA := "user://partida.json"
+const NUEVA := "user://partida_nueva.json"
+const ANTERIOR := "user://partida_anterior.json"
+var recuperada := false  # la última carga salió del respaldo
 var movil := OS.has_feature("web") or "--movil" in OS.get_cmdline_user_args()  # versión de navegador: todo más ligero
 var tactil := "--tactil" in OS.get_cmdline_user_args()
 
@@ -102,21 +107,43 @@ func nueva() -> void:
 		"inv": {"madera": 0, "piedra": 0, "fibra": 0, "hierba": 0, "carne": 0, "cuero": 0, "muestra": 0, "flechas": 12, "vendas": 0, "trampas": 0, "antidoto": 0}}
 
 func hay_partida() -> bool:
-	return FileAccess.file_exists("user://partida.json")
+	return [PARTIDA, NUEVA, ANTERIOR].any(FileAccess.file_exists)
 
-func guardar() -> void:
+func _leer(ruta: String) -> Dictionary:
+	# vacío si no está o si quedó a medias
+	if not FileAccess.file_exists(ruta):
+		return {}
+	var j := JSON.new()
+	if j.parse(FileAccess.get_file_as_string(ruta)) != OK or not j.data is Dictionary or not j.data.has("paso"):
+		return {}
+	return j.data
+
+func guardar() -> bool:
 	if probando:
-		return
-	var f := FileAccess.open("user://partida.json", FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(partida))
-
-func cargar() -> bool:
-	var f := FileAccess.open("user://partida.json", FileAccess.READ)
+		return true
+	var texto := JSON.stringify(partida)
+	var f := FileAccess.open(NUEVA, FileAccess.WRITE)
 	if not f:
 		return false
-	var d = JSON.parse_string(f.get_as_text())
-	if not d is Dictionary:
+	f.store_string(texto)
+	f.close()
+	if FileAccess.get_file_as_string(NUEVA) != texto:
+		DirAccess.remove_absolute(NUEVA)
+		return false
+	# una partida dañada nunca reemplaza al respaldo
+	if not _leer(PARTIDA).is_empty():
+		DirAccess.rename_absolute(PARTIDA, ANTERIOR)
+	return DirAccess.rename_absolute(NUEVA, PARTIDA) == OK
+
+func cargar() -> bool:
+	var d := {}
+	recuperada = false
+	for ruta in [PARTIDA, NUEVA, ANTERIOR]:
+		d = _leer(ruta)
+		if not d.is_empty():
+			recuperada = ruta == ANTERIOR
+			break
+	if d.is_empty():
 		return false
 	nueva()
 	if not d.has("version"):

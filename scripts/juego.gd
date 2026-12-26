@@ -143,6 +143,9 @@ func _ready() -> void:
 	hud.cargando = -1.0
 	atrapar_raton()
 	historia.empezar()
+	if Estado.recuperada:
+		Estado.recuperada = false
+		hud.aviso_corto("La última partida se dañó. Sigues desde la anterior")
 
 func atrapar_raton() -> void:
 	if not Estado.tactil:
@@ -1076,8 +1079,10 @@ func guardar() -> void:
 	Estado.partida.pos = [p.x, p.y, p.z]
 	Estado.partida.vida = jugador.vida
 	Estado.partida.hora = hora
-	Estado.guardar()
-	hud.guardado = 2.0
+	if Estado.guardar():
+		hud.guardado = 2.0
+	else:
+		hud.aviso_corto("No se pudo guardar. Revisa si queda espacio")
 
 func perseguido() -> bool:
 	for a in animales:
