@@ -54,6 +54,9 @@ window.fetch=(u,o)=>pide(u==='index.pck'?u+'?v='+version:u==='index.wasm'?u+'?v=
 // el menú avisa si ya se publicó otra versión: se mira al abrir, al volver a la página y cada diez minutos
 const mira=()=>pide('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():version).then(t=>{window.hayNueva=t.trim()!==version},()=>{});
 mira();setInterval(mira,6e5);document.addEventListener('visibilitychange',()=>document.hidden||mira());
+// tope de cuadros: el juego pone window.tope (30 en el celular). Se saltan cuadros enteros de la pantalla, así el paso queda parejo
+{const pinta=window.requestAnimationFrame.bind(window);let antes=0;window.tope=0;
+window.requestAnimationFrame=f=>pinta(function va(t){if(window.tope&&t>antes&&t-antes<1000/window.tope-5)return pinta(va);antes=t;f(t)})}
 // orillas que tapa la cámara del iPhone, para que ningún botón quede debajo
 window.margenes=()=>{const e=document.createElement('div');e.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(e);const c=getComputedStyle(e),r=[c.paddingLeft,c.paddingTop,c.paddingRight,c.paddingBottom].map(parseFloat);e.remove();return r};
 for(const t of['gesturestart','dblclick','contextmenu'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});

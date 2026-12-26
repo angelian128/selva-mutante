@@ -86,7 +86,7 @@ func _ir(p: String) -> void:
 func _ajustes(op: String) -> Array:
 	if op == "GUÍA":
 		return []
-	return super(op).map(func(a): return [a[0], a[1], a[2], {"limite": "Limitar los cuadros gasta menos batería y calienta menos.", "contador": a[3].replace(" (también con F3)", ""), "sensibilidad": "Qué tan rápido gira la cámara al arrastrar el dedo."}.get(a[0], a[3])]) if Estado.tactil else super(op)
+	return super(op).map(func(a): return [a[0], a[1], ["60", "30"] if a[0] == "limite" and Estado.movil else a[2], {"limite": "Con 30 el teléfono trabaja la mitad, se calienta menos y dura más la batería.\nCon 60 se mueve más suave, pero calienta más.", "contador": a[3].replace(" (también con F3)", ""), "sensibilidad": "Qué tan rápido gira la cámara al arrastrar el dedo."}.get(a[0], a[3])]) if Estado.tactil else super(op)
 
 func _draw() -> void:
 	if not Estado.tactil:

@@ -65,6 +65,7 @@ var _enf_rugido := 0.0
 
 func _ready() -> void:
 	Entrada.preparar()
+	Estado.poner_tope(true)
 	_rng.seed = 4242
 	var capa := CanvasLayer.new()
 	add_child(capa)
@@ -150,6 +151,7 @@ func _ready() -> void:
 		await ca.preparar(_avance)
 	await _avance(1.0)
 	listo = true
+	Estado.poner_tope()
 	hud.cargando = -1.0
 	atrapar_raton()
 	historia.empezar()
@@ -282,8 +284,8 @@ func _resolucion(d: float) -> void:
 	_cuadros = 0
 	var tope := DisplayServer.screen_get_refresh_rate()
 	var meta: float = 30.0 if Estado.movil else clampf(tope if tope > 0 else 60.0, 30.0, 60.0)
-	if Engine.max_fps > 0:
-		meta = minf(meta, Engine.max_fps)
+	if int(Estado.config.limite) > 0:
+		meta = minf(meta, [0, 30, 60, 120, 144][int(Estado.config.limite)])
 	var antes := _res
 	if Estado.movil and _res_antes > 0 and fps < _res_antes * 1.05:
 		# el freno no es la imagen: se devuelve la nitidez y no se insiste por un rato
@@ -640,6 +642,9 @@ func _con_las_manos(u: Dictionary) -> void:
 func _process(d: float) -> void:
 	if not listo:
 		return
+	if Estado.movil and not panel.visible:
+		# mientras se lee la introducción sobre negro, la selva de atrás no se dibuja
+		get_viewport().disable_3d = hud._linea >= 0
 	_luz(d)
 	mundo.seguir(jugador.cam.global_position, jugador.global_position, -jugador.cam.global_basis.z)
 	instinto = maxf(0, instinto - d)
