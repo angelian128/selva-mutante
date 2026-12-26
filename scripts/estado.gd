@@ -48,7 +48,7 @@ const RECURSOS := {
 var partida := {}
 var config := {"calidad": 2, "vegetacion": 2, "sombras": 2, "ssao": true, "niebla": true, "vsync": true, "limite": 0, "escala": 100, "fov": 70, "completa": true,
 	"general": 80, "musica": 55, "efectos": 85, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true, "perfil": 0, "contador": false, "botones": 100,
-	"zurdo": false, "lugares": {}}  # lugares: botón -> cuánto lo movió el jugador, en puntos
+	"zurdo": false, "letra": false, "lugares": {}}  # lugares: botón -> cuánto lo movió el jugador, en puntos
 # perfil del celular: lo que cambia entre Fluido y Detallado
 const PERFIL := [
 	{"lineas": 830.0, "pasto": 11.0, "briznas": 40, "ancho": 1.55, "arbol": 26.0, "arbol_medio": 52.0, "bajas": 0.8, "sombra": 15.0, "suelo": 118.0, "animales": 12, "lejos": 85.0, "aves": 0.34, "vida": 38.0},

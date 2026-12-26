@@ -267,7 +267,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba12` 20 en móvil, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, `prueba_recoger` 3 en móvil, `prueba_brujula` 5 en móvil, `prueba_pantano` 23 en móvil, `prueba_camara` 6 en móvil, `prueba_guardado` 15 en móvil, `prueba_botones` 31 en iPhone simulado, `prueba_marca` 9 y `prueba_regreso` 11 en iPhone simulado, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
+**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba12` 20 en móvil, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, `prueba_recoger` 3 en móvil, `prueba_brujula` 5 en móvil, `prueba_pantano` 23 en móvil, `prueba_camara` 6 en móvil, `prueba_guardado` 15 en móvil, `prueba_botones` 31 en iPhone simulado, `prueba_marca` 9, `prueba_regreso` 11 y `prueba_letra` 8 en iPhone simulado, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -284,6 +284,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba_botones` | Mover los botones y el modo zurdo, solo con toques: no se enciman, se guardan y responden en su lugar nuevo |
 | `prueba_marca` | La marca propia del mapa: se pone con un toque, la brújula lleva hasta ella y se quita al llegar |
 | `prueba_regreso` | El resumen al volver tras tres días o más: sale cuando toca, enseña lo que menos se usó y se quita al primer toque |
+| `prueba_letra` | Letra grande (Ajustes, General): ninguna misión con ningún encargo llega a la palanca, la frase más larga cabe con botones de 80 a 120 % y todas las notas entran en su hoja |
 | `prueba_camara` | La cámara no atraviesa los muros de la estación, ni el cazador tapa la pantalla de espaldas a uno |
 | `prueba_recoger` | Lo que se recoge siempre se puede tomar: la fibra junto al fuego, a donde manda la brújula para la venda, y lo que crece cerca de un letrero |
 | `prueba_ruinas` | Las ruinas: subir, cruzar y salir caminando, girar las cabezas, bajar con el piso, premio, nadar más rápido, y que siga abierto al volver |

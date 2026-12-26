@@ -558,12 +558,13 @@ func _nota_dedo() -> void:
 	var n: Array = juego.historia.NOTAS[_leyendo]
 	var an := minf(_x1 - _x0 - 300, 1400)
 	var x := maxf(_x0, (_an - 300 - an) / 2)
-	var alto := fuente("barlow-500").get_multiline_string_size(n[1], HORIZONTAL_ALIGNMENT_LEFT, an - 160, 38).y
+	var tam := que_quepa(n[1], "barlow-500", an - 160, 800, letra(38))
+	var alto := fuente("barlow-500").get_multiline_string_size(n[1], HORIZONTAL_ALIGNMENT_LEFT, an - 160, tam).y
 	var r := Rect2(x, maxf(30, 540 - (alto + 220) / 2), an, minf(alto + 220, 1020))
 	imagen("panel.png", r, Color(0.87, 0.82, 0.69))
 	texto(r.position + Vector2(80, 100), n[0], 50, Color(0.2, 0.12, 0.06))
 	imagen("linea.png", Rect2(r.position + Vector2(72, 112), Vector2(an - 150, 24)), Color(0.45, 0.25, 0.1, 0.8))
-	parrafo(r.position + Vector2(80, 180), n[1], an - 160, 38, Color(0.17, 0.12, 0.08), "barlow-500")
+	parrafo(r.position + Vector2(80, 142 + tam), n[1], an - 160, tam, Color(0.17, 0.12, 0.08), "barlow-500")
 
 # ---------- bestiario ----------
 func _bestiario_dedo() -> void:

@@ -108,6 +108,16 @@ func parrafo(pos: Vector2, s: String, ancho: float, tam := 24, c := Color.WHITE,
 	draw_multiline_string(fu, pos, s, al, ancho, tam, -1, c)
 	return fu.get_multiline_string_size(s, al, ancho, tam).y
 
+static func letra(tam: int) -> int:
+	# el ajuste "Letra grande": para la misión, lo que dicen y las notas
+	return roundi(tam * 1.25) if Estado.config.letra else tam
+
+func que_quepa(s: String, f: String, ancho: float, alto: float, tam: int) -> int:
+	# el tamaño más grande, hasta tam, con el que el párrafo cabe
+	while tam > 20 and fuente(f).get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, ancho, tam).y > alto:
+		tam -= 1
+	return tam
+
 func alfiler(punta: Vector2, r: float, c := MIA) -> void:
 	# la marca que pone el jugador; señala con la punta
 	var o := punta - Vector2(0, r * 2.2)
