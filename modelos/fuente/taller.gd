@@ -2,6 +2,7 @@ extends SceneTree
 # Taller: a partir de los modelos completos saca
 #  modelos/<variante>.scn   especies nuevas (cierva, tapir, pecarí...) con el mismo esqueleto
 #  modelos/ligero/<n>.scn   la versión para celular
+#  modelos/sombra/<n>_<malla>.res   malla gruesa que en el celular solo hace la sombra
 #  modelos/lejos/<n>.res    malla mínima y animación guardada en una textura (cada fila es un cuadro, cada pixel un vértice)
 # Uso: godot --headless --path . -s res://modelos/fuente/taller.gd   (copiar antes a un sitio sin .gdignore)
 
@@ -105,16 +106,32 @@ func _lejos(n: String, base: String) -> void:
 	print("lejos ", n, " ", v.size(), "x", filas, " ", ResourceSaver.save(nm, "res://modelos/lejos/%s.res" % n, ResourceSaver.FLAG_COMPRESS))
 	d.raiz.free()
 
+func _sombra(n: String, base: String) -> void:
+	var d: Dictionary = _mo.crear(base, true)
+	for m in d.lista:
+		if not String(m.name) in ["cuerpo", "cabeza"]: continue
+		var a: Array = _tm.bloque(m.mesh.surface_get_arrays(0), m.mesh, 1500)
+		if n != base: _forma(n, a)
+		for k in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]: a[k] = null
+		var ruta := "res://modelos/sombra/%s_%s.res" % [n, m.name]
+		print(ruta, " ", a[Mesh.ARRAY_INDEX].size() / 3, " ", ResourceSaver.save(_malla(a, null, n), ruta, ResourceSaver.FLAG_COMPRESS))
+	d.raiz.free()
+
 func _initialize():
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://modelos/sombra"))
 	_mo = load("res://scripts/modelo.gd")
 	_tm = load(get_script().resource_path.get_base_dir() + "/taller_malla.gd")
 	var lista := {}
 	for b in BASES: lista[b] = b
 	lista.merge(VARIANTES)
 	var solo := OS.get_environment("SOLO").split(",", false)
-	if solo.is_empty() or "cazador" in solo: _reducir("cazador", "cazador", "res://modelos/ligero/cazador.scn", 9000)
+	var todo := OS.get_environment("SOMBRAS") == ""  # SOMBRAS=1 rehace solo modelos/sombra/
+	if solo.is_empty() or "cazador" in solo: _sombra("cazador", "cazador")
+	if todo and (solo.is_empty() or "cazador" in solo): _reducir("cazador", "cazador", "res://modelos/ligero/cazador.scn", 9000)
 	for n in lista:
 		if not solo.is_empty() and not n in solo: continue
+		_sombra(n, lista[n])
+		if not todo: continue
 		_reducir(n, lista[n], "res://modelos/ligero/%s.scn" % n, 5500 if n != "alfa" else 9000)
 		if n != lista[n]: _reducir(n, lista[n], "res://modelos/%s.scn" % n, 22000)
 		_lejos(n, lista[n])

@@ -70,7 +70,26 @@ static func crear(nombre: String, completo := false) -> Dictionary:
 	for c in ap.get_animation_list():
 		ap.get_animation(c).loop_mode = Animation.LOOP_NONE if c in ["jump", "attack", "attack2", "attack3", "dodge", "dodge_b", "heal", "eat", "roar", "shoot", "fall", "die"] else Animation.LOOP_LINEAR
 	ap.playback_default_blend_time = 0.18
+	if Estado.movil and not completo:
+		_sombras(nombre, lista)
 	return {"raiz": raiz, "mallas": por, "anim": ap, "lista": lista}
+
+static func _sombras(nombre: String, lista: Array) -> void:
+	# en el celular la sombra la hace una malla gruesa: dibujar dos veces la fina costaba y no se notaba
+	for m in lista:
+		var ruta := "res://modelos/sombra/%s_%s.res" % [nombre, m.name]
+		if ResourceLoader.exists(ruta):
+			var s := MeshInstance3D.new()
+			s.name = "sombra_%s" % m.name
+			s.mesh = load(ruta)
+			s.skin = m.skin
+			s.transform = m.transform
+			s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			m.get_parent().add_child(s)
+			s.skeleton = m.skeleton
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif nombre == "cazador" and String(m.name) in ["cuentas", "aros", "plumas"]:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # tan chicos que su sombra no se distingue
 
 static func cazador() -> Dictionary:
 	var d := crear("cazador")
