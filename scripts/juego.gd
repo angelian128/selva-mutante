@@ -12,6 +12,7 @@ var decision
 var historia
 var manadas
 var fauna
+var sonido
 var tactil
 var animales := []
 var cosas := []          # recursos en el suelo
@@ -84,6 +85,9 @@ func _ready() -> void:
 	contador = load("res://scripts/contador.gd").new()
 	capa.add_child(contador)
 	await _avance(0.02)
+	sonido = load("res://scripts/sonido.gd").new()
+	sonido.juego = self
+	add_child(sonido)
 	_ambiente()
 	if not Estado.movil:
 		_hacer_acabado()
@@ -114,6 +118,8 @@ func _ready() -> void:
 	historia.juego = self
 	add_child(historia)
 	historia.montar()
+	if Estado.movil:
+		mundo.matorrales(_celdas, historia.a_la_vista())
 	if Estado.partida.pos.size() == 3:
 		var p: Array = Estado.partida.pos
 		jugador.global_position = Vector3(p[0], maxf(p[1], mundo.altura(p[0], p[2])) + 0.3, p[2])
@@ -342,6 +348,8 @@ func _luz(d: float) -> void:
 	lluvia = move_toward(lluvia, _llueve_meta, d * 0.05)
 	_mojado = move_toward(_mojado, lluvia, d * (0.05 if lluvia > _mojado else 0.012))  # el suelo tarda en secarse
 	RenderingServer.global_shader_parameter_set("lluvia", _mojado)
+	if Estado.movil:
+		RenderingServer.global_shader_parameter_set("luna", 1.0 - smoothstep(0.0, 0.35, dia))  # de noche las hojas pierden el amarillo
 	if _gotas:
 		_gotas.emitting = lluvia > 0.25
 		if _gotas is GPUParticles3D:
@@ -349,8 +357,6 @@ func _luz(d: float) -> void:
 		_gotas.global_position = jugador.cam.global_position + Vector3(0, 9, 0)
 		_bichos.global_position = jugador.global_position + Vector3(0, 1.8, 0)
 		_mat_bichos.albedo_color = Color(1.6, 0.5, 2.4) if cont else (Color(1.6, 2.4, 0.6) if noche() else Color(0.5, 0.43, 0.28))
-	var rio := clampf(1.0 - absf(jugador.global_position.y) / 9.0, 0.0, 1.0) * 0.4
-	Estado.ambiente({"selva_dia": 0.55 * dia * (1.0 - lluvia * 0.7) * (0.45 if cont else 1.0), "selva_noche": 0.6 * (1.0 - dia) * (1.0 - lluvia * 0.6), "agua": rio, "lluvia": lluvia * 0.7})
 
 func _clima_nodos() -> void:
 	_gotas = GPUParticles3D.new()
@@ -646,12 +652,7 @@ func _musica(d: float) -> void:
 			pelea = true
 			break
 	_peleando = 6.0 if pelea else _peleando - d
-	if jefe:
-		Estado.musica("jefe")
-	elif _peleando > 0:
-		Estado.musica("pelea")
-	else:
-		Estado.musica("noche" if noche() else "dia")
+	sonido.musica(d, _peleando > 0)
 
 func _physics_process(d: float) -> void:
 	if not listo:
@@ -755,6 +756,7 @@ func curar() -> void:
 		Estado.son("no", -8)
 		return
 	Estado.son("come", -4)
+	jugador.curarse(con == "vendas")
 	hud.curado = 1.0
 	historia.evento("cura", con)
 
@@ -908,7 +910,7 @@ func _mover_flechas(d: float) -> void:
 			f.n.global_position = r.position - f.v.normalized() * 0.25
 			f.clavada = true
 			f.t = 40.0
-			Estado.son3d("clava", r.position, -4.0)
+			Estado.son3d("clava_suelo" if r.normal.y > 0.6 else "clava_madera", r.position, -2.0)
 			fauna.asustar(r.position, 7.0)
 			var u := {"pos": r.position, "radio": 2.0, "texto": "Recuperar flecha", "activo": true}
 			u["usar"] = func():
@@ -939,7 +941,7 @@ func golpe_machete() -> void:
 	if historia.machete(o + fr * 1.4, fu):
 		dio = true
 	if dio:
-		Estado.son("carne", -2)
+		Estado.son("corte", -2)
 		congelar(120 if jugador.remate else 70)
 		jugador.temblar(1.0 if jugador.remate else 0.5)
 		hud.acierto = 1.0

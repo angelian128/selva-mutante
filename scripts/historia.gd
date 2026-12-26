@@ -421,6 +421,10 @@ func _nido(i: int, p: Vector3) -> void:
 	l.global_position = p + Vector3(0, 2.6, 0)
 	_nidos.append({"i": i, "pos": p, "nodo": n, "vida": 220.0, "luz": l, "aviso": false})
 
+func a_la_vista() -> Array:
+	# lo que ninguna planta debe tapar: lo que se usa y las huellas
+	return juego.interactivos.map(func(u): return u.pos) + _huellas.map(func(h): return h.global_position)
+
 func _hacer_huellas() -> void:
 	_mat_huella = ShaderMaterial.new()
 	_mat_huella.shader = load("res://shaders/huella.gdshader")
@@ -697,7 +701,7 @@ func _encuentro() -> void:
 	a.fijo = true
 	a.mirar(jug.global_position)
 	a.animar("idle", 0.8)
-	Estado.son3d("grunido1", a.global_position, 6.0, 0.7)
+	Estado.son3d("ronca", a.global_position, 8.0, 0.7)
 	juego.hud.cine = true
 	var t := create_tween()
 	t.tween_method(func(k): jug.mirar_a(jug.global_position + Vector3(0, 1.5, 0) + (-jug.cam.global_basis.z * Vector3(1, 0, 1)).normalized().slerp((a.global_position + Vector3(0, 1.3, 0) - jug.global_position - Vector3(0, 1.5, 0)).normalized(), k) * 10.0), 0.0, 1.0, 1.1)

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap;
+global uniform float luna; // celular: 1 de noche, la hoja pierde el amarillo del sol
 // Árbol lejano: una foto que siempre mira a la cámara y trae su relieve, así el sol lo ilumina como si tuviera hojas
 uniform sampler2D tex : source_color, repeat_disable, filter_linear_mipmap;
 uniform sampler2D relieve : repeat_disable, filter_linear_mipmap;
@@ -25,6 +26,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(der * n.x + vec3(0.0, 1.0, 0.0) * n.y + fr * n.z), 0.0)).xyz);
 	vec3 c = t.rgb * mix(vec3(0.82, 0.9, 0.7), vec3(1.12, 1.05, 0.95), v);
 	c = mix(c, vec3(dot(c, vec3(0.45))) * vec3(1.25, 0.45, 1.75), cont * 0.5);
-	c = mix(c, mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(0.92, 1.05, 0.72), c, 0.72) * 0.60, apaga);
-	ALBEDO = c; ROUGHNESS = 0.8; SPECULAR = 0.15; BACKLIGHT = c * mix(vec3(1.0, 0.96, 0.4), vec3(0.55, 0.62, 0.3), apaga); EMISSION = c * cont * vec3(0.10, 0.0, 0.22);
+	c = mix(c, mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(0.78, 1.05, 0.66), c, 0.55) * 0.60, apaga);
+	c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(0.86, 1.0, 0.76), luna * 0.6);
+	ALBEDO = c; ROUGHNESS = 0.8; SPECULAR = 0.15; BACKLIGHT = c * mix(mix(vec3(1.0, 0.96, 0.4), vec3(0.42, 0.58, 0.28), apaga), vec3(0.7, 0.8, 0.5), luna); EMISSION = c * cont * vec3(0.10, 0.0, 0.22);
 }

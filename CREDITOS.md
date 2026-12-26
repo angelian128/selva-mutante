@@ -8,6 +8,8 @@
 - **Movimientos, armas, campamento, estación y nidos:** hechos para este juego con [Bob](https://github.com/Bndrwe/bob) (MIT). Los archivos fuente están en `modelos/fuente/`.
 - **Interior de la estación y tronco marcado:** hechos por código para este juego (`scripts/estacion.gd`, `scripts/historia.gd`).
 - **Árboles, palmas, pasto, cielo y agua:** hechos por código para este juego.
-- **Sonido:** ambiente, rugidos e instinto hechos por código (`modelos/fuente/ambiente.py`). La música y los demás efectos vienen de Cañón Rojo; sus créditos están en ese proyecto.
+- **Animales, insectos y selva:** grabaciones de campo de [iNaturalist](https://www.inaturalist.org) que sus autores dejaron libres (CC0). El tapir, el carpincho y las voces de los mutantes se terminaron por código.
+- **Efectos:** de [OpenGameArt](https://opengameart.org), todos CC0: Fantozzi, TinyWorlds, rubberduck, Kenney, Ogrebane/artisticdude, qubodup, Independent.nu, pauliuw, Darsycho, WuxiaScrub, Thimras y Marwan Antonios. Algunos (fuego, comer, fabricar, viento, piedras) vienen de Cañón Rojo, también de grabaciones CC0. La lista completa, archivo por archivo, está en `modelos/fuente/sonido/fuentes.txt`.
+- **Música:** compuesta para este juego (`modelos/fuente/sonido/musica.py`) con instrumentos grabados de [FreePats](https://freepats.zenvoid.org) (CC0).
+- **Alas, radio, instinto y latido:** hechos por código.
 - **Aves, monos, peces, ranas, tortugas y mariposas:** hechos por código (`modelos/fuente/fauna.py`). Cierva, tapir, pecarí, pantera, ocelote y los mutantes nuevos son variantes de los animales de este juego.
-- **Fauna, avisos de combate y radio:** sonidos hechos por código.

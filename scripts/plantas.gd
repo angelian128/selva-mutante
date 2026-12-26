@@ -151,6 +151,23 @@ static func arbol(semilla: int, alto: float, tipo: int, lod: int) -> ArrayMesh:
 	malla.surface_set_material(1, hojas("texturas/racimos.webp", 1.0, 0.45, [Color(0.78, 0.95, 0.62), Color(0.9, 1.05, 0.75), Color(1.0, 1.0, 0.62)][tipo]))
 	return malla
 
+static func arbusto() -> ArrayMesh:
+	# mata redonda de un metro de radio, con los mismos racimos de las copas
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 22:
+		var a := k * 2.4
+		var sube := (k + 0.5) / 22.0
+		var d := Vector3(cos(a) * sqrt(1.0 - sube * sube), sube, sin(a) * sqrt(1.0 - sube * sube))
+		var p := d * Vector3(0.8, 0.72, 0.8) * r.randf_range(0.75, 1.1) + Vector3(0, 0.12, 0)
+		var n := (d + Vector3(r.randf_range(-0.6, 0.6), r.randf_range(0.0, 0.7), r.randf_range(-0.6, 0.6))).normalized()
+		_racimo(st, p, n, r.randf_range(0.30, 0.46), r.randi() % 4, 0.45 + 0.6 * sube, (d + Vector3(0, 0.5, 0)).normalized(), r)
+	var malla := st.commit()
+	malla.surface_set_material(0, hojas("texturas/racimos.webp", 1.0, 0.45, Color(0.78, 0.95, 0.62)))
+	return malla
+
 static func palma(semilla: int, alto: float, lod: int) -> ArrayMesh:
 	var r := RandomNumberGenerator.new()
 	r.seed = semilla

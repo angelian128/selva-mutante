@@ -1,0 +1,30 @@
+# Grabaciones que usan fabricar.py y musica.py. Todas CC0 (dominio público) salvo que diga otra cosa.
+# Carpeta esperada: <fuentes>/oga/<nombre>/x (los paquetes, abiertos; los sueltos, sin /x), <fuentes>/inat, <fuentes>/fp/<nombre>/x y <fuentes>/viejos (los .mp3 de la versión 0.10: git show 7bc5f46:sonidos/...)
+
+## OpenGameArt (https://opengameart.org/content/...)
+fantozzi   fantozzis-footsteps-grasssand-stone            Fantozzi
+kdd        different-steps-on-wood-stone-leaves-gravel-and-mud  TinyWorlds
+mud        25-cc0-mud-sfx                                 rubberduck
+cien2      100-cc0-sfx-2                                  rubberduck
+agua40     40-cc0-water-splash-slime-sfx                  rubberduck
+cre2       80-cc0-creture-sfx-2                           rubberduck
+madera     100-cc0-metal-and-wood-sfx                     rubberduck
+kenney     50-rpg-sound-effects                           Kenney
+bow        battle-sound-effects                           Ogrebane / artisticdude (varias licencias a elegir; se usa CC0)
+swosh      swish-bamboo-stick-weapon-swhoshes             qubodup
+hits       37-hitspunches                                 Independent.nu
+beasts     monster-or-beast-sounds                        pauliuw
+snarl1, snarl4  monster-snarls                            Darsycho
+perro      dog-grunt                                      qubodup
+trueno     rain-long-thunder                              WuxiaScrub
+river      park-ambiences (el río)                        Thimras
+taiko      cinematic-percussion-loop                      Marwan Antonios
+
+## iNaturalist: grabaciones de campo (https://static.inaturalist.org/sounds/<archivo>), marcadas CC0 por quien las subió
+27607.mp3 tucán · 2258800.wav tucán · 2258769.wav guacamaya · 606337.wav loros · 853973.m4a y 1729119.m4a oropéndola
+332486.m4a tinamú · 857966.wav nictibio · 1682300.m4a y 1847253.mp3 monos aulladores · 155380.mp3 rana herrera
+922620.wav sapo · 557656.mp3 venado · 1590301.mp3 león · 1718954.wav ciervo
+2187147.m4a, 1683228.m4a, 566560.mp3, 1825811.m4a, 2187363.m4a, 1680112.m4a, 1559053.m4a, 1981145.m4a, 2082691.m4a insectos, ranas y monte
+
+## FreePats (https://freepats.zenvoid.org): instrumentos
+kal Kalimba 20190723 · rec Recorder (la versión SFZ+FLAC) 20201205 · arpa ConcertHarp-small 20200702 · xil Xylophone-MediumMallets 20200706 · cla Clarinet 20190818

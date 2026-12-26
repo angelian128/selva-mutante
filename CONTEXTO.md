@@ -153,8 +153,8 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 1. **Saber si ya pudo hacer la venda** y seguir la historia, y **qué número marca el contador** en su iPhone. En PC: F4 dentro de la partida y quedarse quieto 35 segundos.
 2. Si el número es bajo, fluidez antes que nada.
 3. **Primeros 10 minutos impecables:** que nunca haya duda de qué hacer.
-4. Animaciones del cazador que siguen siendo de la 0.2: quieto, saltar, caer y las piernas al apuntar. Caminar, trotar, correr, agacharse y machete ya se rehicieron (falta que Ángel diga si le gustan).
-5. Selva del celular: ya van sombras claras, pasto tupido, hojas más finas y rocas en laderas. Falta textura en los cerros grandes y más especies de árboles.
+4. Animaciones del cazador que siguen siendo de la 0.2: quieto, saltar y la postura base al apuntar. Las demás ya se rehicieron (falta que Ángel diga si le gustan).
+5. Selva del celular: ya van sombras claras, pasto tupido, hojas más finas, rocas en laderas, monte pintado en suelo lejano y cerros (`terreno_movil`), arbustos (`mundo.matorrales`) y hojas sin amarillo de noche (dato global `luna`, solo celular). Los arbustos se apartan de recursos, de lo que se usa y de las huellas (`historia.a_la_vista`). Faltan más especies de árboles.
 6. Combate: más enemigos y ataques, jefes con su propia zona (pantano, cueva), más armas.
 7. Mundo: cuevas, cascadas, ruinas, zonas distintas.
 8. Voces y personajes en persona. Física en las caídas (*ragdoll*), que en celular puede costar.
@@ -189,7 +189,7 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `historia.gd` | Pasos, notas, encargos, consejos, brújula, nidos, jefe, finales |
 | `estacion.gd`, `armar.gd` | Interior de la estación. `armar.gd` junta piezas simples en una malla por material: usarlo para llenar lugares sin gastar órdenes de dibujo |
 | `mundo.gd`, `plantas.gd` | Terreno, agua, selva, pasto; árboles hechos por código |
-| `jugador.gd`, `arquero.gd`, `pies.gd`, `piernas.gd` | Cazador, brazos del arco, pies sobre el terreno, y piernas que andan durante el machetazo |
+| `jugador.gd`, `arquero.gd`, `pies.gd`, `piernas.gd`, `sacude.gd` | Cazador, brazos del arco, pies sobre el terreno, piernas que andan durante el machetazo o de lado al apuntar, y cuerpo que se dobla con los golpes |
 | `animal.gd` | Tipos, vida, conducta y ataques |
 | `inercia.gd`, `mirada.gd` | Curva del cuerpo y cola; cabeza que mira. En ese orden |
 | `manadas.gd`, `fauna.gd` | Animales lejanos como datos; aves, peces y demás |
@@ -212,7 +212,8 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `cazador.pipe`, `props.pipe`, `animales.py`, `uv.py` | Modelos 0.2 y objetos, con Bob |
 | `fauna.py`, `variantes.py`, `hojas.py`, `plantas/veg.py`, `importar.py` | Aves y peces, pieles de variantes, racimos de hojas, plantas aligeradas |
 | `hornear.gd`, `fotos_arbol.gd` | Valle del celular y fotos de árboles lejanos |
-| `ambiente.py`, `sonidos_canon.mjs`, `botones.py` | Sonidos por código, sonidos de Cañón Rojo, botones |
+| `sonido/` | Efectos, animales, ambiente y música, con su lista de grabaciones |
+| `ambiente.py`, `sonidos_canon.mjs`, `botones.py` | Sonidos anteriores (quedan alas, radio e instinto), sonidos de Cañón Rojo, botones |
 | `referencias/` | Imágenes de Gemini, informe, guía y tiras de la 0.7 |
 
 **Convenciones:** en los modelos, el frente es +Z y la izquierda +X. Los nombres del código están en español.
@@ -251,14 +252,14 @@ De las plantillas solo se usan `web_nothreads_release.zip` y `windows_release_x8
 ### Probar
 Desde la carpeta del proyecto, con `G` definida. Los resultados caen en `S` (por omisión `/tmp/selva_pruebas`).
 ```bash
-bash modelos/fuente/pruebas/todas.sh                              # las nueve pruebas, unos 2 min
+bash modelos/fuente/pruebas/todas.sh                              # las siete pruebas, unos 2 min
 bash modelos/fuente/pruebas/corre.sh 110 prueba4.gd 70 --movil    # una sola
 bash modelos/fuente/pruebas/fotos.sh movil inicio,caza 110 --tactil
 bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado en la 0.11:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 25 en móvil, y 0 FALLA. `prueba --movil` falla a veces en "encargos" (también en la 0.7): con muchos animales persiguiendo, el tope del celular impide que aparezca una leyenda.
+**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba_historia` 25 en móvil, y 0 FALLA. `prueba --movil` falla a veces en "encargos" (también en la 0.7): con muchos animales persiguiendo, el tope del celular impide que aparezca una leyenda.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -269,7 +270,10 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba5` | Animaciones nuevas dentro del juego |
 | `prueba6` | Los primeros minutos en un iPhone solo con toques: la guía, la venda, y que en cada menú los botones quepan, no se encimen y se puedan tocar |
 | `prueba7` | Marchas del cazador sin resbalar, tres golpes y piernas que siguen andando |
-| `prueba8` | La historia fuera de orden: recorre corriendo todo el rastro de huellas sin nadar, el Primero a la vista desde 24 lados, nidos y antenas antes de conocer a Inés, y la radio después de cada final |
+| `prueba8` | Sonido y música: pasos según el suelo, voces de animales y música que cambia |
+| `prueba9` | El cazador reacciona: golpes sin dar la espalda, esquivar, curarse, caer vencido y apuntar caminando a los ocho lados |
+| `prueba_historia` | La historia fuera de orden: recorre corriendo todo el rastro de huellas sin nadar, el Primero a la vista desde 24 lados, nidos y antenas antes de conocer a Inés, y la radio después de cada final |
+| `pelea.sh frente,salto,muere` | Retrata esas reacciones dentro del juego, sobre un piso liso |
 | `estudio.sh toma.json` | Retrata animaciones sin cargar el valle (tiras o cuadros para video) |
 | `navegador.sh ios` | Abre y cierra la mochila tres veces con toques como los del iPhone. **Hay que mirar `ios.png`**: arriba el panel, abajo el juego |
 | `navegador.sh partida`, `tirones`, `guarda` | Partida corta, tirones por efectos, y si la partida sobrevive al cambio de dirección |
@@ -319,6 +323,7 @@ Se publica en https://angelian128.github.io/selva-mutante/ desde la rama `main` 
 | Ataques tiesos | Se conservaban animaciones de la 0.2 | Rehechas en `animar/` |
 | Grietas en la piel al doblarse | Al exportar solo caben 4 huesos por punto y se perdía el quinto | `animar/piel.py` junta huesos y reparte el quinto |
 | Vientre y pecho plegados en felinos encogidos | El codo se volteaba al revés y los brazos no tenían piel propia | Bisagra fija en `dos()` de `huesos.py` y `hombros()` en `piel.py` |
+| Al golpearlo de frente daba la espalda | El cuerpo se volteaba hacia donde lo empujaban | Mientras dura el empujón solo voltea si el jugador mueve la palanca (`_golpeado` en `jugador.gd`) |
 | Muertos hundidos 30 cm | La caída no miraba el piso | `apoya()` en `huesos.py`; `mide.py` lo mide |
 | Animales quietos hundidos en laderas | Se quedaban horizontales | `_pegar_suelo(1.0)` en `mirar()` y `preparar()` |
 | Manchas negras en la cara | Se veían caras interiores de la cabeza | Dejar de dibujar las caras de atrás en la cabeza |
@@ -390,11 +395,11 @@ Cañón Rojo instala un programa (`sw.js`) que guarda copias de todo lo que hay 
 | `gemini_*.jpg` | Hechas con Gemini por quien pidió el juego | Solo referencia; no van en el juego |
 
 ### Sonidos
-- **Por código (`ambiente.py`):** agua, alas, aviso, caiman, chapoteo, grunido, guacamaya, instinto, mono, perfecta, radio, rana, rugido, selva_dia, selva_noche, tensa, tucan.
-- **Música** (`musica_*.mp3`) **y frases** (`f_*.mp3`): compuestas para Cañón Rojo con instrumentos de [FreePats](https://freepats.zenvoid.org/) (CC0).
-- **Los demás efectos** (pasos, arco, flechas, machete, cristal, fuego, lluvia, viento, truenos, grillos, menús): recortados de Cañón Rojo, que mezcla grabaciones **CC0** de [OpenGameArt](https://opengameart.org/): "100 CC0 SFX", "100 CC0 SFX #2", "80 CC0 creature SFX", "80 CC0 RPG SFX", "100 CC0 metal and wood SFX" y "40 CC0 water/splash/slime SFX" de rubberduck; "50 RPG sound effects" de Kenney; y "Wind", "Crickets Ambient Noise", "Fire Crackling", "Rain (loopable)" y "Wolf monster sound". `corazon.mp3` está hecho por código.
-
-La receta exacta de cada efecto está en `arte/efectos.py` y la música en `arte/musica.py`, ambos en el repositorio de Cañón Rojo.
+- `sonidos/` lo arman `modelos/fuente/sonido/fabricar.py` (efectos, animales y ambiente) y `musica.py` (música y frases), desde grabaciones **CC0** listadas en `fuentes.txt`. Los pocos `.mp3` que quedan son de antes.
+- `scripts/sonido.gd` decide qué se oye: ambiente según hora, lluvia y lugar; pasos según el suelo; voz de cada animal (`VOCES`); y la música. Explorar suena 80 segundos y luego descansa; peligro, pelea y jefe entran al compás.
+- Un animal nuevo necesita su línea en `VOCES`. Las variantes se llaman `nombre`, `nombre1`, `nombre2`... y nunca se repite la misma dos veces seguidas.
+- En el navegador cada segundo de sonido ocupa unos 0.38 MB ya descomprimido, sin importar cuánto pese el archivo: cuidar la **duración**. `node modelos/fuente/pruebas/sonido.js <dirección>` lo mide.
+- `modelos/fuente/pruebas/oir.sh` graba lo que de verdad sale del juego.
 
 ---
 
