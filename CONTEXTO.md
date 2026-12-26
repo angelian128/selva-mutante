@@ -187,6 +187,7 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `estado.gd` | Siempre cargado. Partida, habilidades, recetas, configuración, perfiles, sonido. `Estado.movil` y `Estado.tactil` |
 | `juego.gd` | Une todo: luz, clima, combate, objetos, guardado |
 | `historia.gd` | Pasos, notas, encargos, consejos, brújula, nidos, jefe, finales |
+| `estacion.gd`, `armar.gd` | Interior de la estación. `armar.gd` junta piezas simples en una malla por material: usarlo para llenar lugares sin gastar órdenes de dibujo |
 | `mundo.gd`, `plantas.gd` | Terreno, agua, selva, pasto; árboles hechos por código |
 | `jugador.gd`, `arquero.gd`, `pies.gd`, `piernas.gd`, `sacude.gd` | Cazador, brazos del arco, pies sobre el terreno, piernas que andan durante el machetazo o de lado al apuntar, y cuerpo que se dobla con los golpes |
 | `animal.gd` | Tipos, vida, conducta y ataques |
@@ -259,7 +260,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
+**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba_historia` 25 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -272,6 +273,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba7` | Marchas del cazador sin resbalar, tres golpes y piernas que siguen andando |
 | `prueba8` | Sonido y música: pasos según el suelo, voces de animales y música que cambia |
 | `prueba9` | El cazador reacciona: golpes sin dar la espalda, esquivar, curarse, caer vencido y apuntar caminando a los ocho lados |
+| `prueba_historia` | La historia fuera de orden: recorre corriendo todo el rastro de huellas sin nadar, el Primero a la vista desde 24 lados, nidos y antenas antes de conocer a Inés, y la radio después de cada final |
 | `pelea.sh frente,salto,muere` | Retrata esas reacciones dentro del juego, sobre un piso liso |
 | `prueba10` | Peleas justas: turnos, estación, aturdidos, los del Primero, leyendas y nidos con el valle lleno |
 | `prueba11` | Ataques de cada mutante (embestida, onda, escupitajo, salto), piara, manada y crías |
