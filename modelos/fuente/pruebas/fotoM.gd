@@ -36,6 +36,7 @@ func _initialize():
 			"estacion": ir(s.estacion + Vector3(-9, 0, 15), s.estacion + Vector3(1, 2, 0))
 			"morado": ir(g.mundo.seco(230, 70), Vector3(230, 0, 170))
 			"nido": var q = g.mundo.sitios.nidos[1]; ir(q + Vector3(8, 0, 6), q + Vector3(0, 1, 0))
+			"cerro": g.jugador.libre = false; ir(Vector3(-130, 0, -330), Vector3(-160, 25, -400))
 			"alto": g.jugador.libre = false; ir(Vector3(-60, 0, -200), Vector3(0, 30, 0)); g.jugador.global_position.y += 45
 			"manada", "aves", "capi":
 				var ss = null; var md := 1e9

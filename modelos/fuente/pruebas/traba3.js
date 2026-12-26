@@ -1,5 +1,5 @@
 // Perfil del juego en el navegador. Mide por cuadro: ms de procesador, programas de GPU que se arman, bytes subidos y órdenes.
-// uso: node traba.js <salida.json> [carpeta] 
+// uso: node traba3.js <salida.json>
 const {chromium}=require('playwright'),fs=require('fs');(async()=>{
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const c=await b.newContext({viewport:{width:640,height:296},deviceScaleFactor:1,isMobile:true,hasTouch:true});const p=await c.newPage();const e=[];
@@ -12,7 +12,9 @@ await p.goto('http://127.0.0.1:8123/jugar/');await p.waitForFunction(()=>documen
 const tt=(t,l)=>s.send('Input.dispatchTouchEvent',{type:t,touchPoints:l}),W=t=>p.waitForTimeout(t),fase=n=>p.evaluate(n=>{M.fase=n},n);const K=.7585,xy=(x,y)=>({x:x*K,y:y*K});
 const tocar=async(x,y,ms=140)=>{await tt('touchStart',[{...xy(x,y),id:1}]);await W(ms);await tt('touchEnd',[])};
 await fase('menu');await W(500);await tocar(170,287);await fase('cargando');
-for(let i=0;i<10;i++){await W(900);await tocar(420,120)}await fase('quieto');await W(5000);await p.screenshot({path:process.env.S+'/t_1.png'});
+// pasar toda la introducción: mientras hay letras sobre negro no se está jugando; al terminar aparecen los botones y suben las órdenes
+const D=()=>p.evaluate(()=>M.f.at(-1)[4]);await p.waitForFunction(()=>{const l=M.f.slice(-12);return l.length>11&&l[0][4]>150&&l.every(x=>!x[2]&&Math.abs(x[4]-l[0][4])<4)},null,{timeout:80000,polling:250});const d0=await D();for(let i=0;i<40&&await D()<d0+25;i++){await tocar(420,120);await W(600)}
+await fase('empieza');await W(3500);await fase('quieto');await W(2500);await p.screenshot({path:process.env.S+'/t_1.png'});
 await fase('caminar');await tt('touchStart',[{...xy(100,290),id:1}]);await tt('touchMove',[{...xy(100,235),id:1}]);await W(4000);
 await fase('girar');for(let i=0;i<14;i++){await tt(i?'touchMove':'touchStart',[{...xy(100,235),id:1},{...xy(640-i*20,120),id:2}]);await W(250)}await tt('touchEnd',[]);
 await fase('flecha');await tt('touchStart',[{...xy(741,288),id:1}]);await W(1800);await tt('touchEnd',[]);await W(1200);

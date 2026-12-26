@@ -7,6 +7,7 @@ global uniform float lluvia;
 uniform vec4 tinte : source_color = vec4(1.0);
 uniform float viento = 1.0;
 uniform float luz = 0.0;
+uniform float apaga = 0.0; // celular: menos amarillo a contraluz
 uniform float copa = 0.0; // 1 = la normal ya viene orientada hacia afuera de la copa
 varying float v; varying float cont;
 uniform vec3 mancha = vec3(230.0, 170.0, 250.0);
@@ -26,11 +27,12 @@ void fragment() {
 	ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = 0.42;
 	vec3 c = t.rgb * tinte.rgb * mix(vec3(0.82, 0.9, 0.7), vec3(1.12, 1.05, 0.95), v) * mix(1.0, COLOR.r, copa);
 	c = mix(c, vec3(dot(c, vec3(0.45))) * vec3(1.25, 0.45, 1.75), cont * 0.5);
+	c = mix(c, mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(0.92, 1.05, 0.72), c, 0.72) * 0.86, apaga);
 	ALBEDO = c;
 	if (copa > 0.5) { NORMAL = FRONT_FACING ? NORMAL : -NORMAL; }
 	if (con_relieve > 0.5) { NORMAL_MAP = texture(relieve, UV).rgb; NORMAL_MAP_DEPTH = 1.1; }
 	ROUGHNESS = mix(0.6, 0.28, lluvia); SPECULAR = mix(0.13, 0.35, lluvia); // seco: sin destello blanco a contraluz
 	// la luz atraviesa la hoja y sale más amarilla
-	BACKLIGHT = c * vec3(1.25, 1.2, 0.45); AO = mix(1.0, smoothstep(0.1, 0.85, COLOR.r), copa * 0.8); AO_LIGHT_AFFECT = 0.2;
+	BACKLIGHT = c * mix(vec3(1.25, 1.2, 0.45), vec3(0.85, 0.95, 0.4), apaga); AO = mix(1.0, smoothstep(0.1, 0.85, COLOR.r), copa * 0.8); AO_LIGHT_AFFECT = 0.2;
 	EMISSION = c * luz * vec3(0.8, 0.3, 1.4) + c * cont * vec3(0.10, 0.0, 0.22);
 }
