@@ -10,6 +10,7 @@
 - **Árboles, palmas, pasto, cielo y agua:** hechos por código para este juego.
 - **Animales, insectos y selva:** grabaciones de campo de [iNaturalist](https://www.inaturalist.org) que sus autores dejaron libres (CC0). El tapir, el carpincho y las voces de los mutantes se terminaron por código.
 - **Efectos:** de [OpenGameArt](https://opengameart.org), todos CC0: Fantozzi, TinyWorlds, rubberduck, Kenney, Ogrebane/artisticdude, qubodup, Independent.nu, pauliuw, Darsycho, WuxiaScrub, Thimras y Marwan Antonios. Algunos (fuego, comer, fabricar, viento, piedras) vienen de Cañón Rojo, también de grabaciones CC0. La lista completa, archivo por archivo, está en `modelos/fuente/sonido/fuentes.txt`.
+- **Voces:** hechas por computadora con [Piper](https://huggingface.co/rhasspy/piper-voices), español de México. Inés: voz `claude` (Apache 2.0). El cazador: voz `ald` (Unlicense).
 - **Música:** compuesta para este juego (`modelos/fuente/sonido/musica.py`) con instrumentos grabados de [FreePats](https://freepats.zenvoid.org) (CC0).
 - **Alas, radio, instinto, latido y nota de los cristales del pantano:** hechos por código (`modelos/fuente/sonido/nota_cristal.py`, la nota).
 - **Aves, monos, peces, ranas, tortugas y mariposas:** hechos por código (`modelos/fuente/fauna.py`). Cierva, tapir, pecarí, pantera, ocelote y los mutantes nuevos son variantes de los animales de este juego.
