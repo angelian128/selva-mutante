@@ -1,4 +1,4 @@
-# Animaciones del caimán. uso: python3 caiman.py <entrada.glb> <salida.glb>
+# Animaciones del caimán. uso: python3 caiman.py <entrada.glb> <salida.glb> [escupe]
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from huesos import *
 from piel import suaviza
@@ -89,4 +89,14 @@ def hace(s):
         for k in PA: m=1 if k[1]=='l' else -1; o[k+'_c']=(.10*m,(.10+(.05 if k in('al','tr') else -.05)+.05*np.sin(t*9)*np.exp(-t))*w,-.12*w); o[k+'_g']=30*w
         return o
     s.clip('die',1.6,cae)
-if __name__=='__main__': s=Cai(sys.argv[1]); print(sys.argv[1],'%.2f'%s.H); hace(s); suaviza(s.g,None); apoya(s.g,['die','attack','attack2','idle'],1.); s.g.guardar(sys.argv[2])
+def escupe(s):
+    # .6 s de aviso (lo mismo que en animal.gd): alza el cuello y lo infla como globo; luego avienta la cabeza y se desinfla
+    K=curva
+    def f(t):
+        b=K(t,(0,0),(.32,1),(.56,1),(.66,0),(1.5,0)); v=np.sin(t*75)*b*.8
+        o=dict(y=K(t,(0,0),(.4,.16),(.56,.16),(.68,-.10),(1.0,-.08),(1.5,-.1)),z=K(t,(0,0),(.45,-.35),(.56,-.38),(.68,.40),(1.0,.2),(1.5,0)),rp=-11*b,cp=K(t,(0,0),(.4,-17),(.56,-19),(.68,5),(1.0,2),(1.5,0)),np=K(t,(0,0),(.4,-24),(.56,-28),(.67,4),(.85,-3),(1.5,0))+v,kp=K(t,(0,0),(.4,42),(.56,48),(.66,-14),(.85,-4),(1.5,0)),kr=2*v,boca=K(t,(0,0),(.1,10),(.3,0),(.54,2),(.62,46),(.80,40),(1.05,8),(1.5,0)),ty=14*np.sin(t*8),uy=20*np.sin(t*8-1),wy=26*np.sin(t*8-2),tp=10*b)
+        for k in('al','ar'): m=1 if k[1]=='l' else -1; o[k]=(.12*m*b,0,.1*b)
+        return o
+    # la piel del cuello la reparten tres huesos: por eso el suyo crece casi al triple para que se vea hinchado
+    n=46; s.g.infla={'spit':('neck',[1+1.9*K(i/FPS,(0,0),(.12,.05),(.30,.55),(.50,1),(.57,1.05),(.68,.05),(.85,0),(1.5,0))+.03*np.sin(i*2.2)*(.25<i/FPS<.58) for i in range(n)])}; s.clip('spit',1.5,f)
+if __name__=='__main__': s=Cai(sys.argv[1]); print(sys.argv[1],'%.2f'%s.H); hace(s); escupe(s) if 'escupe' in sys.argv[3:] else None; suaviza(s.g,None); apoya(s.g,['die','attack','attack2','idle'],1.); s.g.guardar(sys.argv[2])

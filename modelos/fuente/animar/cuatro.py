@@ -1,5 +1,5 @@
 # Animaciones de los animales de cuatro patas (felinos, venado, carpincho y sus parientes).
-# uso: python3 cuatro.py <entrada.glb> <salida.glb> felino|venado|robusto
+# uso: python3 cuatro.py <entrada.glb> <salida.glb> felino|venado|robusto [golpes especiales: embiste,pisa,salta]
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from huesos import *
 from piel import suaviza
@@ -63,16 +63,17 @@ def anda(s,e):
     s.clip(e.get('n','walk'),dur,f,True); print('   velocidad natural %.2f m/s'%(L*s.H/dur))
 def corre(s,e):
     dur=.6; fel=s.c=='felino'; rob=s.c=='robusto'; ap=.24 if not rob else .27; bar=1.18 if fel else (1.2 if rob else 1.12); fl=16 if fel else (7 if rob else 9)
+    nb,kb=e.get('cabeza',(0,0)); fl*=.6 if nb else 1  # embiste: cabeza abajo y lomo firme
     def f(t):
         p=t/dur; o={}
         for k,q in(('tl',0),('tr',.09),('ar',.45),('al',.57)):
             r,g=paso(p-q,bar,ap,(.34 if k[0]=='a' else .27),(105 if k[0]=='a' else 58),44); o[k]=r; o[k+'_g']=g
         a=pi2*p; en=np.cos(a-pi2*.9)  # 1 = encogido, -1 = estirado
-        o.update(y=-.10+.06*np.cos(2*a-pi2*.76)+(.03 if not fel else 0),z=.03*np.sin(a),rp=-4+(9 if fel else 7)*np.sin(a-pi2*.42)-fl*.55*en,sp=fl*.85*en,cp=fl*.45*en,np=-fl*.42*en-5*np.sin(a-pi2*.42)+(6 if fel else 8),kp=-fl*.3*en-4*np.sin(a-pi2*.42)-(3 if fel else 5),
+        o.update(y=-.10+.06*np.cos(2*a-pi2*.76)+(.03 if not fel else 0)-(.05 if nb else 0),z=.03*np.sin(a),rp=-4+(9 if fel else 7)*np.sin(a-pi2*.42)-fl*.55*en,sp=fl*.85*en,cp=fl*.45*en,np=-fl*.42*en-5*np.sin(a-pi2*.42)+(6 if fel else 8)+nb,kp=-fl*.3*en-4*np.sin(a-pi2*.42)-(3 if fel else 5)+kb,
             ry=2.5*np.sin(a),sy=-2.2*np.sin(a),rr=2*np.sin(a+.5),cr=-2*np.sin(a),ny=1.5*np.sin(a),
             tp=(42 if fel else 62 if not rob else 5)+14*np.sin(a-1.2),up=(38 if fel else 12)+18*np.sin(a-2.4),ty=6*np.sin(a),uy=9*np.sin(a-1.2))
         return o
-    s.clip('run',dur,f,True,(3.2,.45)); print('   velocidad natural %.2f m/s'%(bar*s.H/(ap*dur)))
+    s.clip(e.get('n','run'),dur,f,True,(3.2,.45)); print('   velocidad natural %.2f m/s'%(bar*s.H/(ap*dur)))
 def quieto(s):
     fel=s.c=='felino'
     def f(t):
@@ -125,7 +126,7 @@ def golpes(s):
             for k,m,r in(('al',1,0),('ar',-1,.05)): o[k]=K(t,(0,(0,0,0)),(.30+r,(0,0,0)),(.40+r,(.04*m,.12,.24)),(.50+r,(.06*m,0,.42)),(.84,(.06*m,0,.42)),(.95+r,(0,.09,.16)),(1.05+r,(0,0,0)),(1.12,(0,0,0))); o[k+'_g']=K(t,(0,0),(.30+r,15),(.40+r,50),(.50+r,-4),(.84,6),(.95+r,40),(1.05+r,0))
             for k,m in(('tl',1),('tr',-1)): o[k]=(.03*m*np.sin(np.pi*min(t/1.1,1)),0,0); o[k+'_g']=K(t,(0,0),(.30,0),(.52,26),(.75,14),(1.1,0))
             return o
-        s.clip('attack',D,salto,False,(2.4,.4)); s.clip('attack2',D,zarpa,False,(2.4,.4)); s.clip('attack3',D,muerde,False,(2.4,.4))
+        s.salto=salto; s.clip('attack',D,salto,False,(2.4,.4)); s.clip('attack2',D,zarpa,False,(2.4,.4)); s.clip('attack3',D,muerde,False,(2.4,.4))
         def ruge(t):
             v=np.exp(-((t-.85)/.38)**4)*np.sin(t*62); e=K(t,(0,0),(.35,-.4),(.6,1),(1.15,1),(1.6,0))
             o=dict(y=-.10*e,z=.05*e,rp=3*e,sp=K(t,(0,0),(.35,6),(.6,-3),(1.6,0)),cp=5*e,np=K(t,(0,0),(.35,14),(.62,-26),(1.1,-20),(1.6,0))+v*1.2,kp=K(t,(0,0),(.35,10),(.62,-18),(1.1,-12),(1.6,0))+v*1.2,ny=K(t,(0,0),(.6,-10),(1.1,12),(1.6,0)),kr=v*2.2,ty=18*np.sin(t*7),uy=26*np.sin(t*7-1),tp=26*max(e,0))
@@ -148,5 +149,44 @@ def golpes(s):
             for k,m in(('tl',1),('tr',-1)): o[k]=K(t,(0,(0,0,0)),(.1,(.03*m,0,.0)),(1.1,(0,0,0)))
             return o
         s.clip('attack',D,corna,False,(3,.4)); s.clip('attack2',D,patea,False,(3,.4))
+def especiales(s,cuales):
+    # golpes especiales de los mutantes. Lo primero es el aviso, y dura lo mismo que en animal.gd (_elegir_especial): si cambia allá, cambia aquí
+    c=s.c; K=curva; fel=c=='felino'; cab={'venado':(50,36),'robusto':(36,26),'felino':(30,-12)}[c]
+    if 'embiste' in cuales:
+        def rasca(t):
+            # .75 s: baja la cabeza, se echa hacia atrás y rasca el suelo dos veces con una mano
+            b=K(t,(0,0),(.26,1),(.75,1)); r=np.exp(-((t-.36)/.05)**2)+np.exp(-((t-.66)/.05)**2)
+            o=dict(y=-.08*b-.02*r,z=K(t,(0,0),(.26,-.16),(.60,-.22),(.75,-.10)),x=.05*b,rp=(4 if not fel else 7)*b,sp=3*b,cp=4*b+2*r,cr=-4*b,np=cab[0]*b*(.9 if c=='venado' else 1)+3*r,kp=cab[1]*b*(1 if c!='robusto' else .55)+3*r,ny=K(t,(0,0),(.3,-5),(.5,5),(.75,0)),kr=K(t,(0,0),(.3,-7),(.5,7),(.75,0)),tp=K(t,(0,0),(.3,34),(.75,46)),ty=14*np.sin(t*17),uy=18*np.sin(t*17-1))
+            o['al']=K(t,(0,(0,0,0)),(.18,(.05,0,.02)),(.75,(.05,0,.02)))
+            o['ar']=K(t,(0,(0,0,0)),(.10,(0,.10,.04)),(.22,(-.02,.34,.38)),(.30,(-.02,.02,.42)),(.42,(-.02,.0,-.12)),(.53,(-.02,.32,.36)),(.60,(-.02,.02,.42)),(.71,(-.02,0,-.10)),(.75,(0,.03,-.08)))
+            o['ar_g']=K(t,(0,0),(.12,50),(.22,60),(.30,5),(.42,34),(.53,60),(.60,5),(.71,34),(.75,36))
+            for k,m in(('tl',1),('tr',-1)): o[k]=K(t,(0,(0,0,0)),(.75,(.03*m,0,0)))
+            return o
+        s.clip('charge',.75,rasca,False,(3,.4)); corre(s,{'n':'ram','cabeza':cab})
+    if 'pisa' in cuales:
+        A=40 if fel else 46
+        def pisa(t):
+            # se para en dos patas, se queda arriba y deja caer todo el peso (toca a los .75 s)
+            o=dict(y=K(t,(0,0),(.14,-.16),(.42,.02),(.60,.04),(.75,-.20),(.92,-.15),(1.15,-.03),(1.55,0)),z=K(t,(0,0),(.14,-.08),(.42,-.20),(.60,-.18),(.75,.08),(1.1,.05),(1.55,0)),rp=K(t,(0,0),(.14,6),(.42,-A),(.60,-A-4),(.75,9),(.92,5),(1.2,0),(1.55,0)),sp=K(t,(0,0),(.14,6),(.42,-9),(.60,-10),(.75,9),(1.2,0),(1.55,0)),cp=K(t,(0,0),(.14,5),(.42,-8),(.60,-9),(.75,9),(1.2,0),(1.55,0)),
+                np=K(t,(0,0),(.14,14),(.42,2),(.60,-8),(.76,30 if not fel else 22),(1.0,6),(1.55,0)),kp=K(t,(0,0),(.42,20),(.60,10),(.76,16),(1.0,-4),(1.55,0)),kr=K(t,(0,0),(.40,-9),(.60,7),(.8,0),(1.55,0)),tp=K(t,(0,0),(.42,-14),(.78,56),(1.55,0)),ty=K(t,(0,0),(.4,16),(.8,-16),(1.55,0)))
+            for k,m,r in(('al',1,0),('ar',-1,.0)):
+                w=.10*np.sin((t-.36)*pi2*3+(m<0)*np.pi)*np.exp(-((t-.5)/.12)**4)  # manotea en el aire
+                o[k]=np.array(K(t,(0,(0,0,0)),(.13,(0,0,0)),(.28,(.03*m,.72,.20)),(.42,(.06*m,1.28*A/46,.30)),(.60,(.06*m,1.36*A/46,.36)),(.68,(.05*m,.72,.48)),(.75,(.05*m,0,.40)),(1.08,(.05*m,0,.36)),(1.22+.06*(m<0),(.02*m,.12,.16)),(1.38+.06*(m<0),(0,0,0)),(1.55,(0,0,0))))+np.array([0,w,w*.6])
+                o[k+'_g']=K(t,(0,0),(.13,25),(.28,105),(.42,95),(.60,80),(.68,25),(.75,-3),(1.08,6),(1.22+.06*(m<0),45),(1.38+.06*(m<0),0),(1.55,0))
+            for k,m in(('tl',1),('tr',-1)): o[k]=K(t,(0,(0,0,0)),(.14,(.05*m,0,.0)),(1.1,(.05*m,0,0)),(1.55,(0,0,0)))
+            return o
+        s.clip('stomp',1.55,pisa,False,(3,.4))
+    if 'salta' in cuales:
+        s.clip('pounce',1.6,brinca(s),False,(2.4,.4))
+def brinca(s):
+    # .65 s agazapado, menea el anca y azota la cola; medio segundo en el aire con las garras por delante; cae y se endereza
+    K=curva
+    def f(t):
+        o=s.salto(float(np.interp(t,(0,.30,.60,.66,.74,.95,1.15,1.28,1.6),(0,.24,.265,.33,.40,.46,.54,.66,1.1)))); b=K(t,(0,0),(.28,1),(.58,1),(.70,0),(1.6,0)); m=np.exp(-((t-.44)/.11)**4)*np.sin((t-.3)*pi2*5.5)
+        o['y']-=.20*b; o['z']-=.10*b; o['rp']-=7*b; o['np']+=16*b; o['kp']-=4*b; o['x']=.05*m; o['ry']=5*m; o['rr']=4*m; o['ty']+=44*np.sin(t*15)*b; o['uy']+=40*np.sin(t*15-1)*b
+        aire=.55*max(0,np.sin(np.pi*(t-.66)/.48)) if .66<t<1.14 else 0.; o['y']+=aire; o['rp']+=aire*26; o['np']-=aire*14  # vuela estirado, no parado
+        for k in PATAS: o[k]=np.array(o[k],float)+np.array([0,aire,0])
+        return o
+    return f
 if __name__=='__main__':
-    s=Bicho(sys.argv[1],sys.argv[3]); print(sys.argv[1],'alto de cadera %.2f, medio ancho %.2f'%(s.H,s.ancho)); anda(s,{}); anda(s,{'n':'stalk','bajo':1.,'largo':1.05}) if s.c=='felino' else None; corre(s,{}); quieto(s); come(s); cae(s); golpes(s); suaviza(s.g,None,CARNE.get(s.c)); apoya(s.g,['die']); s.g.guardar(sys.argv[2])
+    s=Bicho(sys.argv[1],sys.argv[3]); print(sys.argv[1],'alto de cadera %.2f, medio ancho %.2f'%(s.H,s.ancho)); anda(s,{}); anda(s,{'n':'stalk','bajo':1.,'largo':1.05}) if s.c=='felino' else None; corre(s,{}); quieto(s); come(s); cae(s); golpes(s); especiales(s,sys.argv[4].split(',')) if len(sys.argv)>4 else None; suaviza(s.g,None,CARNE.get(s.c)); apoya(s.g,['die','charge','stomp','pounce']); s.g.guardar(sys.argv[2])

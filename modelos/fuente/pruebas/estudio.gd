@@ -17,7 +17,7 @@ func modelo(v: Dictionary) -> Dictionary:
 	var doc := GLTFDocument.new(); var st := GLTFState.new(); doc.append_from_file(v.glb, st); var r: Node3D = doc.generate_scene(st, 60.0); cuadro.add_child(r); mo._limpiar(r)
 	var lista := []; mo._mallas(r, lista); var ref: Dictionary; var mats := {}
 	if v.get("tipo", "") == "": ref = mo.cazador()
-	else: ref = mo.animal(v.tipo, load("res://scripts/animal.gd").TIPOS[v.tipo])
+	else: var k2: Dictionary = load("res://scripts/animal.gd").TIPOS[v.tipo]; ref = mo.animal(k2.modelo, k2)
 	for m in ref.lista:
 		for i in m.mesh.get_surface_count(): mats[m.mesh.surface_get_material(i).resource_name.get_slice(".", 0)] = m.get_surface_override_material(i)
 	ref.raiz.free()
