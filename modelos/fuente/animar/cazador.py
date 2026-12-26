@@ -1,4 +1,4 @@
-# Animaciones del cazador: andar, trotar, correr, agacharse, tres golpes de machete, maroma y salto atrás, vendarse, comer, caer vencido y nado (crol y flotar). uso: python3 cazador.py <entrada.glb> <salida.glb>
+# Animaciones del cazador: quieto, mirar alrededor, apuntar, saltar, caer de alto, andar, trotar, correr, agacharse, tres golpes de machete, maroma y salto atrás, vendarse, comer, caer vencido y nado (crol y flotar). uso: python3 cazador.py <entrada.glb> <salida.glb>
 # Nado: el juego pone los pies del modelo 1.18 m bajo la superficie: aquí el agua está en y = 1.18.
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from huesos import *
@@ -54,7 +54,7 @@ class Cuerpo:
             else: P.pon(a,giro(-v('ax_'+l),-m*v('ay_'+l),m*v('az_'+l))); P.pon(b2,giro(-v('ex_'+l),-m*v('ey_'+l))); P.pon(c,giro(*mu))
             P.pon('fingers_'+l,giro(0,0,-m*f.get('de_'+l,35)))
         return P
-    def clip(s,nom,dur,fn,ciclo=False,blandos=(('ex_l',3.2,.55),('ex_r',3.2,.55),('mp',4,.3),('mr',3,.3))):
+    def clip(s,nom,dur,fn,ciclo=False,blandos=(('ex_l',3.2,.55),('ex_r',3.2,.55),('mp',4,.3),('mr',3,.3)),FPS=FPS):
         n=int(round(dur*FPS)); F=[fn(0. if ciclo and i==n else i/FPS) for i in range(n+1)]
         for k,fr,am in blandos:
             if k in F[0]:
@@ -74,6 +74,55 @@ def marcha(c,nom,T,vel,ap,adel,alto,gc,gl,gs,o):
             b=w*m; k=q('arma') if l=='r' else 1.; d['ax_'+l]=q('ax0')+q('ax')*b*(k or 1.); d['az_'+l]=q('az')-2*b; d['ay_'+l]=q('ay')*max(b,0); d['ex_'+l]=q('ex0')+(q('arco') if l=='l' else 0)+q('ex')*np.cos(a-.55)*m; d['ey_'+l]=q('ey'); d['sz_'+l]=q('sz')*b; d['su_'+l]=q('su')+1.2*l2; d['mu_'+l]=(q('muneca')+6*np.sin(a-.5)*m,0,0); d['de_'+l]=q('dedos',35)
         return d
     c.clip(nom,T,f,True); print('           pisa sin resbalar a %.2f m/s'%vel)
+def quieto(c):
+    # parado: el peso pasa de una pierna a la otra, la rodilla libre se afloja y el pecho respira. Los pies no se despegan
+    T=8.
+    def base(t,peso,res):
+        # peso: +1 cargado en la izquierda, -1 en la derecha. res: -1 a 1, el aire que entra
+        d=dict(pie_l=(.055,0,0,0),pie_r=(-.075,0,0,0),xp_l=.015,xp_r=-.012,yp_l=2,yp_r=-9,ancho=.105,abre_pie=8,rodilla=.16,x=.060*peso,y=-.030-.012*abs(peso)+.003*res,z=-.006,rp=1.5,ry=-3-2*peso,rr=-5.5*peso,
+            sp=1.5-.4*res,sy=2+1.*peso,sr=3.9*peso,cp=1.-1.5*res,cy=1.+1.*peso,cr=3.2*peso,kp=2-.5*res,ky=1.5*peso,kr=-1.2*peso,mp=.5*res,mr=0.)
+        for l,m in(('l',1),('r',-1)): d['ax_'+l]=(5 if l=='r' else 2)-1.2*res-2*m*peso; d['az_'+l]=-7+1.3*res-1.5*m*peso; d['ay_'+l]=4; d['ex_'+l]=(26 if l=='r' else 21)+1.5*res; d['ey_'+l]=12; d['sz_'+l]=2-1.*res; d['su_'+l]=1.6*res-1.2*m*peso; d['mu_'+l]=(5+res,0,0); d['de_'+l]=44
+        return d
+    aire=lambda t: np.sin(pi2*t/4-.6)+.18*np.sin(2*pi2*t/4)
+    carga=lambda t: np.tanh(2.4*np.sin(pi2*t/T))/np.tanh(2.4)
+    def f(t):
+        d=base(t,carga(t),aire(t)); d['ky']+=5*np.sin(pi2*t/T-.9); d['kp']+=1.2*np.sin(2*pi2*t/T+.5); return d
+    def mira(t):
+        # voltea hacia un lado, luego al otro, y se acomoda los hombros antes de volver
+        k=lambda *q:K(t,*q); g=k((0,0),(.25,0),(.75,1),(1.55,1),(2.25,-1),(3.0,-1),(3.6,0),(4.4,0)); h=k((0,0),(3.45,0),(3.75,1),(4.0,.5),(4.4,0)); p=k((0,0),(.6,.7),(1.5,.7),(2.3,-.8),(3.1,-.8),(4.4,0))
+        d=base(t,p,aire(t)*(1-abs(p)*.3)); d['ky']+=46*k((0,0),(.15,0),(.6,1),(1.5,1),(2.1,-1),(2.95,-1),(3.5,0),(4.4,0)); d['cy']+=13*g; d['sy']+=7*g; d['ry']+=3*g; d['kp']+=k((0,0),(.7,-3),(1.5,3),(2.2,-3),(3.0,2),(3.7,7),(4.4,0)); d['kr']+=-3*g
+        for l in 'lr': d['su_'+l]+=11*h; d['sz_'+l]-=9*h; d['ex_'+l]+=10*h+4*abs(g); d['ax_'+l]-=4*h
+        d['cp']-=4*h; return d
+    b=(('ex_l',2.5,.6),('ex_r',2.5,.6)); c.clip('idle',T,f,True,b,12); c.clip('idle_look',4.4,mira,False,b,15)
+def apunta(c):
+    # postura de tiro: de perfil, el pie izquierdo hacia el blanco, el derecho atrás y abierto, rodillas sueltas. El tronco lo acomoda arquero.gd, que espera el pecho al frente
+    def f(t):
+        r=np.sin(pi2*t/4); d=dict(pie_l=(.17,0,0,0),pie_r=(-.21,0,0,0),xp_l=-.02,xp_r=-.05,yp_l=-14,yp_r=-46,ancho=.12,abre_pie=6,rodilla=.0,x=-.012,y=-.085+.004*r,z=-.030,rp=2,ry=-27,rr=0,sp=0,sy=16,cp=-1.*r,cy=11,mp=0.,mr=0.,kp=0,ky=0)
+        for l in 'lr': d['ax_'+l]=30; d['az_'+l]=6; d['ex_'+l]=50; d['ey_'+l]=12; d['mu_'+l]=(0,0,0); d['de_'+l]=60
+        return d
+    c.clip('aim',4.,f,True,(),10)
+def salta(c):
+    # el cuerpo sube 6.9 m/s y baja igual: .726 s. Parado encoge las dos piernas; en carrera se abre en zancada y cae con la izquierda. De muy alto, manotea
+    T=.726
+    def f(t):
+        k=lambda *q:K(t,*q); d=dict(ancho=k((0,.10),(.4,.12),(T,.13)),abre_pie=9,rodilla=.20,x=0.,y=k((0,.03),(.10,.05),(.36,.0),(.60,.02),(T,-.05)),z=k((0,.02),(.3,-.04),(T,-.02)),rp=k((0,3),(.12,-3),(.36,13),(.6,9),(T,11)),ry=k((0,0),(.36,-6),(T,-3)),rr=0.,
+            sp=k((0,2),(.12,-6),(.36,9),(T,7)),cp=k((0,0),(.12,-9),(.36,7),(T,6)),cy=k((0,0),(.36,5),(T,2)),kp=k((0,-6),(.15,-8),(.40,8),(.6,16),(T,12)),mp=0.,mr=0.)
+        d['pie_l']=(k((0,-.02),(.15,-.10),(.36,.10),(.58,.12),(T,.09)),k((0,.0),(.10,.02),(.34,.34),(.58,.07),(T,.0)),k((0,46),(.15,40),(.36,16),(.58,8),(T,0)),0.); d['pie_r']=(k((0,-.06),(.15,-.16),(.36,-.10),(.58,-.05),(T,-.08)),k((0,.0),(.12,.02),(.34,.27),(.58,.06),(T,.0)),k((0,52),(.15,48),(.36,34),(.58,16),(T,4)),0.)
+        for l,m in(('l',1),('r',-1)): d['ax_'+l]=k((0,38),(.13,92 if l=='r' else 78),(.36,58),(.56,30),(T,22)); d['az_'+l]=k((0,4),(.13,16),(.36,34),(.56,40),(T,24)); d['ex_'+l]=k((0,52),(.13,40),(.36,58),(.56,36),(T,44)); d['ey_'+l]=12.; d['su_'+l]=k((0,4),(.13,14),(.5,6),(T,2)); d['sz_'+l]=0.; d['mu_'+l]=(6,0,0); d['de_'+l]=66
+        return d
+    def zancada(t):
+        k=lambda *q:K(t,*q); d=dict(ancho=.07,abre_pie=5,rodilla=.10,x=0.,y=k((0,.02),(.12,.05),(.36,.01),(T,-.06)),z=k((0,.05),(.36,0),(T,-.02)),rp=k((0,12),(.14,4),(.36,10),(.6,14),(T,14)),ry=k((0,-10),(.30,-13),(.60,-10),(T,-6)),rr=k((0,0),(.3,3),(T,0)),
+            sp=k((0,3),(.14,-3),(.4,6),(T,6)),sy=k((0,5),(.3,8),(T,4)),cp=k((0,0),(.14,-6),(.4,5),(T,4)),cy=k((0,12),(.3,17),(.6,13),(T,8)),kp=k((0,0),(.15,-4),(.5,8),(T,8)),mp=0.,mr=0.)
+        d['pie_l']=(k((0,.16),(.14,.36),(.34,.44),(.56,.44),(T,.33)),k((0,.30),(.14,.46),(.34,.40),(.56,.15),(T,.0)),k((0,8),(.14,4),(.36,-2),(.56,-14),(T,-8)),0.)
+        d['pie_r']=(k((0,-.40),(.14,-.54),(.34,-.52),(.56,-.34),(T,-.24)),k((0,.0),(.14,.10),(.34,.26),(.56,.30),(T,.22)),k((0,54),(.14,66),(.34,66),(.56,58),(T,48)),k((0,24),(.12,0)))
+        for l,q in(('l',(-20,-44,-34,-18)),('r',(34,66,52,30))): d['ax_'+l]=k((0,q[0]),(.15,q[1]),(.42,q[2]),(T,q[3])); d['az_'+l]=k((0,2),(.25,16),(.5,24),(T,8)); d['ex_'+l]=k((0,78),(.2,62 if l=='l' else 74),(.5,58),(T,74)); d['ey_'+l]=14.; d['su_'+l]=k((0,2),(.15,9),(T,2)); d['sz_'+l]=k((0,6 if l=='r' else -6),(T,2)); d['mu_'+l]=(k((0,30),(.3,10),(T,28)),0,0); d['de_'+l]=78
+        return d
+    def cae(t):
+        a=pi2*t/.8; d=dict(ancho=.13,abre_pie=12,rodilla=.25,x=0.,y=-.02,z=-.02,rp=14+2*np.sin(a),ry=5*np.sin(a),rr=3*np.cos(a),sp=8,sy=-4*np.sin(a),cp=6-2*np.sin(a),cy=-5*np.sin(a+.3),kp=20,ky=0.,mp=0.,mr=0.)
+        for l,m in(('l',1),('r',-1)):
+            w=a+(0 if m>0 else np.pi); d['pie_'+l]=(.02+.17*np.sin(w),.20+.09*np.cos(w),22+12*np.cos(w),0.); d['ax_'+l]=48+26*np.sin(w+.6); d['az_'+l]=62+18*np.cos(w+.6); d['ex_'+l]=42+14*np.cos(w); d['ey_'+l]=10.; d['su_'+l]=9.; d['sz_'+l]=0.; d['mu_'+l]=(8*np.sin(w),0,0); d['de_'+l]=60
+        return d
+    c.clip('jump',T,f); c.clip('leap',T,zancada); c.clip('air',.8,cae,True)
 def agacha(c):
     # quieto y agachado: un pie adelante, el talón de atrás levantado, respira y mira alrededor
     def f(t):
@@ -197,5 +246,6 @@ if __name__=='__main__':
     marcha(c,'run',18/30,6.6,.24,.33,.30,-8,54,100,dict(ancho=.055,lado=.010,y=-.095,bota=-.034,z=0.,lean=12,cabecea=2,cadera=11,cae=4,pecho=0,hombros=16,mira=5,salta=5,ax0=-10,ax=46,az=-4,ay=16,ex0=88,ex=16,ey=18,sz=8,su=2,muneca=34,arma=.85,dedos=85))
     marcha(c,'crouch_walk',27/30,1.7,.62,.37,.10,-14,42,56,dict(ancho=.11,lado=.030,y=-.30,bota=.012,z=-.02,abre=8,lean=17,cabecea=1,cadera=8,cae=3,pecho=6,hombros=6,mira=5,salta=1,ax0=20,ax=13,az=2,arco=30,ex0=52,ex=8,ey=14,sz=6,muneca=12,dedos=50)); agacha(c)
     for n,Ps in corta(c): filo(g,n,Ps)
+    quieto(c); apunta(c); salta(c)
     d,p=maroma(g); n=int(round(d*60)); g.anims['dodge']=(n/d,[p(i*d/n).fin() for i in range(n+1)]); salta_atras(c); cura(c); vencido(c)
     g.guardar(sys.argv[2],quitar=("aim_walk","shoot"))

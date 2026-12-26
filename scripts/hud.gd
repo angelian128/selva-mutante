@@ -260,7 +260,7 @@ func _draw() -> void:
 	if _cine > 0:
 		franja(-_des.y / _esc - 4, (_des.y / _esc) + 4 + 110 * _cine, Color.BLACK)
 		franja(1080 - 110 * _cine, 110 * _cine + _des.y / _esc + 4, Color.BLACK)
-	var ver: bool = not cine and not juego.panel.visible and not juego.decision.visible and _nota.is_empty() and not caido
+	var ver: bool = not cine and not juego.panel.visible and not juego.decision.visible and not juego.regreso.visible and _nota.is_empty() and not caido
 	if ver:
 		if not t:
 			_brujula()
@@ -393,6 +393,7 @@ func _brujula() -> void:
 		icono(juego.historia.ENCARGOS[Estado.partida.sigue][1], Vector2(x, 88), 27, Color(0.6, 0.9, 1.0))
 		azul_en = _des + Vector2(x, 88 + _baja) * _esc
 	imagen("linea.png", Rect2(660, 58, 600, 20), Color(1, 1, 1, 0.55))
+	var mia = juego.historia.rumbo_mio()
 	for k in 24:
 		var a := k * TAU / 24.0
 		var d := angle_difference(-g, a)
@@ -411,16 +412,26 @@ func _brujula() -> void:
 			l.append([c.pos, "campfire", Color(1, 0.6, 0.3), false])
 	if m != null:
 		l.append([m[0], "", ORO, true])
+	var xm := -999.0  # dónde quedó el rombo de la misión
 	for q in l:
 		var v: Vector3 = q[0] - j
 		var d := angle_difference(-g, atan2(v.x, -v.z))
 		var x := 960 + clampf(d, -1.08, 1.08) * 270
 		if q[3]:
 			rombo(Vector2(x, 86), (12 if Estado.tactil else 9) + 2 * sin(reloj * 4), ORO)
+			xm = x
 			rombo_en = _des + Vector2(x, 86 + _baja) * _esc
 			texto(Vector2(x, 126 if Estado.tactil else 122), "%d m" % int(m[1]), 30 if Estado.tactil else 21, ORO, "rajdhani-700", 1)
 		elif absf(d) < 1.05:
 			icono(q[1], Vector2(x, 88), 24, q[2])
+	if mia != null:
+		var v: Vector3 = mia[0] - j
+		var x := 960 + clampf(angle_difference(-g, atan2(v.x, -v.z)), -1.08, 1.08) * 270
+		alfiler(Vector2(x, 100), 10 if Estado.tactil else 8)
+		# si la misión queda en el mismo rumbo, sus metros van en medio y estos a un lado
+		var lado := 104 if Estado.tactil else 74
+		var junto := absf(x - xm) < lado
+		texto(Vector2(xm + (lado if x >= xm else -lado) if junto else x, 126 if Estado.tactil else 122), "%d m" % int(mia[1]), 30 if Estado.tactil else 21, MIA, "rajdhani-700", 1)
 
 func _mision() -> void:
 	var p: Array = juego.historia.dato()
@@ -552,15 +563,26 @@ func _marcas() -> void:
 		if d > 60:
 			continue
 		var p3: Vector3 = a.centro() + Vector3(0, a.t.alto * 0.7 + 0.45, 0)
-		if cam.is_position_behind(p3):
+		var atras := cam.is_position_behind(p3)
+		var p := Vector2.INF if atras else (cam.unproject_position(p3) - _des) / _esc
+		if a.estado == "alerta" and a.alerta > 0.05:
+			if not p.is_finite() or p.x < 40 or p.x > 1880:
+				# una fiera que te busca fuera de la vista: el ojo aparece del lado donde está
+				if not a.t.has("dano"):
+					continue
+				var v: Vector3 = a.global_position - juego.jugador.global_position
+				var g := angle_difference(-juego.jugador.giro, atan2(v.x, -v.z)) - PI / 2
+				p = Vector2(960, 540) + Vector2.from_angle(g) * 215
+				draw_arc(Vector2(960, 540), 262, g - 0.09, g + 0.09, 8, Color(1, 0.6, 0.2, 0.9), 5, true)
+			# blanco: algo oyó; naranja y rojo: ya casi te descubre
+			var c := HUESO.lerp(Color(1, 0.62, 0.15), smoothstep(0.2, 0.45, a.alerta)).lerp(Color(1, 0.2, 0.1), smoothstep(0.6, 0.95, a.alerta))
+			draw_circle(p, 25, Color(0, 0, 0, 0.45))
+			icono("semi-closed-eye", p, 34, c)
+			draw_arc(p, 25, -PI / 2, -PI / 2 + TAU * minf(a.alerta, 1), 24, c, 5, true)
 			continue
-		var p := (cam.unproject_position(p3) - _des) / _esc
 		if not p.is_finite():
 			continue
-		if a.estado in ["alerta"] and a.alerta > 0.05:
-			icono("semi-closed-eye", p, 34, Color(HUESO.lerp(Color(1, 0.35, 0.1), a.alerta), 0.95))
-			draw_arc(p, 24, -PI / 2, -PI / 2 + TAU * minf(a.alerta, 1), 24, Color(1, 0.6, 0.2), 4, true)
-		elif a.vida < a.vida_total() - 0.5:
+		if a.vida < a.vida_total() - 0.5:
 			draw_rect(Rect2(p - Vector2(36, 3), Vector2(72, 6)), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(p - Vector2(36, 3), Vector2(72 * clampf(a.vida / a.vida_total(), 0, 1), 6)), Color(0.85, 0.2, 0.12))
 

@@ -437,19 +437,22 @@ func _mapa_dedo() -> void:
 		icono("campfire", r.position + Vector2(62, 59), 66, ORO if c.fuego else Color(1, 1, 1, 0.15))
 		cabe(r.position + Vector2(112, 73), c.nombre if c.fuego else "Sin encontrar", r.size.x - 136, 40, HUESO if c.fuego else APAGADO)
 		i += 1
-	_titulo(Vector2(_x0, 710), "SEÑALES")
-	var l := [["", "Tu misión", ORO], ["campfire", "Fogata encendida", ORO], ["crystal-growth", "Nido de cristal", Color(0.8, 0.5, 1)], ["*", "Agua que lastima", Color(0.55, 0.3, 0.72)]]
+	_titulo(Vector2(_x0, 696), "SEÑALES")
+	var l := [["", "Tu misión", ORO], ["campfire", "Fogata encendida", ORO], ["crystal-growth", "Nido de cristal", Color(0.8, 0.5, 1)], ["*", "Agua que lastima", Color(0.55, 0.3, 0.72)], ["+", "Tu marca", MIA]]
 	for k in l.size():
-		var p := Vector2(_x0 + 28 + (k % 2) * (an + 16) / 2, 764 + (k / 2) * 68)
+		var p := Vector2(_x0 + 28 + (k % 2) * (an + 16) / 2, 744 + (k / 2) * 62)
 		if l[k][0] == "":
 			rombo(p, 16, ORO)
 		elif l[k][0] == "*":
 			draw_rect(Rect2(p - Vector2(20, 14), Vector2(40, 28)), l[k][2])
+		elif l[k][0] == "+":
+			alfiler(p + Vector2(0, 22), 13)
 		else:
 			icono(l[k][0], p, 48, l[k][2])
 		texto(p + Vector2(44, 13), l[k][1], 38, HUESO, "rajdhani-500")
-	texto(Vector2(_x0, 930), "Explorado: %d%%" % int(100.0 * Estado.partida.descubierto.size() / 1024.0), 42, ORO)
-	cabe(Vector2(_x0, 982), "Camina para descubrir más. Las antenas abren zonas enteras.", an, 36, Color(0.8, 0.76, 0.68), "barlow-400")
+	texto(Vector2(_x0 + 28 + (an + 16) / 2 - 20, 881), "Explorado: %d%%" % int(100.0 * Estado.partida.descubierto.size() / 1024.0), 38, ORO)
+	cabe(Vector2(_x0, 942), "Toca el mapa para poner tu marca: la brújula te lleva." if Estado.partida.mia.is_empty() else "Toca tu marca para quitarla. Al llegar se quita sola.", an, 40, MIA, "barlow-500")
+	cabe(Vector2(_x0, 994), "Camina para descubrir más. Las antenas abren zonas enteras.", an, 36, Color(0.8, 0.76, 0.68), "barlow-400")
 
 # ---------- misiones ----------
 func _misiones_dedo() -> void:

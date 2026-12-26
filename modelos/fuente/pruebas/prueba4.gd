@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 25
 # Lo que reportó quien juega: venda con el dedo, arco sin flechas, aguante de los animales; y coherencia de cada paso
 var E
 var g

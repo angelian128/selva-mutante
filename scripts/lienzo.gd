@@ -5,6 +5,8 @@ extends Control
 static var _tex := {}
 static var _fuentes := {}
 
+const MIA := Color(0.62, 0.95, 0.5)  # la marca propia, para no confundirla con la misión ni con el encargo
+
 var zonas := []  # [Rect2, id, acción]
 var sobre := ""
 var elegido := ""
@@ -105,6 +107,14 @@ func parrafo(pos: Vector2, s: String, ancho: float, tam := 24, c := Color.WHITE,
 	var fu := fuente(f)
 	draw_multiline_string(fu, pos, s, al, ancho, tam, -1, c)
 	return fu.get_multiline_string_size(s, al, ancho, tam).y
+
+func alfiler(punta: Vector2, r: float, c := MIA) -> void:
+	# la marca que pone el jugador; señala con la punta
+	var o := punta - Vector2(0, r * 2.2)
+	for q in [[r + 4.0, Color(0, 0, 0, 0.75)], [r, c]]:
+		draw_colored_polygon(PackedVector2Array([o + Vector2(-q[0] * 0.9, q[0] * 0.4), o + Vector2(q[0] * 0.9, q[0] * 0.4), punta + Vector2(0, q[0] - r)]), q[1])
+		draw_circle(o, q[0], q[1])
+	draw_circle(o, r * 0.42, Color(0.05, 0.08, 0.05))
 
 func icono(n: String, centro: Vector2, tam: float, c := Color.WHITE) -> void:
 	var t := tex("iconos/%s.svg" % n)

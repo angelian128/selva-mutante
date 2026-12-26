@@ -10,6 +10,7 @@ var panel
 var guia
 var decision
 var mover
+var regreso
 var historia
 var manadas
 var fauna
@@ -88,6 +89,10 @@ func _ready() -> void:
 	mover.juego = self
 	mover.visible = false
 	capa.add_child(mover)
+	regreso = load("res://scripts/regreso.gd").new()
+	regreso.juego = self
+	regreso.visible = false
+	capa.add_child(regreso)
 	contador = load("res://scripts/contador.gd").new()
 	capa.add_child(contador)
 	await _avance(0.02)
@@ -148,9 +153,15 @@ func _ready() -> void:
 	hud.cargando = -1.0
 	atrapar_raton()
 	historia.empezar()
+	if Estado.fuera >= 3.0:
+		regreso.saludar()
 	if Estado.recuperada:
 		Estado.recuperada = false
 		hud.aviso_corto("La última partida se dañó. Sigues desde la anterior")
+
+func tapado() -> bool:
+	# hay una pantalla encima del juego
+	return panel.visible or decision.visible or mover.visible or regreso.visible
 
 func atrapar_raton() -> void:
 	if not Estado.tactil:
@@ -692,6 +703,9 @@ func _physics_process(d: float) -> void:
 		else:
 			cerca.usar.call()
 		cerca = null
+	for a in regreso.CONTROLES:
+		if Input.is_action_just_pressed(a):
+			Estado.partida.usos[a] = Estado.partida.usos.get(a, 0) + 1
 	if Input.is_action_just_pressed("instinto"):
 		usar_instinto()
 	if Input.is_action_just_pressed("curar"):

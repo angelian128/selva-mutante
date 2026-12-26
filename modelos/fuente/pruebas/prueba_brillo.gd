@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 4
 # El brillo de Ajustes llega a la imagen y no se sale de sus límites
 func ok(b, t): print("BIEN " if b else "FALLA ", t)
 func _initialize():

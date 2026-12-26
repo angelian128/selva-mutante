@@ -1,4 +1,5 @@
 extends SceneTree
+# todas: --movil = 5
 # La brújula guía por tierra: sigue corriendo solo lo que marca, sin saber nada más, y cuenta cuánto nada, cuánto topa y si llega
 var E
 var g
