@@ -8,6 +8,7 @@ var jugador
 var hud
 var panel
 var guia
+var decision
 var historia
 var manadas
 var fauna
@@ -77,6 +78,10 @@ func _ready() -> void:
 	panel.juego = self
 	panel.visible = false
 	capa.add_child(panel)
+	decision = load("res://scripts/decision.gd").new()
+	decision.juego = self
+	decision.visible = false
+	capa.add_child(decision)
 	contador = load("res://scripts/contador.gd").new()
 	capa.add_child(contador)
 	await _avance(0.02)
@@ -669,9 +674,6 @@ func _physics_process(d: float) -> void:
 			_recoger(cerca)
 		else:
 			cerca.usar.call()
-		cerca = null
-	elif Input.is_action_just_pressed("usar2") and cerca != null and cerca.has("usar2"):
-		cerca.usar2.call()
 		cerca = null
 	if Input.is_action_just_pressed("instinto"):
 		usar_instinto()

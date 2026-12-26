@@ -70,7 +70,7 @@ var _brinco := 0.0      # velocidad del salto final
 var _rumbo_a := 0.0
 var llamado := false    # lo trajo el Primero: se va cuando él se rinde
 var descansa := 0.0     # acaba de atacar: le deja el turno a otro
-var _ronda := 1.0 if randf() < 0.5 else -1.0  # hacia qué lado rodea mientras espera
+var _ronda := 1.0       # hacia qué lado rodea mientras espera
 var _sin_paso := 0.0    # segundos sin poder llegar al cazador
 var _retirado := false  # ya huyó herido una vez
 
@@ -80,6 +80,7 @@ func preparar(j, que: String, p: Vector3, escala := 0.0) -> void:
 	t = TIPOS[que]
 	vida = t.vida * [0.75, 1.0, 1.35][int(Estado.config.dificultad)] if t.has("dano") else t.vida
 	casa = p
+	_ronda = 1.0 if fposmod(p.x * 3.7 + p.z * 5.3, 2.0) < 1.0 else -1.0
 	position = p
 	_meta = p
 	_rumbo = randf() * TAU
