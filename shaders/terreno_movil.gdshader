@@ -23,14 +23,23 @@ void fragment() {
 	float verde = smoothstep(8.0, 20.0, length(VERTEX)); float mata = smoothstep(0.34, 0.62, n2 * 0.55 + texture(ruido, w.xz * 0.047 + 0.3).r * 0.45);
 	vec3 mt = mix(vec3(0.050, 0.082, 0.024), vec3(0.112, 0.172, 0.046), mata) * (0.65 + pa.g * 3.5);
 	base = mix(base, mt, verde * 0.8);
-	vec3 q = pow(abs(normalize(wn)), vec3(5.0)); q /= q.x + q.y + q.z;
-	vec3 rc = texture(roca, w.zy * 0.16).rgb * q.x + texture(roca, w.xz * 0.16).rgb * q.y + texture(roca, w.xy * 0.16).rgb * q.z;
-	rc = mix(vec3(rc.g), rc, 0.7) * vec3(0.60, 0.55, 0.48) * (0.7 + 0.6 * texture(ruido, vec2(w.y * 0.09 + n * 0.3, n)).r); rc = mix(rc, pa * 0.9, smoothstep(0.55, 0.8, wn.y + (n2 - 0.5) * 0.7 + (n - 0.5) * 0.5) * 0.85);
-	rc = mix(rc * 0.82, mt, smoothstep(0.42, 0.60, mata * 0.45 + wn.y * 0.38 + (n - 0.5) * 0.5) * 0.85); // el monte trepa por los cerros
-	vec3 ar = texture(arena, u).rgb;
-	base = mix(base, ar * vec3(0.40, 0.325, 0.235), smoothstep(0.35, 0.65, tin.g + (n2 - 0.5) * 0.6));
-	base = mix(base, ar * vec3(0.82, 0.74, 0.6), smoothstep(0.35, 0.65, tin.r + (n2 - 0.5) * 0.5));
-	base = mix(base, rc, smoothstep(0.35, 0.6, tin.b + (n2 - 0.5) * 0.4));
+	// arena y piedra solo se leen donde de verdad hay: son 5 de las 12 lecturas de cada punto, y el suelo llena media pantalla.
+	// Dentro de un if el tamaño de la foto se da a mano (dx, dy)
+	vec3 dx = dFdx(w); vec3 dy = dFdy(w);
+	float k_barro = smoothstep(0.35, 0.65, tin.g + (n2 - 0.5) * 0.6); float k_arena = smoothstep(0.35, 0.65, tin.r + (n2 - 0.5) * 0.5); float k_roca = smoothstep(0.35, 0.6, tin.b + (n2 - 0.5) * 0.4);
+	if (k_barro + k_arena > 0.0) {
+		vec3 ar = textureGrad(arena, u, dx.xz * 0.28, dy.xz * 0.28).rgb;
+		base = mix(mix(base, ar * vec3(0.40, 0.325, 0.235), k_barro), ar * vec3(0.82, 0.74, 0.6), k_arena);
+	}
+	if (k_roca > 0.0) {
+		vec3 q = pow(abs(normalize(wn)), vec3(5.0)); q /= q.x + q.y + q.z; vec3 rc = vec3(0.0);
+		if (q.x > 0.02) { rc += textureGrad(roca, w.zy * 0.16, dx.zy * 0.16, dy.zy * 0.16).rgb * q.x; }
+		if (q.y > 0.02) { rc += textureGrad(roca, w.xz * 0.16, dx.xz * 0.16, dy.xz * 0.16).rgb * q.y; }
+		if (q.z > 0.02) { rc += textureGrad(roca, w.xy * 0.16, dx.xy * 0.16, dy.xy * 0.16).rgb * q.z; }
+		rc = mix(vec3(rc.g), rc, 0.7) * vec3(0.60, 0.55, 0.48) * (0.7 + 0.6 * textureLod(ruido, vec2(w.y * 0.09 + n * 0.3, n), 1.0).r); rc = mix(rc, pa * 0.9, smoothstep(0.55, 0.8, wn.y + (n2 - 0.5) * 0.7 + (n - 0.5) * 0.5) * 0.85);
+		rc = mix(rc * 0.82, mt, smoothstep(0.42, 0.60, mata * 0.45 + wn.y * 0.38 + (n - 0.5) * 0.5) * 0.85); // el monte trepa por los cerros
+		base = mix(base, rc, k_roca);
+	}
 	float c = tin.a; float veta = smoothstep(0.47, 0.5, n2) * (1.0 - smoothstep(0.5, 0.53, n2)) * c;
 	base = mix(base, base * vec3(0.62, 0.45, 0.72), c * 0.55);
 	float mojado = max(1.0 - smoothstep(0.1, 1.1, w.y), lluvia * 0.7);

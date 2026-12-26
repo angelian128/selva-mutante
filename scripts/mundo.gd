@@ -6,6 +6,8 @@ const PASO := 2.0
 const N := 513
 const TROZO := 32
 const CELDA := 64.0
+const ATRAS := 22.0
+const RUMBOS := 12
 
 var alturas := PackedFloat32Array()
 var lagos := [Vector3(-190, -140, 85), Vector3(230, 170, 110), Vector3(120, -290, 60), Vector3(-300, 250, 70)]
@@ -41,6 +43,7 @@ var _lejanos: ShaderMaterial
 var _losas := []        # versión móvil: [posición, caja, centro] de cada pieza de suelo
 var _losas_mm := []
 var _mira_losas := Vector3.ZERO
+var _pasto_rumbo := []  # celular: el pasto que se ve hacia cada rumbo
 var _c_losas := Vector3(9999, 0, 0)
 var _pasto_bri := 0
 var _receta := {}   # versión móvil: el valle ya calculado
@@ -816,8 +819,11 @@ func _conjunto(m: Mesh, celdas: Dictionary, lado: float, desde: float, hasta: fl
 	add_child(mi)
 	return {"mm": mm, "nodo": mi, "celdas": celdas, "lado": lado, "desde": desde, "hasta": hasta}
 
-func _rellenar(c: Vector3) -> void:
-	# junta en cada conjunto lo que quedó a su distancia
+func _rellenar(c: Vector3, ojo := Vector3.ZERO, mira := Vector3.ZERO) -> void:
+	# junta en cada conjunto lo que quedó a su distancia y no está a la espalda de la cámara.
+	# ATRAS deja de más: la copa de un árbol, su sombra y lo que la cámara avanza antes de volver a escoger
+	var f := Vector2(mira.x, mira.z).normalized()
+	var fondo := ojo.x * f.x + ojo.z * f.y - ATRAS
 	var k: float = [0.7, 0.85, 1.0][int(Estado.config.vegetacion)] * Estado.perfil("bajas")
 	for q in _cerca:
 		var hasta: float = q.hasta * (k if q.desde == 0.0 and q.lado < 20.0 else 1.0)
@@ -834,7 +840,7 @@ func _rellenar(c: Vector3) -> void:
 					var ex := l[i + 3] - c.x
 					var ez := l[i + 11] - c.z
 					var d2 := ex * ex + ez * ez
-					if d2 < hasta * hasta and d2 >= q.desde * q.desde:
+					if d2 < hasta * hasta and d2 >= q.desde * q.desde and l[i + 3] * f.x + l[i + 11] * f.y >= fondo:
 						b.append_array(l.slice(i, i + 12))
 		var cuantos := b.size() / 12
 		if cuantos > q.mm.instance_count:
@@ -1033,7 +1039,12 @@ func aplicar_calidad() -> void:
 						pos.append(Vector3(x, 0, z))
 			if _pasto.get_child_count() == 0:
 				_hoja_pasto(0)
-			_pasto.get_child(0).multimesh = _campo(Plantas.pasto(Estado.perfil("briznas"), Estado.perfil("ancho"), true), pos)
+			# un círculo por cada rumbo, sin lo que queda a la espalda de la cámara: es más de un tercio del pasto
+			var malla: ArrayMesh = Plantas.pasto(Estado.perfil("briznas"), Estado.perfil("ancho"), true)
+			_pasto_rumbo = range(RUMBOS).map(func(k):
+				var r := Vector2.from_angle(k * TAU / RUMBOS)
+				return _campo(malla, pos.filter(func(p): return p.x * r.x + p.z * r.y > -2.5)))
+			_pasto.get_child(0).multimesh = _pasto_rumbo[0]
 			_pasto.get_child(0).custom_aabb = AABB(Vector3(-radio, -60, -radio), Vector3(radio * 2, 160, radio * 2))
 		else:
 			if _pasto_mm.is_empty():
@@ -1058,8 +1069,12 @@ func seguir(camara: Vector3, pie: Vector3, mira := Vector3.FORWARD) -> void:
 		if camara.distance_squared_to(_c_losas) > 64.0 or mira.dot(_mira_losas) < 0.94:
 			_c_losas = camara
 			_mira_losas = mira
+			_centro = Vector3(9999, 0, 0) # también plantas y árboles se escogen según hacia dónde mira
 			_poner_losas(camara, mira)
 		_pasto.global_position = Vector3(roundf(camara.x), 0, roundf(camara.z))
+		var campo: MultiMesh = _pasto_rumbo[posmod(roundi(Vector2(mira.x, mira.z).angle() / TAU * RUMBOS), RUMBOS)]
+		if _pasto.get_child(0).multimesh != campo:
+			_pasto.get_child(0).multimesh = campo
 	elif Vector2(camara.x - _ojo_pasto.x, camara.z - _ojo_pasto.z).length() > 1.0:
 		_poner_pasto(camara)
 	_dato_pasto("ojo", camara)
@@ -1068,7 +1083,7 @@ func seguir(camara: Vector3, pie: Vector3, mira := Vector3.FORWARD) -> void:
 		_lejanos.set_shader_parameter("ojo", camara)
 	if Estado.movil and Vector2(pie.x - _centro.x, pie.z - _centro.z).length() > 6.0:
 		_centro = pie
-		_rellenar(pie)
+		_rellenar(pie, camara, mira)
 
 func poner_mancha(v: Vector3) -> void:
 	mancha = v
