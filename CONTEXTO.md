@@ -300,6 +300,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba11` | Ataques de cada mutante (embestida, onda, escupitajo, salto), piara, manada y crías |
 | `prueba12` | Momentos del Primero (cristales que lo cubren, coraza rota, reintento) y el caimán mutante contra quien nada |
 | `prueba13` | Avisos antes de que un animal te descubra: recela a 1.4 veces la distancia a la que te nota, se le pasa, cuello y cola |
+| `prueba14` | Guardianes (`scripts/guardianes.gd`): el jaguar ciego de la cueva y el caimán de cristal del pantano, vencidos peleando y resolviendo el reto |
 | `duelo.gd` | No es prueba, mide: un jugador simulado pelea y dice cuánto dura, cuántas flechas pide y cuánto lastima (`--quien=alfa --mano=normal --equipo=nada --flechas=12`) |
 | `cruce.gd` | No es prueba, mide: cuánta vida cuesta cruzar el pantano nadando, con o sin impulso (`--esquiva`) |
 | `estudio.sh toma.json` | Retrata animaciones sin cargar el valle (tiras o cuadros para video) |

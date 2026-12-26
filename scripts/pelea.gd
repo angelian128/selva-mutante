@@ -19,6 +19,12 @@ var _llego := 0       # hasta qué momento llegó la pelea, por si hay que repet
 var _rayo: CylinderMesh
 var _onda: TorusMesh
 var _gota: SphereMesh
+var guardianes
+
+func _ready() -> void:
+	guardianes = load("res://scripts/guardianes.gd").new()
+	guardianes.juego = juego
+	add_child(guardianes)
 
 # ---------- turnos ----------
 func le_toca(a) -> bool:
