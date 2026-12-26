@@ -20,6 +20,8 @@ const TIPOS := {
 	"sombra": {"modelo": "jaguar", "piel": "pantera", "pelo": 1.0, "nombre": "Sombra, la pantera", "vida": 420.0, "anda": 1.3, "corre": 9.6, "alto": 0.84, "largo": 1.05, "radio": 0.65, "ve": 26.0, "xp": 200, "dano": 24.0, "alcance": 2.6, "suelta": {"cuero": 5}, "caza": true, "esc": 1.36, "leyenda": true, "ojos": Color(1.0, 0.8, 0.2)},
 	"abuelo": {"modelo": "caiman", "nombre": "El Abuelo", "vida": 600.0, "anda": 1.0, "corre": 6.4, "alto": 0.5, "largo": 1.9, "radio": 0.95, "ve": 17.0, "xp": 220, "dano": 32.0, "alcance": 3.8, "suelta": {"cuero": 7}, "caza": true, "agua": true, "esc": 1.6, "leyenda": true},
 	"caiman_mutante": {"modelo": "caiman_mutante", "nombre": "Caimán mutante", "vida": 290.0, "fuerza": 1.7, "anda": 1.0, "corre": 6.0, "alto": 0.45, "largo": 1.6, "radio": 0.85, "ve": 18.0, "xp": 75, "dano": 27.0, "alcance": 3.2, "suelta": {"muestra": 2, "cuero": 2}, "caza": true, "agua": true, "mutante": true, "luz": 1.05},
+	"ciego": {"modelo": "jaguar", "pelo": 1.0, "nombre": "El Ciego de la cueva", "vida": 330.0, "anda": 1.2, "corre": 6.0, "alto": 0.7, "largo": 0.9, "radio": 0.55, "ve": 0.0, "xp": 90, "dano": 18.0, "alcance": 2.2, "suelta": {"cuero": 3}, "caza": true, "esc": 1.12, "familia": "ciego", "ojos": Color(0.9, 0.95, 1.0), "luz": 1.35},
+	"hondo": {"modelo": "caiman_mutante", "nombre": "El Hondo, caimán de cristal", "vida": 300.0, "fuerza": 2.2, "anda": 1.0, "corre": 6.0, "alto": 0.6, "largo": 1.9, "radio": 1.1, "ve": 0.0, "xp": 130, "dano": 24.0, "alcance": 3.2, "suelta": {"muestra": 3, "cuero": 2}, "agua": true, "mutante": true, "esc": 1.7, "luz": 1.05},
 	"alfa": {"modelo": "alfa", "nombre": "El Primero", "vida": 1000.0, "fuerza": 2.4, "anda": 1.8, "corre": 10.0, "alto": 1.35, "largo": 1.7, "radio": 1.2, "ve": 90.0, "xp": 400, "dano": 30.0, "alcance": 4.0, "suelta": {}, "caza": true, "mutante": true, "ojos": Color(0.6, 0.2, 1.0), "luz": 1.05},
 }
 
@@ -84,6 +86,7 @@ var _especial := ""     # el golpe especial que está dando
 var _descanso_esp := 1.5
 var _toco := false
 var _bebedero := Vector3.ZERO
+var guion := false       # lo mueve guardianes.gd; los golpes sí le duelen
 var _tenso := 0.0       # 0 tranquilo, 1 ya te está buscando con el cuerpo tieso
 var _bravo := 0.0       # segundos que le quedan de plantar cara (pecaríes)
 
@@ -206,6 +209,8 @@ func _process(d: float) -> void:
 		recibir(1.6 * d, j, false)
 		if estado == "muerto":
 			return
+	if guion:
+		return
 	if aturdido > 0:
 		aturdido -= d
 		_vel = 0
@@ -712,7 +717,7 @@ func animar(c: String, v := 1.0) -> void:
 	_anima(c, v)
 
 func atrapar(seg: float) -> void:
-	if vivo() and not jefe:
+	if vivo() and not jefe and not guion:
 		estado = "atrapado"
 		_espera = seg
 
@@ -756,7 +761,7 @@ func recibir(cuanto: float, desde: Vector3, golpe := true, critico := false) -> 
 			return
 		_morir()
 		return
-	if golpe:
+	if golpe and not guion:
 		if _plantar_cara():
 			return
 		despertar()
