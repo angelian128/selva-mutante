@@ -11,7 +11,7 @@ const R=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=c
 await p.goto('http://127.0.0.1:8123/jugar/');await p.waitForFunction(()=>document.querySelector('#carga').style.display==='none',null,{timeout:60000});const s=await c.newCDPSession(p);
 const tt=(t,l)=>s.send('Input.dispatchTouchEvent',{type:t,touchPoints:l}),W=t=>p.waitForTimeout(t),fase=n=>p.evaluate(n=>{M.fase=n},n);const K=.7585,xy=(x,y)=>({x:x*K,y:y*K});
 const tocar=async(x,y,ms=140)=>{await tt('touchStart',[{...xy(x,y),id:1}]);await W(ms);await tt('touchEnd',[])};
-await fase('menu');await W(500);await tocar(170,235);await fase('cargando');
+await fase('menu');await W(500);await tocar(170,287);await fase('cargando');
 for(let i=0;i<10;i++){await W(900);await tocar(420,120)}await fase('quieto');await W(5000);await p.screenshot({path:process.env.S+'/t_1.png'});
 await fase('caminar');await tt('touchStart',[{...xy(100,290),id:1}]);await tt('touchMove',[{...xy(100,235),id:1}]);await W(4000);
 await fase('girar');for(let i=0;i<14;i++){await tt(i?'touchMove':'touchStart',[{...xy(100,235),id:1},{...xy(640-i*20,120),id:2}]);await W(250)}await tt('touchEnd',[]);

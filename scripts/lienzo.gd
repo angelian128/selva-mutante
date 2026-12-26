@@ -19,6 +19,32 @@ static func tex(ruta: String) -> Texture2D:
 		_tex[ruta] = load("res://ui/" + ruta) if ResourceLoader.exists("res://ui/" + ruta) else null
 	return _tex[ruta]
 
+# lugar de cada dibujo en ui/botones.svg (lo hace modelos/fuente/botones.py): los chicos miden 256 y su aro 116; los grandes 384
+const CHICOS := ["ojo", "correr", "saltar", "trampa", "machete", "arco", "agachado", "curar", "craneo", "mochila", "rama", "mapa", "engrane", "perilla"]
+const GRANDES := {"arco": [0, 130], "machete": [1, 130], "palanca": [2, 160], "aro": [3, 160]}
+
+static func boton_chico(en: CanvasItem, n: String, c: Vector2, r: float, a := 1.0) -> void:
+	var k := CHICOS.find(n)
+	en.draw_texture_rect_region(tex("botones.svg"), Rect2(c - Vector2.ONE * r * 128 / 116, Vector2.ONE * r * 256 / 116), Rect2(k % 6 * 256, 384 + k / 6 * 256, 256, 256), Color(1, 1, 1, a))
+
+static func boton_grande(en: CanvasItem, n: String, c: Vector2, r: float, a := 1.0) -> void:
+	var q: Array = GRANDES[n]
+	var t: float = r * 192 / q[1]
+	en.draw_texture_rect_region(tex("botones.svg"), Rect2(c - Vector2.ONE * t, Vector2.ONE * t * 2), Rect2(q[0] * 384, 0, 384, 384), Color(1, 1, 1, a))
+
+static func orillas() -> Array:
+	# [izquierda, arriba, derecha y abajo que tapan la cámara y la barra del iPhone, alto de la pantalla], en puntos como los de iOS
+	var m := Vector4(14, 8, 14, 8)
+	var alto := 390.0
+	if OS.has_feature("web"):
+		alto = float(JavaScriptBridge.eval("window.innerHeight"))
+		var q = JSON.parse_string(str(JavaScriptBridge.eval("JSON.stringify(window.margenes ? window.margenes() : [0,0,0,0])")))
+		if q is Array and q.size() == 4:
+			m = Vector4(maxf(q[0], 14), maxf(q[1], 8), maxf(q[2], 14), maxf(q[3], 8))
+	elif "--iphone" in OS.get_cmdline_user_args():
+		m = Vector4(59, 8, 59, 21)  # para probar con las orillas de un iPhone 16
+	return [m, maxf(alto, 200.0)]
+
 static func fuente(n: String) -> Font:
 	if not _fuentes.has(n):
 		_fuentes[n] = load("res://ui/%s.ttf" % n)
