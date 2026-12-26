@@ -906,7 +906,7 @@ func _mover_flechas(d: float) -> void:
 			f.n.queue_free()
 			_flechas.erase(f)
 			continue
-		if historia.flecha(a, b, f.dano):
+		if historia.flecha(a, b, f.dano) or pelea.flecha(a, b, f.dano):
 			f.n.queue_free()
 			_flechas.erase(f)
 			continue
@@ -943,7 +943,7 @@ func golpe_machete() -> void:
 		if v.length() < 2.0 + a.t.radio + a.t.largo * 0.4 and (v.normalized().dot(fr) > 0.25 or v.length() < 0.9):
 			a.recibir(fu * randf_range(0.92, 1.1), jugador.global_position, true, jugador.remate)
 			dio = true
-	if historia.machete(o + fr * 1.4, fu):
+	if historia.machete(o + fr * 1.4, fu) or pelea.machete(o + fr * 1.4, fu):
 		dio = true
 	if dio:
 		Estado.son("corte", -2)

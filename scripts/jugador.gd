@@ -297,7 +297,15 @@ func _physics_process(d: float) -> void:
 		velocity.y = 6.9
 		agachado = false
 		_accionar("jump", 0.75, 1.5)
-	if libre and Input.is_action_just_pressed("esquivar") and firme and _esquiva <= 0 and energia > 15:
+	if libre and Input.is_action_just_pressed("esquivar") and nadando and _esquiva <= 0 and energia > 22:
+		# en el agua no se rueda: es un impulso, para quitarse de una mordida
+		_dir_esq = dir.normalized() if dir.length() > 0.2 else Basis(Vector3.UP, cuerpo.rotation.y) * Vector3(0, 0, -1)
+		_esquiva = 0.34
+		_sin_dano = 0.4
+		energia -= 22
+		juego.chapoteo(global_position + Vector3(0, 1.2, 0), 1.0)
+		Estado.son("esquiva", -8)
+	elif libre and Input.is_action_just_pressed("esquivar") and firme and _esquiva <= 0 and energia > 15:
 		var rueda := dir.length() > 0.2
 		_dir_esq = dir.normalized() if rueda else Basis(Vector3.UP, cuerpo.rotation.y) * Vector3(0, 0, 1)
 		_posa = 0.0

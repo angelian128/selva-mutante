@@ -82,6 +82,7 @@ var _retirado := false  # ya huyó herido una vez
 var _especial := ""     # el golpe especial que está dando
 var _descanso_esp := 1.5
 var _toco := false
+var _bebedero := Vector3.ZERO
 var _bravo := 0.0       # segundos que le quedan de plantar cara (pecaríes)
 
 func preparar(j, que: String, p: Vector3, escala := 0.0) -> void:
@@ -340,6 +341,15 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 				_vel = 0
 				_girar(hacia, d, 5.0)
 				_anima("idle", 1.4)
+		"bebe":
+			# se alimenta de un cristal del claro y no pelea
+			_pega = -1.0
+			if (_bebedero - global_position).slide(Vector3.UP).length() > 1.4:
+				_ir(_bebedero, t.corre, d, 0.8)
+			else:
+				_vel = 0
+				_girar((juego.mundo.sitios.arena - global_position) * Vector3(1, 0, 1), d, 4.0)
+				_anima("eat", 1.3)
 		"ataca":
 			_saco -= d
 			if _especial != "":
@@ -354,10 +364,11 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 					_vel = 0.0
 					var fr := hacia.normalized().dot(Vector3(-sin(_rumbo), 0, -cos(_rumbo)))
 					if dist < t.alcance * 1.25 and fr > 0.3 and absf(j.y - global_position.y) < 2.6:
-						jug.golpe_de(self, t.dano * [0.6, 1.0, 1.4][int(Estado.config.dificultad)])
+						# nadando no hay arma con qué defenderse: muerde menos y tarda más en volver
+						jug.golpe_de(self, t.dano * [0.6, 1.0, 1.4][int(Estado.config.dificultad)] * (0.65 if jug.nadando else 1.0))
 			if _saco <= 0:
 				estado = "persigue"
-				descansa = 2.5
+				descansa = 2.5 if not jug.nadando else 5.0
 				_enfria = randf_range(0.5, 1.2) if not jefe else randf_range(0.25, 0.8)
 		"caza":
 			if presa == null or not is_instance_valid(presa) or not presa.vivo() or _come <= 0:
@@ -500,7 +511,7 @@ func _dar_especial(d: float, dist: float, j: Vector3, hacia: Vector3) -> void:
 	if _saco <= (-0.7 if _especial == "embiste" else 0.0):
 		_especial = ""
 		estado = "persigue"
-		descansa = 2.5
+		descansa = 2.5 if not juego.jugador.nadando else 5.0
 		_enfria = randf_range(0.6, 1.2)
 
 func _plantar_cara() -> bool:
@@ -550,6 +561,22 @@ func _esperar(j: Vector3, d: float, dist: float) -> void:
 	else:
 		_ir(meta, 2.3 * _esc, d, 0.6)
 
+func beber(p: Vector3) -> void:
+	estado = "bebe"
+	_bebedero = p
+	_especial = ""
+	aturdido = 0.0
+	aviso = 0.0
+	for m in _m.mats:
+		m.set_shader_parameter("fuerza", t.fuerza * 3.0)
+
+func sin_coraza(seg: float) -> void:
+	estado = "persigue"
+	aturdido = seg
+	_enfria = 0.8
+	for m in _m.mats:
+		m.set_shader_parameter("fuerza", t.fuerza)
+
 func retirarse() -> void:
 	if not vivo() or fijo:
 		return
@@ -591,7 +618,7 @@ func cazado_por(quien) -> void:
 	juego.animal_muerto(self, false)
 
 func despertar() -> void:
-	if estado in ["muerto", "huye", "persigue", "ataca", "atrapado"] or fijo:
+	if estado in ["muerto", "huye", "persigue", "ataca", "atrapado", "bebe"] or fijo:
 		return
 	_susto_de = null
 	alerta = 1.0
@@ -675,6 +702,10 @@ func recibir(cuanto: float, desde: Vector3, golpe := true, critico := false) -> 
 		return
 	if marcado > 0 and Estado.tiene("presa"):
 		cuanto *= 1.35
+	if estado == "bebe":
+		cuanto *= 0.12
+		if golpe:
+			juego.hud.aviso_corto("La coraza no cede. Rompe el cristal que brilla")
 	if golpe and estado in ["calma", "alerta", "come", "caza"] and not jefe:
 		cuanto *= 1.4  # ataque sorpresa
 		critico = true

@@ -278,6 +278,7 @@ func montar() -> void:
 		c.scale = Vector3.ONE * 3.6
 		c.rotation.y = k * 1.7
 		c.add_to_group("cristales")
+		c.add_to_group("columnas")
 	_cueva = load("res://scripts/cueva.gd").new()
 	_cueva.juego = juego
 	juego.add_child(_cueva)
@@ -781,6 +782,7 @@ func _pelea_final() -> void:
 	if is_instance_valid(_alfa):
 		_alfa.jefe = true
 		_alfa.fijo = false
+		juego.pelea.empezar(_alfa)
 		_alfa.estado = "persigue"
 		_refuerzos(_alfa)
 
@@ -791,8 +793,7 @@ func _refuerzos(a) -> void:
 		if not is_instance_valid(a) or a.fijo:
 			return
 		Estado.son3d("rugido", a.global_position, 8.0)
-		juego.hud.aviso_corto("Llama a los suyos")
-		juego.pelea.llamar(a, 1 if parte > 0.5 else 2)
+		juego.pelea.momento(a, 1 if parte > 0.5 else 2)
 
 func _final(como: String, u: Dictionary) -> void:
 	juego.interactivos.erase(u)
