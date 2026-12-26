@@ -227,6 +227,7 @@ func _ambiente() -> void:
 
 func _config() -> void:
 	var c: Dictionary = Estado.config
+	_amb.adjustment_brightness = clampf(float(c.brillo) / 100.0, 0.7, 1.6)
 	_amb.ssao_enabled = c.ssao and not Estado.movil
 	_amb.volumetric_fog_enabled = c.niebla and not Estado.movil
 	_amb.ssil_enabled = int(c.luz) >= 1 and not Estado.movil

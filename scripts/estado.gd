@@ -47,7 +47,7 @@ const RECURSOS := {
 
 var partida := {}
 var config := {"calidad": 2, "vegetacion": 2, "sombras": 2, "ssao": true, "niebla": true, "vsync": true, "limite": 0, "escala": 100, "fov": 70, "completa": true,
-	"general": 80, "musica": 55, "efectos": 85, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true, "perfil": 0, "contador": false, "botones": 100,
+	"general": 80, "musica": 55, "efectos": 85, "sensibilidad": 50, "invertir": false, "ayuda_punteria": true, "subtitulos": true, "dificultad": 1, "temblor": true, "luz": 1, "acabado": true, "auto": true, "perfil": 0, "contador": false, "brillo": 100, "botones": 100,
 	"zurdo": false, "lugares": {}}  # lugares: botón -> cuánto lo movió el jugador, en puntos
 # perfil del celular: lo que cambia entre Fluido y Detallado
 const PERFIL := [
