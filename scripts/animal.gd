@@ -471,11 +471,8 @@ func _elegir_especial(dist: float, j: Vector3) -> bool:
 	_toco = false
 	_vel = 0
 	_clip = ""
-	match _especial:
-		"embiste": _anima("roar" if jefe else "idle", 2.2)
-		"pisa": _anima("attack", 0.7)
-		"escupe": _anima("roar", 1.6)
-		"salta": _anima("stalk", 0.3)
+	# cada golpe trae su propio aviso: el clip empieza con él y dura lo mismo que _pega
+	_anima({"embiste": "charge", "pisa": "stomp", "escupe": "spit", "salta": "pounce"}[_especial])
 	Estado.son3d("aviso", global_position, 0.0)
 	if _especial in ["embiste", "pisa"]:
 		juego.sonido.voz(self, "ruge")
@@ -497,8 +494,6 @@ func _dar_especial(d: float, dist: float, j: Vector3, hacia: Vector3) -> void:
 				"salta":
 					_saco = 0.95
 					_brinco = maxf(dist - 0.6, 1.0) / 0.5  # medio segundo en el aire
-					_clip = ""
-					_anima("attack", 1.5)
 				"pisa":
 					_saco = 0.8
 					juego.pelea.onda(self, 7.5 if jefe else 6.5, dano * 0.7)
@@ -508,7 +503,7 @@ func _dar_especial(d: float, dist: float, j: Vector3, hacia: Vector3) -> void:
 		return
 	if _especial == "embiste" and _saco > 0.0:
 		_vel = t.corre * (1.45 if jefe else 1.6)
-		_anima("run", 2.0)
+		_anima("ram", clampf(_vel / (PASO[Modelo.BASE.get(t.modelo, t.modelo)][1] * _esc), 0.6, 2.9))
 		var fr := Vector3(-sin(_rumbo), 0, -cos(_rumbo))
 		if juego.pelea.choca(global_position + fr * _vel * d, t.radio, fr):
 			# contra un tronco o un muro: es el momento de pegarle
@@ -522,7 +517,7 @@ func _dar_especial(d: float, dist: float, j: Vector3, hacia: Vector3) -> void:
 		_vel = _brinco if dist > t.radio + 0.9 else 0.0  # cae junto al cazador, no encima
 	else:
 		_vel = lerpf(_vel, 0.0, minf(5.0 * d, 1.0))
-		if _especial in ["embiste", "salta"]:
+		if _especial == "embiste":
 			_anima("idle", 1.2)
 	if _especial in ["embiste", "salta"] and (_vel > 4.0 or (_especial == "salta" and _saco > 0.4)) and not _toco and dist < t.radio + 1.0 + t.largo * 0.4 and absf(j.y - global_position.y) < 2.2:
 		_toco = true

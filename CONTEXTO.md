@@ -299,6 +299,8 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba11` | Ataques de cada mutante (embestida, onda, escupitajo, salto), piara, manada y crías |
 | `prueba12` | Momentos del Primero (cristales que lo cubren, coraza rota, reintento) y el caimán mutante contra quien nada |
 | `prueba13` | Avisos antes de que un animal te descubra: recela a 1.4 veces la distancia a la que te nota, se le pasa, cuello y cola |
+| `prueba_avisos` | Cada golpe especial con su propio movimiento de aviso, que termina justo cuando sale el golpe |
+| `ataques.sh tapir_mutante:pisa:5` | Retrata los golpes especiales de lado, dentro del juego (animal:golpe:metros) |
 | `duelo.gd` | No es prueba, mide: un jugador simulado pelea y dice cuánto dura, cuántas flechas pide y cuánto lastima (`--quien=alfa --mano=normal --equipo=nada --flechas=12`) |
 | `cruce.gd` | No es prueba, mide: cuánta vida cuesta cruzar el pantano nadando, con o sin impulso (`--esquiva`) |
 | `estudio.sh toma.json` | Retrata animaciones sin cargar el valle (tiras o cuadros para video) |
@@ -323,7 +325,7 @@ bash modelos/fuente/animar/todo.sh modelos/fuente/partida   # escribe modelos/*.
 bash modelos/fuente/taller.sh                                # versiones ligeras
 PY=<python con bpy> bash modelos/fuente/pruebas/blender/retrata.sh j "jaguar attack:8,run:8 90 2.4 0.5"
 ```
-Siempre se parte de `partida/`, nunca de un `.glb` ya animado. Comprobado: jaguar, venado, carpincho, caimán y cazador salen idénticos a los del juego.
+Siempre se parte de `partida/`, nunca de un `.glb` ya animado. Los golpes especiales son los clips `charge` y `ram` (embiste), `stomp` (pisa), `pounce` (salta) y `spit` (escupe): el aviso dura lo mismo que `_pega` en `_elegir_especial` de `animal.gd`, así que **si cambia ese tiempo hay que rehacer el clip**. `prueba_avisos` lo revisa. Comprobado: jaguar, venado, carpincho, caimán y cazador salen idénticos a los del juego.
 
 ### Publicar una versión
 1. Subir el número en `project.godot`, `scripts/menu.gd` e `index.html`.

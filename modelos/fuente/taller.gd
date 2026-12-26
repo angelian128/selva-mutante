@@ -10,6 +10,9 @@ const BASES := ["venado", "carpincho", "jaguar", "caiman", "jaguar_mutante", "ca
 const VARIANTES := {"cierva": "venado", "tapir": "carpincho", "pecari": "carpincho"}
 const CLIPS := [["idle", 6], ["walk", 14], ["run", 14], ["eat", 8]]
 
+# estas nunca embisten ni pisan: no cargan con esos movimientos
+const MANSAS := ["cierva", "carpincho", "pecari"]
+
 func _forma(que: String, a: Array) -> void:
 	var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	for i in p.size():
@@ -60,6 +63,9 @@ func _reducir(n: String, base: String, ruta: String, caras: int) -> void:
 			if n != base and String(m.name) == "cuerpo": _forma(n, a)
 			nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); nueva.surface_set_material(nueva.get_surface_count() - 1, q[1])
 		m.mesh = nueva
+	if n in MANSAS:
+		var li: AnimationLibrary = d.anim.get_animation_library("").duplicate(); d.anim.remove_animation_library(""); d.anim.add_animation_library("", li)
+		for c in ["charge", "ram", "stomp"]: if li.has_animation(c): li.remove_animation(c)
 	_guardar(d, ruta)
 	d.raiz.free()
 

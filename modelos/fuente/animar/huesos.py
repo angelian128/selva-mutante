@@ -62,8 +62,9 @@ class Glb:
                 q=np.array([c[0][i] for c in cu]); 
                 for f in range(1,len(q)):
                     if q[f]@q[f-1]<0: q[f]*=-1
-                p=np.array([c[1][i] for c in cu])
-                for camino,v,t in (('rotation',q,'VEC4'),('translation',p,'VEC3'),('scale',np.ones((len(cu),3)),'VEC3')):
+                p=np.array([c[1][i] for c in cu]); h,v=getattr(s,'infla',{}).get(n,(None,None))
+                if h and s.pad[i]==s.id[h]: p=p/np.array(v)[:,None]
+                for camino,v,t in (('rotation',q,'VEC4'),('translation',p,'VEC3'),('scale',s.escala(n,i,len(cu)),'VEC3')):
                     if camino!='rotation' and np.ptp(v,axis=0).max()<1e-5: tt=s._acc(np.zeros(1,'<f4'),'SCALAR',True) if not hasattr(s,'_t0') else s._t0; s._t0=tt; v=v[:1]
                     else: tt=T
                     sa.append({'input':tt,'output':s._acc(v.astype('<f4'),t),'interpolation':'LINEAR'}); ch.append({'sampler':len(sa)-1,'target':{'node':s.jo[i],'path':camino}})
@@ -71,6 +72,11 @@ class Glb:
         s.j['animations']=viejas+pon; s._limpia(); s.j['buffers'][0]['byteLength']=len(s.bin)
         J=json.dumps(s.j,separators=(',',':')).encode(); J+=b' '*(-len(J)%4); B=bytes(s.bin)+b'\0'*(-len(s.bin)%4)
         open(ruta,'wb').write(b'glTF'+struct.pack('<III',2,28+len(J)+len(B),len(J))+b'JSON'+J+struct.pack('<I',len(B))+b'BIN\0'+B)
+    def escala(s,n,i,k):
+        # un hueso inflado (s.infla[clip] = (hueso, tamaño en cada cuadro)) no infla a los que cuelgan de él
+        o=np.ones((k,3)); h,v=getattr(s,'infla',{}).get(n,(None,None))
+        if h: v=np.array(v)[:,None]; o=o*v if s.nom[i]==h else (o/v if s.pad[i]==s.id[h] else o)
+        return o
     def _acc(s,a,t,mm=False):
         while len(s.bin)%4: s.bin.append(0)
         s.j['bufferViews'].append({'buffer':0,'byteOffset':len(s.bin),'byteLength':a.nbytes}); s.bin+=a.tobytes()
