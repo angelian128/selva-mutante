@@ -14,6 +14,7 @@ static func hojas(textura: String, copa := 0.0, viento := 1.0, tinte := Color.WH
 		m.set_shader_parameter("viento", viento)
 		m.set_shader_parameter("tinte", tinte)
 		m.set_shader_parameter("luz", luz)
+		m.set_shader_parameter("apaga", 1.0 if Estado.movil else 0.0)
 		var nr := "res://" + textura.replace(".webp", "_n.webp")
 		if textura.begins_with("plantas/") and not Estado.movil and ResourceLoader.exists(nr):
 			m.set_shader_parameter("relieve", load(nr))
@@ -281,6 +282,7 @@ static func mat_lejano() -> ShaderMaterial:
 		m.shader = load("res://shaders/lejano.gdshader")
 		m.set_shader_parameter("tex", load("res://texturas/lejos.webp"))
 		m.set_shader_parameter("relieve", load("res://texturas/lejos_n.webp"))
+		m.set_shader_parameter("apaga", 1.0 if Estado.movil else 0.0)
 		_mats["lejano"] = m
 	return _mats["lejano"]
 
