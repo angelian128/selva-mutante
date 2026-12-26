@@ -62,6 +62,25 @@ func _letreros() -> void:
 			c.draw_string(Lienzo.fuente(n), p[0], "Aa0", 0, -1, 24))
 	tree_exiting.connect(c.queue_free)
 
+func _guardar_efectos() -> void:
+	# al terminar se borran estas muestras. Si con ellas se va el último uso de un efecto, el teléfono lo olvida y hay
+	# que prepararlo otra vez a media partida: por eso el juego se queda con uno de cada uno
+	var l := {}
+	for n in find_children("*", "GeometryInstance3D", true, false):
+		var mats := [n.material_override]
+		var m = n.mesh if n is MeshInstance3D or n is CPUParticles3D else (n.multimesh.mesh if n is MultiMeshInstance3D else null)
+		if m:
+			for i in m.get_surface_count():
+				mats.append(m.surface_get_material(i))
+				if n is MeshInstance3D:
+					mats.append(n.get_surface_override_material(i))
+		for q in mats:
+			if q is ShaderMaterial:
+				l[q.shader] = true
+			elif q:
+				l[q] = true
+	juego.set_meta("efectos", l.keys())
+
 func preparar(avance: Callable) -> void:
 	_letreros()
 	var cam: Camera3D = juego.jugador.cam
@@ -107,20 +126,30 @@ func preparar(avance: Callable) -> void:
 	llueve.preprocess = 0.5
 	_pon(llueve)
 	await avance.call(0.92)
-	# cada vuelta mira hacia un lado, con una luz cerca y sin ella: son efectos distintos
+	# árboles, plantas, pasto y manadas en su lugar: antes aparecían hasta el primer cuadro de la partida
+	juego.mundo.seguir(cam.global_position, juego.jugador.global_position, -cam.global_basis.z)
+	juego.manadas._dibujar(juego.jugador.global_position)
+	# cada vuelta mira hacia un lado, con luces y sin ninguna: son efectos distintos. Hay que apagar también las del valle,
+	# porque los árboles son un solo conjunto y con un foco prendido en cualquier parte nunca se preparan sin luz
+	var focos: Array = juego._luces.filter(func(l): return is_instance_valid(l) and l.visible)
 	var giro: float = cam.rotation.y
 	for v in 8:
 		_luz.visible = v % 2 == 0
+		for l in focos:
+			l.visible = _luz.visible
 		if v % 2 == 0:
 			cam.rotation.y = giro + (v / 2) * PI / 2
 			force_update_transform()
 			global_transform = cam.global_transform
 		await avance.call(0.92 + v * 0.008)
 	cam.rotation.y = giro
+	for l in focos:
+		l.visible = true
 	# sonidos: descomprimirlos ahora para que no frenen la primera vez que suenan
 	var l := Estado.sonidos_por_preparar()
 	for i in l.size():
 		Estado.preparar_sonido(l[i])
 		if i % 12 == 11:
 			await avance.call(0.985)
+	_guardar_efectos()
 	queue_free()
