@@ -116,6 +116,7 @@ func preparar(avance: Callable) -> void:
 	for fuego in [false, true]:
 		_malla(juego.malla_flecha(fuego))
 		_pon(juego.gotitas(fuego))
+	_malla(juego.jugador._venda.mesh)
 	var f: Node3D = juego.fogata(Vector3.ZERO)
 	juego._fuegos.pop_back().free()  # su luz alcanzaría a todo y faltaría preparar lo que no tiene luz cerca
 	_pon(f)

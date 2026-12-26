@@ -48,6 +48,10 @@ var _t_combo := 0.0
 var _mirada
 var _pies
 var _piernas
+var _sacude
+var _golpeado := 0.0  # acaba de recibir un golpe: da pasos hacia atrás sin dar la espalda
+var _guardada := false  # el machete se guarda mientras se cura
+var _venda: MeshInstance3D
 var _gira := 0.0      # qué tan rápido da la vuelta, para inclinarse
 var _plano_a := 0.0
 var _pisada := 0
@@ -77,6 +81,8 @@ func _ready() -> void:
 		_pies = load("res://scripts/pies.gd").new()
 		_pies.mundo = mundo
 		sk.add_child(_pies)
+	_sacude = load("res://scripts/sacude.gd").new()
+	sk.add_child(_sacude)
 	_arquero = load("res://scripts/arquero.gd").new()
 	_arquero.juego = juego
 	sk.add_child(_arquero)
@@ -84,6 +90,23 @@ func _ready() -> void:
 	_mirada.tope = 0.95
 	sk.add_child(_mirada)
 	_mirada.preparar(["neck", "head"])
+	var mano := BoneAttachment3D.new()
+	mano.bone_name = "hand_r"
+	sk.add_child(mano)
+	_venda = MeshInstance3D.new()
+	var rollo := CylinderMesh.new()
+	rollo.top_radius = 0.026
+	rollo.bottom_radius = 0.026
+	rollo.height = 0.07
+	rollo.radial_segments = 10
+	rollo.rings = 0
+	rollo.material = StandardMaterial3D.new()
+	rollo.material.roughness = 1.0
+	rollo.material.albedo_color = Color(0.86, 0.82, 0.72)
+	_venda.mesh = rollo
+	_venda.position = sk.get_bone_global_rest(sk.find_bone("hand_r")).affine_inverse() * (sk.get_bone_global_rest(sk.find_bone("fingers_r")).origin + Vector3(0.035, -0.02, 0.01))
+	_venda.visible = false
+	mano.add_child(_venda)
 	_pivote = Node3D.new()
 	_pivote.top_level = true
 	add_child(_pivote)
@@ -105,11 +128,11 @@ func _ready() -> void:
 func poner_arma(a: int) -> void:
 	arma = a
 	for n in ["machete", "mango"]:
-		_m.mallas[n].visible = a == 0 and not nadando
+		_m.mallas[n].visible = a == 0 and not nadando and not _guardada
 	_m.mallas.arco.visible = a == 1 and not nadando
 	_m.mallas.cuerda.visible = false  # la cuerda que se tensa la pone arquero.gd
 	_arquero.con_arco = a == 1 and not nadando
-	_piernas.arma = -1 if nadando else a
+	_piernas.arma = -1 if nadando or (_guardada and a == 0) else a
 
 func ruido() -> float:
 	# qué tan fácil es que lo noten
@@ -144,6 +167,20 @@ func _anima(c: String, vel := 1.0, mezcla := 0.18) -> void:
 		if fase >= 0.0:
 			_m.anim.seek(fase * _m.anim.current_animation_length)
 	_m.anim.speed_scale = vel
+
+func curarse(venda: bool) -> void:
+	# el gesto no detiene ni frena a nadie: si anda, las piernas siguen; pelear, apuntar o esquivar lo corta
+	if muerto or nadando or _aire > 0.25 or apuntando or _esquiva > 0 or (_accion > 0 and _clip.begins_with("attack")):
+		return
+	_accionar("heal" if venda else "eat", 1.2 if venda else 0.95, 1.0)
+	_posa = 0.0
+	_guardada = true
+	poner_arma(arma)
+	_venda.mesh.material.albedo_color = Color(0.86, 0.82, 0.72) if venda else Color(0.40, 0.22, 0.13)
+	_venda.visible = true
+
+func _curandose() -> bool:
+	return _accion > 0 and _clip in ["heal", "eat"]
 
 func _accionar(c: String, seg: float, vel: float) -> void:
 	_clip = ""
@@ -185,11 +222,21 @@ func _physics_process(d: float) -> void:
 	_sin_dano -= d
 	_furia -= d
 	_t_combo -= d
+	_golpeado -= d
+	if _guardada and (not _curandose() or nadando or muerto):
+		_guardada = false
+		_venda.visible = false
+		poner_arma(arma)
 	if muerto:
 		velocity.y -= 19.0 * d
 		velocity.x = 0
 		velocity.z = 0
 		move_and_slide()
+		if is_on_floor():
+			# tendido sobre la ladera, no clavado en ella
+			var n: Vector3 = cuerpo.global_basis.inverse() * mundo.normal(global_position.x, global_position.z)
+			var meta := Basis(Quaternion(Vector3.UP, n.normalized())) * Basis(Vector3.UP, PI)
+			_m.raiz.basis = Basis(_m.raiz.basis.get_rotation_quaternion().slerp(meta.get_rotation_quaternion(), minf(3.0 * d, 1.0)))
 		_camara(d)
 		return
 	var mira := Input.get_vector("ver_izq", "ver_der", "ver_arr", "ver_aba")
@@ -251,7 +298,11 @@ func _physics_process(d: float) -> void:
 		agachado = false
 		_accionar("jump", 0.75, 1.5)
 	if libre and Input.is_action_just_pressed("esquivar") and firme and _esquiva <= 0 and energia > 15:
-		_dir_esq = dir.normalized() if dir.length() > 0.2 else Basis(Vector3.UP, cuerpo.rotation.y) * Vector3(0, 0, 1)
+		var rueda := dir.length() > 0.2
+		_dir_esq = dir.normalized() if rueda else Basis(Vector3.UP, cuerpo.rotation.y) * Vector3(0, 0, 1)
+		_posa = 0.0
+		# con dirección rueda hacia allá; parado brinca hacia atrás sin perder de vista lo que tiene enfrente
+		_accionar("dodge" if rueda else "dodge_b", 0.44 if rueda else 0.6, 1.0)
 		_esquiva = 0.34
 		_sin_dano = 0.4
 		energia -= 15
@@ -282,12 +333,29 @@ func _physics_process(d: float) -> void:
 	var plano := Vector2(velocity.x, velocity.z).length()
 	if apuntando or _posa > 0:
 		cuerpo.rotation.y = lerp_angle(cuerpo.rotation.y, giro, minf(16 * d, 1))
+	elif _accion > 0 and _clip == "dodge":
+		cuerpo.rotation.y = lerp_angle(cuerpo.rotation.y, atan2(-_dir_esq.x, -_dir_esq.z), minf(28 * d, 1))
+	elif _golpeado > 0 or (_accion > 0 and _clip == "dodge_b"):
+		# empujado: el cuerpo no se voltea hacia donde lo avientan, solo hacia donde el jugador quiera ir
+		if dir.length() > 0.2 and _esquiva <= 0:
+			cuerpo.rotation.y = lerp_angle(cuerpo.rotation.y, atan2(-dir.x, -dir.z), minf(10 * d, 1))
 	elif plano > 0.4:
 		cuerpo.rotation.y = lerp_angle(cuerpo.rotation.y, atan2(-velocity.x, -velocity.z), minf(10 * d, 1))
-	_poner_clip(plano)
+	if _curandose() and (apuntando or not firme):
+		_accion = 0.0
+	var frente := Vector3(-sin(cuerpo.rotation.y), 0, -cos(cuerpo.rotation.y))
+	var de_lado := plano > 0.3 and frente.dot(Vector3(velocity.x, 0, velocity.z)) < plano * 0.8
+	var empujado := _golpeado > 0 and dir.length() <= 0.2 and _accion <= 0
+	_poner_clip(0.0 if empujado else plano)
 	_inclinar(d, plano)
 	_piernas.plano = plano
-	_piernas.activo = _accion > 0 and _clip.begins_with("attack") and firme
+	_piernas.rumbo = velocity
+	_piernas.zancada = 0.62 if plano < 2.0 or empujado else 0.95
+	_piernas.pasos = firme and not nadando and not agachado and _accion <= 0 and (apuntando or empujado or (_posa > 0 and de_lado))
+	_piernas.marcha = ""
+	if _curandose():
+		_piernas.marcha = ("crouch_walk" if plano > 0.3 else "crouch") if agachado else ("run" if plano > 5.0 else "")
+	_piernas.activo = _accion > 0 and firme and (_clip.begins_with("attack") or _curandose())
 	if _pies:
 		_pies.activo = firme and plano < 1.0 and not nadando and _accion <= 0
 	_arquero.apunta = (apuntando or (_posa > 0 and arma == 1)) and not nadando
@@ -303,7 +371,7 @@ func _physics_process(d: float) -> void:
 func _mirar(_d: float) -> void:
 	# la cabeza va hacia lo que importa: el animal que lo nota, el objeto a la mano o hacia donde apunta la cámara
 	var m = null
-	if not apuntando and _posa <= 0 and _accion <= 0 and not nadando:
+	if not apuntando and _posa <= 0 and _accion <= 0 and not nadando and _golpeado <= 0.15:
 		var mejor := 16.0
 		for a in juego.animales:
 			if a.vivo() and a.estado in ["alerta", "persigue", "ataca", "caza"]:
@@ -344,8 +412,8 @@ func _poner_clip(plano: float) -> void:
 		else:
 			_anima("crouch", 1.0, 0.25)
 	elif apuntando:
-		# las piernas; los brazos los pone arquero.gd
-		_anima("aim_walk" if plano > 0.3 else "aim", 1.0)
+		# los brazos los pone arquero.gd, y los pasos, piernas.gd
+		_anima("aim", 1.0)
 	elif plano > (4.6 if _clip == "run" else 5.0):
 		_anima("run", clampf(plano / MARCHA.run, 0.75, 1.3), 0.25)
 	elif plano > (2.0 if _clip in ["jog", "run"] else 2.3):
@@ -480,6 +548,9 @@ func danar(cuanto: float, desde: Vector3) -> void:
 	var e := global_position - desde
 	e.y = 0
 	velocity += e.normalized() * 4.0
+	if _accion <= 0 or not _clip.begins_with("dodge"):
+		_golpeado = 0.45
+	_sacude.golpe(-e, clampf(0.7 + cuanto / 60.0, 0.7, 1.25))
 	if vida <= 0:
 		if Estado.tiene("oso") and not Estado.partida.oso_usado:
 			Estado.partida.oso_usado = true
@@ -493,8 +564,11 @@ func danar(cuanto: float, desde: Vector3) -> void:
 		_arquero.apunta = false
 		_accion = 0
 		_piernas.activo = false
+		_piernas.pasos = false
+		_mirada.meta = null
+		_sacude.parar()
 		_m.raiz.rotation = Vector3(0, PI, 0)
-		_anima("fall")
+		_anima("fall", 1.0, 0.12)
 		murio.emit()
 
 func revivir(p: Vector3) -> void:
@@ -503,5 +577,7 @@ func revivir(p: Vector3) -> void:
 	energia = 100
 	velocity = Vector3.ZERO
 	global_position = p
+	_golpeado = 0.0
+	_m.raiz.rotation = Vector3(0, PI, 0)
 	_clip = ""
 	_anima("idle")

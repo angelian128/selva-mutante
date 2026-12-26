@@ -753,6 +753,7 @@ func curar() -> void:
 		Estado.son("no", -8)
 		return
 	Estado.son("come", -4)
+	jugador.curarse(con == "vendas")
 	hud.curado = 1.0
 	historia.evento("cura", con)
 
