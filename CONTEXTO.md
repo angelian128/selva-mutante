@@ -211,7 +211,8 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `cazador.pipe`, `props.pipe`, `animales.py`, `uv.py` | Modelos 0.2 y objetos, con Bob |
 | `fauna.py`, `variantes.py`, `hojas.py`, `plantas/veg.py`, `importar.py` | Aves y peces, pieles de variantes, racimos de hojas, plantas aligeradas |
 | `hornear.gd`, `fotos_arbol.gd` | Valle del celular y fotos de árboles lejanos |
-| `ambiente.py`, `sonidos_canon.mjs`, `botones.py` | Sonidos por código, sonidos de Cañón Rojo, botones |
+| `sonido/` | Efectos, animales, ambiente y música, con su lista de grabaciones |
+| `ambiente.py`, `sonidos_canon.mjs`, `botones.py` | Sonidos anteriores (quedan alas, radio e instinto), sonidos de Cañón Rojo, botones |
 | `referencias/` | Imágenes de Gemini, informe, guía y tiras de la 0.7 |
 
 **Convenciones:** en los modelos, el frente es +Z y la izquierda +X. Los nombres del código están en español.
@@ -388,11 +389,11 @@ Cañón Rojo instala un programa (`sw.js`) que guarda copias de todo lo que hay 
 | `gemini_*.jpg` | Hechas con Gemini por quien pidió el juego | Solo referencia; no van en el juego |
 
 ### Sonidos
-- **Por código (`ambiente.py`):** agua, alas, aviso, caiman, chapoteo, grunido, guacamaya, instinto, mono, perfecta, radio, rana, rugido, selva_dia, selva_noche, tensa, tucan.
-- **Música** (`musica_*.mp3`) **y frases** (`f_*.mp3`): compuestas para Cañón Rojo con instrumentos de [FreePats](https://freepats.zenvoid.org/) (CC0).
-- **Los demás efectos** (pasos, arco, flechas, machete, cristal, fuego, lluvia, viento, truenos, grillos, menús): recortados de Cañón Rojo, que mezcla grabaciones **CC0** de [OpenGameArt](https://opengameart.org/): "100 CC0 SFX", "100 CC0 SFX #2", "80 CC0 creature SFX", "80 CC0 RPG SFX", "100 CC0 metal and wood SFX" y "40 CC0 water/splash/slime SFX" de rubberduck; "50 RPG sound effects" de Kenney; y "Wind", "Crickets Ambient Noise", "Fire Crackling", "Rain (loopable)" y "Wolf monster sound". `corazon.mp3` está hecho por código.
-
-La receta exacta de cada efecto está en `arte/efectos.py` y la música en `arte/musica.py`, ambos en el repositorio de Cañón Rojo.
+- `sonidos/` lo arman `modelos/fuente/sonido/fabricar.py` (efectos, animales y ambiente) y `musica.py` (música y frases), desde grabaciones **CC0** listadas en `fuentes.txt`. Los pocos `.mp3` que quedan son de antes.
+- `scripts/sonido.gd` decide qué se oye: ambiente según hora, lluvia y lugar; pasos según el suelo; voz de cada animal (`VOCES`); y la música. Explorar suena 80 segundos y luego descansa; peligro, pelea y jefe entran al compás.
+- Un animal nuevo necesita su línea en `VOCES`. Las variantes se llaman `nombre`, `nombre1`, `nombre2`... y nunca se repite la misma dos veces seguidas.
+- En el navegador cada segundo de sonido ocupa unos 0.38 MB ya descomprimido, sin importar cuánto pese el archivo: cuidar la **duración**. `node modelos/fuente/pruebas/sonido.js <dirección>` lo mide.
+- `modelos/fuente/pruebas/oir.sh` graba lo que de verdad sale del juego.
 
 ---
 

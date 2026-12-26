@@ -541,7 +541,7 @@ func _encuentro() -> void:
 	a.fijo = true
 	a.mirar(jug.global_position)
 	a.animar("idle", 0.8)
-	Estado.son3d("grunido1", a.global_position, 6.0, 0.7)
+	Estado.son3d("ronca", a.global_position, 8.0, 0.7)
 	juego.hud.cine = true
 	var t := create_tween()
 	t.tween_method(func(k): jug.mirar_a(jug.global_position + Vector3(0, 1.5, 0) + (-jug.cam.global_basis.z * Vector3(1, 0, 1)).normalized().slerp((a.global_position + Vector3(0, 1.3, 0) - jug.global_position - Vector3(0, 1.5, 0)).normalized(), k) * 10.0), 0.0, 1.0, 1.6)

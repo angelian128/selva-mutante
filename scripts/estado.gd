@@ -62,6 +62,9 @@ var _pista := ""
 var _ambiente := {}
 var _cache := {}
 var _guardados := []
+var _ultima := {}
+var _voces := 0
+var _cruce: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -262,16 +265,33 @@ func aplicar_config() -> void:
 	cambio.emit()
 
 # ---------- sonido ----------
+# Cada sonido puede tener variantes: nombre, nombre1, nombre2... El .ogg se repite sin corte; el .mp3 es de los primeros
+const SE_REPITEN := ["selva_dia", "selva_noche", "cigarras", "agua", "lluvia", "viento", "contaminado", "fuego"]
+const MAX_VOCES := 18        # efectos sueltos a la vez: más que esto solo cansa al teléfono
+
+func _archivo(n: String) -> String:
+	for ext in [".ogg", ".mp3"]:
+		if ResourceLoader.exists("res://sonidos/" + n + ext):
+			return "res://sonidos/" + n + ext
+	return ""
+
 func _sonido(n: String) -> AudioStream:
 	if not _cache.has(n):
 		var lista := []
-		for s in ["", "1", "2"]:
-			var ruta := "res://sonidos/%s%s.mp3" % [n, s]
-			if ResourceLoader.exists(ruta):
+		for s in ["", "1", "2", "3", "4", "5"]:
+			var ruta := _archivo(n + s)
+			if ruta != "":
 				lista.append(load(ruta))
 		_cache[n] = lista
 	var l: Array = _cache[n]
-	return l[randi() % l.size()] if l.size() > 0 else null
+	if l.is_empty():
+		return null
+	# nunca la misma variante dos veces seguidas
+	var i := randi() % l.size()
+	if l.size() > 1 and i == _ultima.get(n, -1):
+		i = (i + 1) % l.size()
+	_ultima[n] = i
+	return l[i]
 
 func sonidos_por_preparar() -> Array:
 	# solo el navegador descomprime el sonido entero la primera vez que se oye
@@ -279,70 +299,93 @@ func sonidos_por_preparar() -> Array:
 		return []
 	var l := []
 	for f in ResourceLoader.list_directory("res://sonidos"):
-		if f.ends_with(".mp3") and not f in ["musica_tema.mp3", "musica_jefe.mp3"]:
+		if f.get_extension() in ["ogg", "mp3"] and not f.get_basename() in ["musica_tema", "musica_jefe"]:
 			l.append(f)
 	return l
 
 func preparar_sonido(f: String) -> void:
 	var s: AudioStream = load("res://sonidos/" + f)
 	_guardados.append(s)
-	if s is AudioStreamMP3 and (f.begins_with("musica_") or f in ["selva_dia.mp3", "selva_noche.mp3", "agua.mp3", "lluvia.mp3"]):
+	if f.begins_with("musica_") or f.get_basename() in SE_REPITEN:
 		s.loop = true
-	if not AudioServer.is_stream_registered_as_sample(s):
+	if OS.has_feature("web") and not AudioServer.is_stream_registered_as_sample(s):
 		AudioServer.register_stream_as_sample(s)
+
+func en_bucle(n: String) -> AudioStream:
+	var s: AudioStream = load(_archivo(n))
+	s.loop = true
+	return s
+
+func _suena(p: Node) -> void:
+	_voces += 1
+	p.tree_exiting.connect(func(): _voces -= 1)
+	p.finished.connect(p.queue_free)
+	p.play()
 
 func son(n: String, db := 0.0, tono := 1.0) -> void:
 	var s := _sonido(n)
-	if s == null:
+	if s == null or _voces >= MAX_VOCES:
 		return
 	var p := _reproductor("Efectos")
 	p.stream = s
 	p.volume_db = db
 	p.pitch_scale = tono * randf_range(0.95, 1.05)
-	p.finished.connect(p.queue_free)
-	p.play()
+	_suena(p)
 
 func son3d(n: String, pos: Vector3, db := 0.0, tono := 1.0) -> void:
 	var s := _sonido(n)
 	var esc := get_tree().current_scene
-	if s == null or esc == null:
+	if s == null or esc == null or _voces >= MAX_VOCES:
 		return
 	var p := AudioStreamPlayer3D.new()
 	p.bus = "Efectos"
 	p.stream = s
 	p.volume_db = db + 4.0
 	p.unit_size = 9.0
+	p.max_db = -3.0  # de cerca no crece sin límite: varias fieras juntas se oirían rotas
 	p.max_distance = 130.0
 	p.pitch_scale = tono * randf_range(0.93, 1.07)
 	esc.add_child(p)
 	p.global_position = pos
-	p.finished.connect(p.queue_free)
-	p.play()
+	_suena(p)
 
-func musica(n: String) -> void:
+func musica(n: String, entra := 2.0, sale := 2.5) -> void:
 	if n == _pista:
 		return
 	_pista = n
-	var t := create_tween().set_parallel()
-	t.tween_property(_musica, "volume_db", -60.0, 2.5)
+	if _cruce:
+		_cruce.kill()
+	_cruce = create_tween().set_parallel().set_ignore_time_scale()
 	var otra := _musica
 	_musica = _musica_b
 	_musica_b = otra
+	_cruce.tween_property(_musica_b, "volume_linear", 0.0, sale)
+	_musica.stop()
 	if n != "":
-		var s: AudioStreamMP3 = load("res://sonidos/musica_%s.mp3" % n)
-		s.loop = true
+		# todas las piezas llevan el mismo compás: la nueva entra donde va la otra
+		var desde := _musica_b.get_playback_position() if _musica_b.playing else 0.0
+		var s := en_bucle("musica_" + n)
 		_musica.stream = s
-		_musica.volume_db = -40.0
-		_musica.play()
-		t.tween_property(_musica, "volume_db", 0.0, 2.0)
+		_musica.volume_linear = 0.0
+		_musica.play(fmod(desde, s.get_length()))
+		_cruce.tween_property(_musica, "volume_linear", 1.0, entra)
+	_cruce.chain().tween_callback(func():
+		_musica_b.stop()
+		_musica_b.stream = null)
 
 func ambiente(volumenes: Dictionary) -> void:
+	# lo que no se nombra se calla; lo que no se oye se detiene para no gastar
 	for n in volumenes:
 		if not _ambiente.has(n):
 			var p := _reproductor("Efectos")
-			var s: AudioStreamMP3 = load("res://sonidos/%s.mp3" % n)
-			s.loop = true
-			p.stream = s
-			p.play()
+			p.stream = en_bucle(n)
 			_ambiente[n] = p
-		_ambiente[n].volume_db = linear_to_db(maxf(volumenes[n], 0.0001))
+	for n in _ambiente:
+		var p: AudioStreamPlayer = _ambiente[n]
+		var v: float = volumenes.get(n, 0.0)
+		if v > 0.004:
+			p.volume_linear = v
+			if not p.playing:
+				p.play()
+		elif p.playing:
+			p.stop()
