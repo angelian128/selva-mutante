@@ -156,7 +156,7 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 1. **Saber si ya pudo hacer la venda** y seguir la historia, y **qué número marca el contador** en su iPhone. En PC: F4 dentro de la partida y quedarse quieto 35 segundos.
 2. Si el número es bajo, fluidez antes que nada.
 3. **Primeros 10 minutos impecables:** que nunca haya duda de qué hacer.
-4. Animaciones del cazador que siguen siendo de la 0.2: quieto, saltar y la postura base al apuntar. Las demás ya se rehicieron (falta que Ángel diga si le gustan).
+4. Animaciones: todas las del cazador ya son nuevas (falta que Ángel diga si le gustan). Siguen los movimientos propios de los ataques especiales y los gestos de usar las manos.
 5. Selva del celular: ya van sombras claras, pasto tupido, hojas más finas, rocas en laderas, monte pintado en suelo lejano y cerros (`terreno_movil`), arbustos (`mundo.matorrales`) y hojas sin amarillo de noche (dato global `luna`, solo celular). Los arbustos se apartan de recursos, de lo que se usa y de las huellas (`historia.a_la_vista`). Faltan más especies de árboles.
 6. Combate: más enemigos, jefes con su propia zona (pantano, cueva), más armas.
 7. Mundo: cuevas, cascadas, ruinas, zonas distintas.
@@ -267,7 +267,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba12` 20 en móvil, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, `prueba_recoger` 3 en móvil, `prueba_brujula` 5 en móvil, `prueba_pantano` 23 en móvil, `prueba_camara` 6 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
+**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba12` 20 en móvil, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, `prueba_recoger` 3 en móvil, `prueba_brujula` 5 en móvil, `prueba_pantano` 23 en móvil, `prueba_camara` 6 en móvil, `prueba_gestos` 21 en PC y 21 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -287,6 +287,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba_pantano` | El pantano de cristal: llegar con la brújula, subir a las tablas, equivocarse, contestar la canción entera, premio, agua morada sin daño, salir del agua, y que siga hecho al volver |
 | `prueba_cueva` | La cueva: entrar y salir caminando, orden equivocado, orden correcto, premio, y que siga hecha al volver |
 | `prueba_historia` | La historia fuera de orden: recorre corriendo todo el rastro de huellas sin nadar, el Primero a la vista desde 24 lados, nidos y antenas antes de conocer a Inés, y la radio después de cada final |
+| `prueba_gestos` | El cazador parado (pies quietos, respira, voltea), saltando parado y corriendo, cayendo de alto y con la mano en la cuerda al apuntar |
 | `pelea.sh frente,salto,muere` | Retrata esas reacciones dentro del juego, sobre un piso liso |
 | `prueba10` | Peleas justas: turnos, estación, aturdidos, los del Primero, leyendas y nidos con el valle lleno |
 | `prueba11` | Ataques de cada mutante (embestida, onda, escupitajo, salto), piara, manada y crías |
@@ -346,6 +347,7 @@ Se publica en https://angelian128.github.io/selva-mutante/ desde la rama `main` 
 | Grietas en la piel al doblarse | Al exportar solo caben 4 huesos por punto y se perdía el quinto | `animar/piel.py` junta huesos y reparte el quinto |
 | Vientre y pecho plegados en felinos encogidos | El codo se volteaba al revés y los brazos no tenían piel propia | Bisagra fija en `dos()` de `huesos.py` y `hombros()` en `piel.py` |
 | Al golpearlo de frente daba la espalda | El cuerpo se volteaba hacia donde lo empujaban | Mientras dura el empujón solo voltea si el jugador mueve la palanca (`_golpeado` en `jugador.gd`) |
+| El salto se veía flotar | La animación vieja ya subía el cuerpo y el juego lo subía otra vez | `jump` y `leap` no suben la cadera: la altura la pone solo `jugador.gd`, y `caer()` de `piernas.gd` dobla las rodillas al tocar suelo |
 | Muertos hundidos 30 cm | La caída no miraba el piso | `apoya()` en `huesos.py`; `mide.py` lo mide |
 | Animales quietos hundidos en laderas | Se quedaban horizontales | `_pegar_suelo(1.0)` en `mirar()` y `preparar()` |
 | Manchas negras en la cara | Se veían caras interiores de la cabeza | Dejar de dibujar las caras de atrás en la cabeza |
