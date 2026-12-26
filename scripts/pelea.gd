@@ -12,6 +12,11 @@ var _calma := 0.0   # un respiro después de leer o platicar
 var _sueltas := []  # {n: nodo, t: segundos, cuantas}
 var _ondas := []    # {n, p: centro, r: radio, hasta, dano, de, dio}
 var _escupidos := []  # {n, marca, de: desde, a: hasta, t, seg, dano, quien}
+var _columnas := []   # cristales del claro de los que se alimenta: {n, p, vida, luz, aro, flechas}
+var _primero = null   # el Primero mientras se alimenta
+var _bebe := 0.0      # segundos que le quedan de alimentarse
+var _llego := 0       # hasta qué momento llegó la pelea, por si hay que repetirla
+var _rayo: CylinderMesh
 var _onda: TorusMesh
 var _gota: SphereMesh
 
@@ -19,7 +24,9 @@ var _gota: SphereMesh
 func le_toca(a) -> bool:
 	if not atacable():
 		return false
-	return a.jefe or a.t.get("agua", false) or a in _turnos
+	if a.t.get("agua", false):
+		return a.descansa <= 0.0 or not juego.jugador.nadando
+	return a.jefe or a in _turnos
 
 func atacable() -> bool:
 	return juego.jugador.libre and _calma <= 0.0 and not en_casa(juego.jugador.global_position)
@@ -79,17 +86,116 @@ func llamar(a, cuantos: int) -> void:
 		x.despertar()
 	tirar_flechas(a)
 
-func tirar_flechas(a) -> void:
-	# al sacudirse se le caen la mitad de las que trae clavadas
-	var n := ceili(a.clavadas / 2.0)
-	if n <= 0:
+func empezar(a) -> void:
+	# si ya se había avanzado, no se repite todo desde el principio
+	_columnas.clear()
+	a.vida = a.vida_total() * [1.0, 0.8, 0.5][_llego]
+
+func momento(a, cual: int) -> void:
+	# deja de pelear y se cubre con el cristal del claro, mientras los suyos lo cuidan
+	_llego = maxi(_llego, cual)
+	llamar(a, cual)
+	_primero = a
+	_bebe = 16.0 + 6.0 * cual
+	var j: Vector3 = juego.jugador.global_position
+	var l: Array = get_tree().get_nodes_in_group("columnas").filter(func(n): return n.visible)
+	# ni pegadas al cazador ni al otro lado del claro
+	l.sort_custom(func(p, q): return absf(p.global_position.distance_to(j) - 19.0) < absf(q.global_position.distance_to(j) - 19.0))
+	for n in l.slice(0, cual):
+		var p: Vector3 = n.global_position
+		var aro := _malla(malla_onda(), p + Vector3(0, 0.3, 0))
+		aro.scale = Vector3(2.6, 2.0, 2.6)
+		_columnas.append({"n": n, "p": p + Vector3(0, 1.6, 0), "vida": 60.0, "luz": _malla(malla_rayo(), p + Vector3(0, 9.0, 0)), "aro": aro, "flechas": 0})
+	if _columnas.is_empty():
+		_primero = null
 		return
-	a.clavadas -= n
+	a.beber(_detras(_columnas[0].n.global_position))
+	juego.hud.decir("Se cubre con el cristal que brilla. Si lo rompo, se queda sin coraza." if cual == 1 else "Ahora son dos cristales. Tengo que romper los dos.", 6)
+
+func _detras(p: Vector3) -> Vector3:
+	# del otro lado del cristal, para no taparle el tiro a quien está en el claro
+	var c: Vector3 = juego.mundo.sitios.arena
+	return p + ((p - c) * Vector3(1, 0, 1)).normalized() * 4.0
+
+func malla_rayo() -> Mesh:
+	if _rayo == null:
+		_rayo = CylinderMesh.new()
+		_rayo.top_radius = 0.05
+		_rayo.bottom_radius = 0.16
+		_rayo.height = 18.0
+		_rayo.radial_segments = 6
+		_rayo.rings = 0
+		_rayo.material = malla_onda().surface_get_material(0)
+	return _rayo
+
+func flecha(a: Vector3, b: Vector3, dano: float) -> bool:
+	for c in _columnas:
+		if Geometry3D.get_closest_point_to_segment(c.p, a, b).distance_to(c.p) < 2.3:
+			c.flechas += 1
+			_danar_columna(c, dano)
+			return true
+	return false
+
+func machete(p: Vector3, dano: float) -> bool:
+	for c in _columnas:
+		if Vector2(p.x - c.p.x, p.z - c.p.z).length() < 3.2:
+			_danar_columna(c, dano)
+			return true
+	return false
+
+func _danar_columna(c: Dictionary, dano: float) -> void:
+	c.vida -= dano
+	juego.salpicar(c.p, true)
+	Estado.son3d("cristal", c.p, 5.0)
+	juego.hud.acierto = 1.0
+	if c.vida > 0.0:
+		return
+	for k in 4:
+		juego.salpicar(c.p + Vector3(randf_range(-1, 1), randf_range(-0.5, 1.5), randf_range(-1, 1)), true)
+	Estado.son3d("rompe_cristal", c.p, 9.0)
+	juego.jugador.temblar(0.8)
+	_quitar_columna(c, true)
+	if c.flechas > 0:
+		_soltar_en(c.p, c.flechas)
+	if _columnas.is_empty() and _primero != null:
+		var a = _primero
+		_primero = null
+		a.sin_coraza(4.5)
+		juego.hud.aviso_corto("Se quedó sin coraza. ¡Ahora!")
+	elif not _columnas.is_empty():
+		juego.hud.aviso_corto("Falta uno")
+		_primero.beber(_detras(_columnas[0].n.global_position))
+
+func _quitar_columna(c: Dictionary, rota: bool) -> void:
+	c.luz.queue_free()
+	c.aro.queue_free()
+	if rota:
+		_ver_columna(c.n, false)
+	_columnas.erase(c)
+
+func _ver_columna(n: Node3D, si: bool) -> void:
+	n.visible = si
+	for s in n.find_children("*", "CollisionShape3D", true, false):
+		s.set_deferred("disabled", not si)
+
+func _alimentar(d: float) -> void:
+	if _primero == null:
+		return
+	_bebe -= d
+	for c in _columnas:
+		var x := 1.0 + 0.12 * sin(_bebe * 6.0)
+		c.aro.scale = Vector3(2.6 * x, 2.0, 2.6 * x)
+	if _bebe <= 0.0 or not is_instance_valid(_primero) or _primero.fijo:
+		# si no se rompe, la pelea sigue: solo se pierde la oportunidad
+		for c in _columnas.duplicate():
+			_quitar_columna(c, false)
+		if is_instance_valid(_primero) and not _primero.fijo:
+			_primero.sin_coraza(0.0)
+		_primero = null
+
+func _soltar_en(p: Vector3, n: int) -> void:
 	var g := Node3D.new()
 	juego.add_child(g)
-	var v: Vector3 = juego.jugador.global_position - a.global_position
-	v.y = 0
-	var p: Vector3 = a.global_position + v.normalized() * minf(3.0, v.length() * 0.5)
 	g.global_position = juego.mundo.suelo(p.x, p.z)
 	for i in mini(n, 5):
 		var m := MeshInstance3D.new()
@@ -98,6 +204,16 @@ func tirar_flechas(a) -> void:
 		m.position = Vector3(sin(i * 2.4) * 0.35, 0.28, cos(i * 2.4) * 0.35)
 		m.rotation = Vector3(0.35 * sin(i * 1.7), 0, 0.35 * cos(i * 2.9))
 	_sueltas.append({"n": g, "t": 90.0, "cuantas": n})
+
+func tirar_flechas(a) -> void:
+	# al sacudirse se le caen la mitad de las que trae clavadas
+	var n := ceili(a.clavadas / 2.0)
+	if n <= 0:
+		return
+	a.clavadas -= n
+	var v: Vector3 = juego.jugador.global_position - a.global_position
+	v.y = 0
+	_soltar_en(a.global_position + v.normalized() * minf(3.0, v.length() * 0.5), n)
 	juego.hud.aviso_corto("Se le cayeron %d flechas. Pasa por ellas" % n if n > 1 else "Se le cayó una flecha. Pasa por ella")
 
 func despedir(ya := false) -> void:
@@ -108,7 +224,13 @@ func despedir(ya := false) -> void:
 				juego.quitar_animal(a)
 			else:
 				a.retirarse()
+	_bebe = 0.0
+	_alimentar(0.0)
+	if not ya:
+		_llego = 0
 	if ya:
+		for n in get_tree().get_nodes_in_group("columnas"):
+			_ver_columna(n, true)
 		for s in _sueltas:
 			s.n.queue_free()
 		_sueltas.clear()
@@ -218,6 +340,7 @@ func _process(d: float) -> void:
 		return
 	_calma = 1.2 if not juego.jugador.libre else _calma - d
 	_mover_golpes(d)
+	_alimentar(d)
 	var j: Vector3 = juego.jugador.global_position
 	for s in _sueltas.duplicate():
 		s.t -= d

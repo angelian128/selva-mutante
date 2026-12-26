@@ -51,7 +51,7 @@ func _initialize():
 	ok(su.all(func(a): return a.global_position.distance_to(j.global_position) > 18.0), "llegan desde lejos %s" % [su.map(func(a): return int(a.global_position.distance_to(j.global_position)))])
 	ok(x.clavadas == 3 and g.pelea._sueltas.size() == 1, "suelta flechas"); ir(g.pelea._sueltas[0].n.global_position); await espera(0.2); ok(E.partida.inv.flechas == f0 + 3, "se recogen al pasar")
 	g.pelea.despedir(true); await process_frame; ok(g.animales.filter(func(a): return a.llamado).is_empty(), "si mueres no se juntan con los siguientes")
-	x.recibir(x.vida_total() * 0.35, j.global_position); await espera(0.6); su = g.animales.filter(func(a): return a.llamado); x.recibir(9999, j.global_position); await espera(0.1)
+	g.pelea._bebe = 0.0; await espera(0.2); x.recibir(x.vida_total() * 0.35, j.global_position); await espera(0.6); su = g.animales.filter(func(a): return a.llamado); x.recibir(9999, j.global_position); await espera(0.1)
 	ok(su.size() == 2 and su.all(func(a): return a.estado == "huye"), "cuando se rinde, los suyos se van"); await espera(9.0); ok(g.animales.filter(func(a): return a.llamado).is_empty(), "y no se quedan en el valle"); ok(g.historia.paso() == 14, "queda decidir")
 	# valle lleno: la leyenda aparece
 	E.partida.paso = 15; limpia(); await process_frame; var m = g.manadas; var le = m.seres.filter(func(q): return q.tipo == "sombra")[0]; ir(le.pos + Vector3(20, 0, 0))

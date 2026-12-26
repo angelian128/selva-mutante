@@ -265,7 +265,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, `prueba_recoger` 3 en móvil, `prueba_brujula` 5 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
+**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba12` 20 en móvil, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, `prueba_recoger` 3 en móvil, `prueba_brujula` 5 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -286,7 +286,9 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `pelea.sh frente,salto,muere` | Retrata esas reacciones dentro del juego, sobre un piso liso |
 | `prueba10` | Peleas justas: turnos, estación, aturdidos, los del Primero, leyendas y nidos con el valle lleno |
 | `prueba11` | Ataques de cada mutante (embestida, onda, escupitajo, salto), piara, manada y crías |
+| `prueba12` | Momentos del Primero (cristales que lo cubren, coraza rota, reintento) y el caimán mutante contra quien nada |
 | `duelo.gd` | No es prueba, mide: un jugador simulado pelea y dice cuánto dura, cuántas flechas pide y cuánto lastima (`--quien=alfa --mano=normal --equipo=nada --flechas=12`) |
+| `cruce.gd` | No es prueba, mide: cuánta vida cuesta cruzar el pantano nadando, con o sin impulso (`--esquiva`) |
 | `estudio.sh toma.json` | Retrata animaciones sin cargar el valle (tiras o cuadros para video) |
 | `navegador.sh ios` | Abre y cierra la mochila tres veces con toques como los del iPhone. **Hay que mirar `ios.png`**: arriba el panel, abajo el juego |
 | `navegador.sh partida`, `tirones`, `guarda` | Partida corta, tirones por efectos, y si la partida sobrevive al cambio de dirección |
