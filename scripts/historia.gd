@@ -228,6 +228,23 @@ func rumbo(encargo := false):
 		return [m, m.distance_to(juego.jugador.global_position)]
 	return _ruta.hacia("encargo" if encargo else "mision", juego.jugador.global_position, m)
 
+func rumbo_mio():
+	# lo mismo que rumbo(), hacia la marca que puso el jugador
+	var m = marca_mia()
+	return _ruta.hacia("mia", juego.jugador.global_position, m) if m != null else null
+
+func marca_mia():
+	var l: Array = Estado.partida.mia
+	return juego.mundo.suelo(l[0], l[1]) if l.size() == 2 else null
+
+func poner_marca(x: float, z: float) -> void:
+	var m = juego.mundo
+	var p := Vector3(clampf(x, -490, 490), 0, clampf(z, -490, 490))
+	# en el agua honda o en una pared no se puede llegar: queda en la orilla más cercana
+	if m.altura(p.x, p.z) < -1.0 or m.pendiente(p.x, p.z) > 0.3:
+		p = m.seco(p.x, p.z)
+	Estado.partida.mia = [p.x, p.z]
+
 func marca_encargo():
 	# lugar del encargo que se está siguiendo, o null
 	var id: String = Estado.partida.sigue
@@ -670,6 +687,11 @@ func _process(_d: float) -> void:
 	if _huellas[0].visible != (paso() == 5):
 		for h in _huellas:
 			h.visible = paso() == 5
+	var mia = marca_mia()
+	if mia != null and juego.jugador.libre and Vector2(j.x - mia.x, j.z - mia.z).length() < 9.0:
+		Estado.partida.mia = []
+		juego.hud.aviso_corto("Llegaste a tu marca")
+		Estado.son("equipa", -6)
 	if paso() == 3:
 		if Estado.partida.cuenta == 0 and Estado.partida.inv.vendas > 0:
 			Estado.partida.cuenta = 1

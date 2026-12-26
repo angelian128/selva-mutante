@@ -393,6 +393,7 @@ func _brujula() -> void:
 		icono(juego.historia.ENCARGOS[Estado.partida.sigue][1], Vector2(x, 88), 27, Color(0.6, 0.9, 1.0))
 		azul_en = _des + Vector2(x, 88 + _baja) * _esc
 	imagen("linea.png", Rect2(660, 58, 600, 20), Color(1, 1, 1, 0.55))
+	var mia = juego.historia.rumbo_mio()
 	for k in 24:
 		var a := k * TAU / 24.0
 		var d := angle_difference(-g, a)
@@ -411,16 +412,26 @@ func _brujula() -> void:
 			l.append([c.pos, "campfire", Color(1, 0.6, 0.3), false])
 	if m != null:
 		l.append([m[0], "", ORO, true])
+	var xm := -999.0  # dónde quedó el rombo de la misión
 	for q in l:
 		var v: Vector3 = q[0] - j
 		var d := angle_difference(-g, atan2(v.x, -v.z))
 		var x := 960 + clampf(d, -1.08, 1.08) * 270
 		if q[3]:
 			rombo(Vector2(x, 86), (12 if Estado.tactil else 9) + 2 * sin(reloj * 4), ORO)
+			xm = x
 			rombo_en = _des + Vector2(x, 86 + _baja) * _esc
 			texto(Vector2(x, 126 if Estado.tactil else 122), "%d m" % int(m[1]), 30 if Estado.tactil else 21, ORO, "rajdhani-700", 1)
 		elif absf(d) < 1.05:
 			icono(q[1], Vector2(x, 88), 24, q[2])
+	if mia != null:
+		var v: Vector3 = mia[0] - j
+		var x := 960 + clampf(angle_difference(-g, atan2(v.x, -v.z)), -1.08, 1.08) * 270
+		alfiler(Vector2(x, 100), 10 if Estado.tactil else 8)
+		# si la misión queda en el mismo rumbo, sus metros van en medio y estos a un lado
+		var lado := 104 if Estado.tactil else 74
+		var junto := absf(x - xm) < lado
+		texto(Vector2(xm + (lado if x >= xm else -lado) if junto else x, 126 if Estado.tactil else 122), "%d m" % int(mia[1]), 30 if Estado.tactil else 21, MIA, "rajdhani-700", 1)
 
 func _mision() -> void:
 	var p: Array = juego.historia.dato()

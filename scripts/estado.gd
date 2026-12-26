@@ -99,7 +99,7 @@ func _reproductor(bus: String) -> AudioStreamPlayer:
 func nueva() -> void:
 	partida = {"nivel": 1, "xp": 0, "puntos": 0, "habilidades": [], "paso": 0, "cuenta": 0, "hora": 0.29, "campamentos": [], "pos": [], "vida": 62.0, "notas": [],
 		"bestiario": {}, "nidos": [], "final": "", "mutacion": false, "oso_usado": false,
-		"version": 4, "vistos": [], "equipo": [], "encargos": {}, "encargos_hechos": [], "sigue": "", "descubierto": [], "guia": [],
+		"version": 4, "vistos": [], "equipo": [], "encargos": {}, "encargos_hechos": [], "sigue": "", "descubierto": [], "guia": [], "mia": [],
 		"inv": {"madera": 0, "piedra": 0, "fibra": 0, "hierba": 0, "carne": 0, "cuero": 0, "muestra": 0, "flechas": 12, "vendas": 0, "trampas": 0, "antidoto": 0}}
 
 func hay_partida() -> bool:
