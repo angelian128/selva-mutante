@@ -68,7 +68,7 @@ Están en `scripts/historia.gd`, constante `PASOS`. El número es `partida.paso`
 | Esquivar | Alt | B | Botón de correr |
 | Apuntar / atacar | Clic derecho / izquierdo | LT / RT | Mantener el botón grande tensa, soltar dispara; con machete, tocar |
 | Machete / arco / cambiar | 1 / 2 / Q | Y cambia | Botón junto al grande |
-| Usar / segunda opción | E / F | X / RB | Tocar el letrero |
+| Usar | E | X | Tocar el letrero |
 | Instinto | V | LB | Botón del ojo |
 | Curarse / trampa / rugido | H / T / R | Cruceta arriba / abajo / derecha | Botones que salen cuando sirven |
 | Mochila / habilidades / mapa / pausa | Tab o I / K / M / Esc | Back; Start pausa | Cuatro botones de arriba a la derecha |
@@ -197,6 +197,7 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `lienzo.gd` | Base de menús. Lee el dedo directamente |
 | `menu.gd`, `panel.gd`, `hud.gd`, `tactil.gd` | Menú, panel (teclado y control), pantalla de juego y botones |
 | `panel_tactil.gd` | El mismo panel acomodado para el dedo. Letra de 11 puntos o más, botones de unos 44, nada pegado a la orilla de abajo |
+| `decision.gd` | La decisión final: detiene el juego, se elige y se confirma |
 | `guia.gd` | Enseña cada control la primera vez que hace falta. Las lecciones están en `LECCIONES`; las vistas, en `partida.guia`. **Todo control nuevo debe agregarse ahí** y en `GUIA` de `panel_tactil.gd` |
 | `entrada.gd`, `contador.gd`, `calentar.gd` | Controles; cuadros por segundo y F4; preparar efectos en la carga |
 
@@ -257,7 +258,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado en la 0.9:** `prueba` 33 en PC y 33 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 58, `prueba7` 16 en PC y 16 en móvil, `prueba8` 25 en móvil, y 0 FALLA. `prueba --movil` falla a veces en "encargos" (también en la 0.7): con muchos animales persiguiendo, el tope del celular impide que aparezca una leyenda.
+**Resultado esperado en la 0.11:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 25 en móvil, y 0 FALLA. `prueba --movil` falla a veces en "encargos" (también en la 0.7): con muchos animales persiguiendo, el tope del celular impide que aparezca una leyenda.
 
 | Prueba | Qué cubre |
 |---|---|

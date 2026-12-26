@@ -6,6 +6,7 @@
 - **Letras:** Cinzel, Rajdhani y Barlow (SIL Open Font License).
 - **Cazador, animales y mutantes:** diseños originales de este juego, pintados con Nano Banana Pro (Google) desde Higgsfield. La forma base en 3D salió de [SAM 3D](https://github.com/facebookresearch/sam-3d-objects) (Meta) y se limpió, pintó, articuló y animó en [Blender](https://www.blender.org). Los archivos fuente están en `modelos/fuente/personajes/`.
 - **Movimientos, armas, campamento, estación y nidos:** hechos para este juego con [Bob](https://github.com/Bndrwe/bob) (MIT). Los archivos fuente están en `modelos/fuente/`.
+- **Interior de la estación y tronco marcado:** hechos por código para este juego (`scripts/estacion.gd`, `scripts/historia.gd`).
 - **Árboles, palmas, pasto, cielo y agua:** hechos por código para este juego.
 - **Sonido:** ambiente, rugidos e instinto hechos por código (`modelos/fuente/ambiente.py`). La música y los demás efectos vienen de Cañón Rojo; sus créditos están en ese proyecto.
 - **Aves, monos, peces, ranas, tortugas y mariposas:** hechos por código (`modelos/fuente/fauna.py`). Cierva, tapir, pecarí, pantera, ocelote y los mutantes nuevos son variantes de los animales de este juego.

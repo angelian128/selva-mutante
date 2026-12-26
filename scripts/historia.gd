@@ -111,6 +111,7 @@ func tarea() -> Array:
 			if inv.muestra >= 3 and inv.hierba >= 4:
 				c = "Ya tienes todo. Toca la mochila y luego Antídoto" if t else "Ya tienes todo. Tab abre el inventario"
 		12: c = "Lleva flechas, vendas y trampas"
+		14: c = "Acércate a él y toca Decidir. No hay prisa" if t else "Acércate a él y presiona E. No hay prisa"
 	return [s, c]
 
 func pide() -> String:
@@ -193,6 +194,7 @@ func marca():
 					m = n.pos
 			return m
 		12: return s.arena
+		14: return _alfa.global_position if is_instance_valid(_alfa) else null
 	return null
 
 func marca_encargo():
@@ -576,11 +578,14 @@ func evento(que: String, x) -> void:
 		"jefe":
 			_alfa = x
 			_avanzar()
-			juego.hud.platica([["", "Está cansado. No aparta la mirada."], ["Inés", "Solo hay uno. Nadie te va a culpar si es para ella."], ["Inés", "Pero si es para él, el agua se limpia. Para Nela y para todos. Solo que tarda."]])
-			var u := {"pos": x.global_position, "radio": 5.5, "texto": "Cazarlo y llevarle el antídoto a Nela", "texto2": "Darle el antídoto a él", "activo": true}
-			u["usar"] = func(): _final("caza", u)
-			u["usar2"] = func(): _final("antidoto", u)
+			# el letrero sale hasta que Inés termina de hablar, y abre una pantalla donde se elige y se confirma
+			var u := {"pos": x.global_position, "radio": 5.5, "texto": "Decidir", "activo": false}
+			u["usar"] = func(): juego.decision.preguntar([
+				["Cazarlo y curar a Nela", "Te llevas el antídoto para Nela. \"Nadie te va a culpar si es para ella\".", "bow-arrow", Color(0.78, 0.24, 0.18), _final.bind("caza", u)],
+				["Darle el antídoto a él", "\"El agua se limpia. Para Nela y para todos. Solo que tarda\".", "test-tubes", Color(0.18, 0.62, 0.46), _final.bind("antidoto", u)]])
 			juego.interactivos.append(u)
+			juego.hud.callar()
+			juego.hud.platica([["", "Está cansado. No aparta la mirada."], ["Inés", "Solo hay uno. Nadie te va a culpar si es para ella."], ["Inés", "Pero si es para él, el agua se limpia. Para Nela y para todos. Solo que tarda."]], func(): u.activo = true)
 		"revive":
 			if paso() == 13:
 				Estado.partida.paso = 12
