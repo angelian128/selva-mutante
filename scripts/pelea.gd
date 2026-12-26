@@ -115,7 +115,7 @@ func _process(d: float) -> void:
 		if s.n.global_position.distance_to(j) < 1.8 and not juego.jugador.muerto:
 			Estado.dar("flechas", s.cuantas)
 			juego.hud.recogido([["flechas", s.cuantas]])
-			Estado.son("item_madera1", -6)
+			Estado.son("equipa", -6)
 			s.t = 0.0
 		if s.t <= 0.0:
 			s.n.queue_free()
