@@ -28,13 +28,13 @@ void fragment() {
 	ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = 0.42;
 	vec3 c = t.rgb * tinte.rgb * mix(vec3(0.82, 0.9, 0.7), vec3(1.12, 1.05, 0.95), v) * mix(1.0, COLOR.r, copa);
 	c = mix(c, vec3(dot(c, vec3(0.45))) * vec3(1.25, 0.45, 1.75), cont * 0.5);
-	c = mix(c, mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(0.78, 1.05, 0.66), c, 0.55) * 0.86, apaga);
+	c = mix(c, mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(0.78, 1.05, 0.66), c, 0.62) * 0.80, apaga);
 	c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(0.86, 1.0, 0.76), luna * 0.6);
 	ALBEDO = c;
 	if (copa > 0.5) { NORMAL = FRONT_FACING ? NORMAL : -NORMAL; }
 	if (con_relieve > 0.5) { NORMAL_MAP = texture(relieve, UV).rgb; NORMAL_MAP_DEPTH = 1.1; }
 	ROUGHNESS = mix(0.6, 0.28, lluvia); SPECULAR = mix(0.13, 0.35, lluvia); // seco: sin destello blanco a contraluz
 	// la luz atraviesa la hoja y sale más amarilla
-	BACKLIGHT = c * mix(mix(vec3(1.25, 1.2, 0.45), vec3(0.62, 0.86, 0.36), apaga), vec3(0.7, 0.8, 0.5), luna); AO = mix(1.0, smoothstep(0.1, 0.85, COLOR.r), copa * 0.8); AO_LIGHT_AFFECT = 0.2;
+	BACKLIGHT = c * mix(mix(vec3(1.25, 1.2, 0.45), vec3(0.46, 0.60, 0.20), apaga), vec3(0.7, 0.8, 0.5), luna); AO = mix(1.0, smoothstep(0.1, 0.85, COLOR.r), copa * 0.8); AO_LIGHT_AFFECT = 0.2;
 	EMISSION = c * luz * vec3(0.8, 0.3, 1.4) + c * cont * vec3(0.10, 0.0, 0.22);
 }

@@ -425,7 +425,10 @@ Cañón Rojo instala un programa (`sw.js`) que guarda copias de todo lo que hay 
 | Plantas y rocas: `fern_02`, `pachira_aquatica_01`, `anthurium_botany_01`, `calathea_orbifolia_01`, `shrub_04`, `weed_plant_02`, `nettle_plant`, `rock_moss_set_01` y `02`, `dead_tree_trunk_02` | Poly Haven, aligeradas | CC0 |
 | `texturas/corteza` / `palma` / `hojas` / `pasto` | Poly Haven: `bark_brown_02` / `palm_bark` / `forest_leaves_03` / `forrest_ground_01` | CC0 |
 | `texturas/barro` / `roca` / `arena` | Poly Haven: `brown_mud_leaves_01` / `mossy_rock` / `coast_sand_01` | CC0 |
-| `texturas/racimos`, `fronda` | `hojas.py`, con hojas de Poly Haven (`island_tree_01`) | CC0 |
+| `texturas/racimos` | `ramas.py`, con hojas de Poly Haven (`island_tree_01`, `jacaranda_tree`) | CC0 |
+| `texturas/fronda` | `hojas.py`, con hojas de Poly Haven | CC0 |
+| `texturas/risco` | `risco.py`, con `aerial_rocks_02` de Poly Haven. Cerros del celular | CC0 |
+| `texturas/nubes` | `nubes.py`, con `kloofendal_48d_partly_cloudy_puresky` de Poly Haven. Cielo y reflejo del agua | CC0 |
 | `texturas/lejos` | Fotos de los árboles del juego (`fotos_arbol.gd`) | Propio |
 | `ui/fondo_menu`, `fondo_arbol`, `roca` e iconos de la app | Escena propia en Blender (`bocetos/escena.py`) con recursos de Poly Haven | Propio, sobre CC0 |
 | Logo, pinceles, líneas, `botones.svg` | `bocetos/piezas.py`, `ui.py`, `botones.py` | Propio |

@@ -32,6 +32,7 @@ void vertex() {
 	float dm = distance(id, ojo.xz), lim = cambio - 3.5 + h1 * 2.0;
 	if (nivel == 1) { s *= 1.0 - smoothstep(lim, lim + 1.5, dm); }
 	if (nivel == 2) { s *= smoothstep(lim - 1.5, lim, dm); }
+	s *= smoothstep(1.1, 3.4, dist); // lo que queda pegado a la cámara se encoge para no tapar la vista
 	float k = VERTEX.y; // 0 en la base, hasta 1 en la punta
 	// ráfagas que cruzan el campo y se ven venir
 	float raf = texture(ruido, xz * 0.012 - TIME * vec2(0.035, 0.021)).r; raf = smoothstep(0.35, 0.75, raf) * (1.0 + lluvia);
@@ -45,13 +46,12 @@ void vertex() {
 	vec2 tx = vec2(1.5 / 513.0, 0.0); vec3 ns = normalize(vec3(texture(alturas, uv - tx).r - texture(alturas, uv + tx).r, 6.0, texture(alturas, uv - tx.yx).r - texture(alturas, uv + tx.yx).r));
 	vec3 nh = NORMAL; nh.xz = rot * nh.xz; NORMAL = normalize(ns + nh * 0.42); alto = k;
 	float c = 1.0 - smoothstep(mancha.z * 0.55, mancha.z * 0.95, distance(xz, mancha.xy));
-	float h3 = fract(UV.x + h1); vec3 punta = mix(vec3(0.040, 0.098, 0.018), vec3(0.112, 0.160, 0.036), clamp(h2 * 0.5 + n * 0.6 - 0.1 + h3 * 0.3, 0.0, 1.0));
-	if (h3 > 0.955) { punta = vec3(0.31, 0.25, 0.115); } // hojas secas
+	float h3 = fract(UV.x + h1); vec3 punta = mix(vec3(0.040, 0.076, 0.017), vec3(0.118, 0.142, 0.044), clamp(h2 * 0.5 + n * 0.6 - 0.1 + h3 * 0.3, 0.0, 1.0));
+	if (h3 > 0.94) { punta = vec3(0.21, 0.175, 0.085); } // hojas secas
 	col = mix(mix(vec3(0.024, 0.038, 0.012), vec3(0.052, 0.075, 0.022), tupido), punta * (0.8 + 0.4 * h3), smoothstep(0.0, 0.75, k));
 	col *= mix(mix(1.0, claro, 0.7), claro, k);
 	col = mix(col, vec3(dot(col, vec3(0.6))) * vec3(1.2, 0.5, 1.6), c * 0.5);
 }
 void fragment() {
 	vec3 c = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))) * vec3(0.86, 1.0, 0.76), luna * 0.6);
-	float dc = smoothstep(0.5, 1.7, -VERTEX.z); if (dc < 1.0 && fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.98, 78.23))) * 43758.5) > dc * 1.35 - 0.35) { discard; }
 	ALBEDO = c; ROUGHNESS = mix(0.62, 0.3, lluvia); SPECULAR = 0.16; BACKLIGHT = c * mix(vec3(0.95, 0.9, 0.35), vec3(0.7, 0.8, 0.5), luna); AO = mix(0.5, 1.0, smoothstep(0.0, 0.6, alto)); AO_LIGHT_AFFECT = 0.3; if (!FRONT_FACING) { NORMAL = -NORMAL; } }

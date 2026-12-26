@@ -89,6 +89,7 @@ static func _racimo(st: SurfaceTool, p: Vector3, n: Vector3, tam: float, tipo: i
 enum {COMUN, LISO, MATAPALO, GUARUMO, CEIBA}
 const ESPECIES := [[17.0, COMUN], [18.0, MATAPALO], [14.0, LISO], [25.0, COMUN], [15.0, GUARUMO], [24.0, CEIBA]]
 const TINTES := [Color(0.78, 0.95, 0.62), Color(1.0, 1.0, 0.62), Color(0.66, 0.86, 0.56), Color(0.98, 1.08, 0.72), Color(0.84, 1.0, 0.6)]
+const RAMITAS := [[0, 1], [1, 3], [0, 2], [2, 2], [1, 1]]  # cuáles dos dibujos de racimos.webp usa cada tipo
 const CORTEZAS := [Color(0.66, 0.58, 0.5), Color(0.66, 0.58, 0.5), Color(0.6, 0.55, 0.49), Color(0.86, 0.84, 0.78), Color(0.76, 0.73, 0.66)]
 
 static func especie(k: int, lod: int) -> ArrayMesh:
@@ -183,7 +184,7 @@ static func arbol(semilla: int, alto: float, tipo: int, lod: int) -> ArrayMesh:
 			var fuera := (p - centro).normalized()
 			var ao := clampf(0.42 + 0.5 * (rr / c[1]) * (0.55 + 0.45 * d.y) + 0.25 * fuera.y, 0.25, 1.15)
 			var n := (d + Vector3(r.randf_range(-0.8, 0.8), r.randf_range(-0.2, 1.0), r.randf_range(-0.8, 0.8))).normalized()
-			_racimo(st, p, n, tam * r.randf_range(0.75, 1.3), r.randi() % 2, ao, (d * 0.55 + fuera * 0.6 + Vector3(0, 0.45, 0)).normalized(), r)
+			_racimo(st, p, n, tam * r.randf_range(0.75, 1.3), RAMITAS[tipo][r.randi() % 2], ao, (d * 0.55 + fuera * 0.6 + Vector3(0, 0.45, 0)).normalized(), r)
 	# lianas que cuelgan
 	if (lod == 0 and tipo != GUARUMO) or (lod == 1 and tipo == MATAPALO and Estado.movil):
 		for k in 7 if lod == 0 else 4:
@@ -205,7 +206,7 @@ static func _platos(st: SurfaceTool, copas: Array, tam: float, por: int, r: Rand
 			var fuera := Vector3(cos(a), 0, sin(a))
 			var p: Vector3 = c[0] + fuera * c[1] * lejos_ + Vector3(0, c[1] * (0.32 - 0.5 * lejos_ * lejos_), 0)
 			var n := (Vector3.UP + fuera * (0.25 + 0.75 * lejos_) + Vector3(r.randf_range(-0.2, 0.2), 0, r.randf_range(-0.2, 0.2))).normalized()
-			_racimo(st, p, n, tam * r.randf_range(0.95, 1.3), 2 + k % 2, 0.62 + 0.4 * lejos_, (n + Vector3.UP * 0.4).normalized(), r)
+			_racimo(st, p, n, tam * r.randf_range(0.95, 1.3), 2, 0.62 + 0.4 * lejos_, (n + Vector3.UP * 0.4).normalized(), r)
 
 static func arbusto() -> ArrayMesh:
 	# mata redonda de un metro de radio, con los mismos racimos de las copas
