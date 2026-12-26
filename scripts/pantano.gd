@@ -12,6 +12,7 @@ const TONOS := [1.0, 9.0 / 8.0, 5.0 / 4.0, 3.0 / 2.0, 5.0 / 3.0]
 const CANTO := [2, 4, 3, 1, 2, 1, 0]
 const FRASES := [3, 5, 7]              # cuántas notas pide cada vez
 const QUIETO := 0.12                   # cuánto brillan cuando nadie los toca
+const AYUDA := 3                       # con estos errores seguidos, el que sigue se enciende solo
 const PARTE := 2                       # el cristal que se abre
 
 var juego
@@ -22,6 +23,11 @@ var al_lograr: Callable
 var _az := RandomNumberGenerator.new()
 var _mats := []
 var _brillo := [0.0, 0.0, 0.0, 0.0, 0.0]
+var _colores := []
+var _halos := []
+var _calla := 0.0        # 1 mientras suena la cinta: los que no cantan se apagan
+var _fallos := 0
+var _pulso := 0.0
 var _usos := []
 var _mitades := []
 var _resto: MeshInstance3D
@@ -29,6 +35,7 @@ var _claro: MeshInstance3D
 var _cinta: Dictionary
 var _toma: Dictionary
 var _oyo := false
+var _toco := false
 var _frase := 0
 var _voy := 0
 
@@ -65,6 +72,9 @@ func _tinte(m: StandardMaterial3D, tono: float, limpio: bool) -> void:
 	m.albedo_color = Color.from_hsv(0.52, 0.3, 0.9) if limpio else Color.from_hsv(tono, 0.86, 0.72)
 	m.emission = Color.from_hsv(0.52, 0.5, 0.6) if limpio else Color.from_hsv(tono, 0.85, 1.0)
 	m.emission_energy_multiplier = QUIETO
+	var i := _mats.find(m)
+	if i >= 0 and i < _colores.size():
+		_colores[i] = m.albedo_color
 
 func _punta(st: SurfaceTool, t: Transform3D, r: float, alto: float, de := 0, a := 6) -> void:
 	# un cristal de seis lados con la punta de lado; con menos lados queda partido y se ve su cara de adentro
@@ -123,6 +133,25 @@ func _lugar(i: int) -> Vector3:
 	var g := PI / 2 + PI * i / 4.0
 	return Vector3(cos(g), 0, sin(g))
 
+func _halo(p: Vector3, alto: float) -> MeshInstance3D:
+	# resplandor del que canta: de día es lo que se distingue
+	var m := MeshInstance3D.new()
+	m.mesh = QuadMesh.new()
+	m.mesh.size = Vector2(3.4, alto * 1.7)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	mat.albedo_texture = load("res://ui/brillo.png")
+	mat.albedo_color = Color.BLACK
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.position = p + Vector3(0, alto * 0.58, 0)
+	m.visible = false
+	add_child(m)
+	return m
+
 func _cristales(c: StaticBody3D) -> void:
 	for i in 5:
 		var d := _lugar(i)
@@ -131,6 +160,8 @@ func _cristales(c: StaticBody3D) -> void:
 		var alto: float = TALLAS[i] - p.y
 		var mat := _mat(0.72 + 0.032 * i)
 		_mats.append(mat)
+		_colores.append(mat.albedo_color)
+		_halos.append(_halo(p, alto))
 		var st := _nueva()
 		_ramo(st, p, TALLAS[i], 5)
 		var t := Transform3D(Basis(Vector3.UP, i * 1.3), p)
@@ -189,6 +220,16 @@ func _madera(c: StaticBody3D) -> void:
 			var y := _alt(q[0], q[1] * s) - 0.4
 			var h: float = ALTO + q[2] * (1.0 if s > 0 else 0.6) - y
 			a.cilindro("madera", Vector3(q[0], y + h / 2, q[1] * s), 0.1, h, Vector3(0.03 * s, 0, 0.02), Transform3D(), 0.085, 7)
+	# reborde, para ver dónde se acaban las tablas; se abre en la pasarela
+	for s in [-1.0, 1.0]:
+		a.caja("madera", Vector3(0, ALTO + 0.05, s * (LADO + 0.02)), Vector3(LADO * 2 + 0.2, 0.13, 0.13))
+		a.caja("madera", Vector3(LADO + 0.02, ALTO + 0.05, s * (LADO + 0.95) / 2), Vector3(0.13, 0.13, LADO - 0.95))
+		# tablón con travesaños por donde se vuelve a subir
+		var t := Transform3D(Basis(Vector3.RIGHT, s * PI / 4), Vector3(-1.6, ALTO - 1.1, s * (LADO + 1.1)))
+		a.caja("madera_vieja", Vector3.ZERO, Vector3(0.8, 0.07, 3.1), Vector3.ZERO, t)
+		for k in 6:
+			a.caja("madera", Vector3(0, 0.06, -1.25 + 0.5 * k), Vector3(0.74, 0.06, 0.09), Vector3.ZERO, t)
+	a.caja("madera", Vector3(-LADO - 0.02, ALTO + 0.05, 0), Vector3(0.13, 0.13, LADO * 2))
 	# mesita con la grabadora
 	a.caja("madera_vieja", Vector3(2.1, ALTO + 0.74, 2.1), Vector3(0.95, 0.06, 0.7))
 	for q in [[-0.4, -0.28], [0.4, -0.28], [-0.4, 0.28], [0.4, 0.28]]:
@@ -209,6 +250,10 @@ func _madera(c: StaticBody3D) -> void:
 	# macizo hasta el fondo, para que nadie quede atorado debajo
 	for q in [[Vector3(0, ALTO - 1.5, 0), Vector3(LADO * 2, 3.0, LADO * 2)], [Vector3((LADO + ORILLA) / 2, ALTO - 1.5, 0), Vector3(ORILLA - LADO, 3.0, 1.8)], [Vector3(2.1, ALTO + 0.4, 2.1), Vector3(0.95, 0.8, 0.7)], [Vector3(2.3, ALTO + 0.7, -2.3), Vector3(0.25, 1.4, 0.25)]]:
 		_choque(c, Transform3D(Basis(), q[0]), q[1])
+	# cuestas bajo el agua por los lados, para que quien caiga pueda volver a subir
+	for q in [[0.0, LADO, 0.0, 8.0], [PI / 2, LADO, 0.0, 8.0], [PI, LADO, 0.0, 8.0], [-PI / 2, LADO, 0.0, 8.0], [0.0, 0.9, (LADO + ORILLA) / 2, ORILLA - LADO], [PI, 0.9, -(LADO + ORILLA) / 2, ORILLA - LADO]]:
+		var t := Transform3D(Basis(Vector3.UP, q[0]), Vector3.ZERO) * Transform3D(Basis(Vector3.RIGHT, PI / 4), Vector3(q[2], ALTO, q[1]))
+		_choque(c, t * Transform3D(Basis(), Vector3(0, -0.2, 1.6)), Vector3(q[3], 0.4, 3.2))
 	# rampa enterrada en la orilla
 	var baja := maxf(0.0, ALTO - _alt(ORILLA + 1.2, 0)) + 0.12
 	var pend := atan2(baja, 1.3)
@@ -286,30 +331,58 @@ func oir() -> void:
 		return
 	sonando = true
 	_activos(false)
+	var cam := _mirar_todos()
 	Estado.son3d("abre", _cinta.pos, -4.0, 1.3)
-	await _espera(0.7)
+	await _espera(0.9)
 	for k in (FRASES[_frase] if not hecho else CANTO.size()):
 		_nota(CANTO[k])
 		await _espera(0.62)
-	await _espera(0.3)
-	if not _oyo and not hecho:
+	await _espera(0.5)
+	juego.jugador.cam.make_current()
+	cam.queue_free()
+	juego.hud.cine = false
+	juego.jugador.libre = true
+	if _fallos >= AYUDA and not hecho:
+		juego.hud.decir("Si me fijo bien, el que sigue brilla un poco.", 4)
+	elif not _oyo and not hecho:
 		juego.hud.decir("Los cristales repiten la canción de la cinta. Puedo contestarles, en el mismo orden.", 6)
 	_oyo = true
 	_voy = 0
 	sonando = false
 	_activos(true)
 
+func _mirar_todos() -> Camera3D:
+	# mientras suena la cinta se ven los cinco a la vez, desde la pasarela
+	var jug = juego.jugador
+	jug.libre = false
+	jug.velocity = Vector3.ZERO
+	juego.hud.cine = true
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.far = jug.cam.far
+	cam.fov = 62.0
+	var inicio: Transform3D = jug.cam.global_transform
+	var fin := global_transform * Transform3D(Basis(), Vector3(6.6, 3.6, 0.4)).looking_at(Vector3(-2.4, 1.5, 0), Vector3.UP)
+	cam.global_transform = inicio
+	cam.make_current()
+	create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).tween_method(func(k): cam.global_transform = inicio.interpolate_with(fin, k), 0.0, 1.0, 0.8)
+	return cam
+
 func tocar(i: int) -> void:
 	if sonando:
 		return
 	_nota(i)
 	juego.jugador.temblar(0.08)
+	if not _oyo and not hecho and not _toco:
+		_toco = true
+		juego.hud.decir("Suena como una campana. En la mesa hay una grabadora.", 5)
 	if not _oyo or hecho or abierto:
 		return
 	if i != CANTO[_voy]:
 		sonando = true
 		_activos(false)
 		_voy = 0
+		_fallos += 1
 		await _espera(0.35)
 		Estado.son3d("cristal", _usos[i].pos, 2.0, 0.7)
 		juego.hud.aviso_corto("Esa no era. Escucha otra vez")
@@ -323,6 +396,7 @@ func tocar(i: int) -> void:
 	sonando = true
 	_activos(false)
 	_frase += 1
+	_fallos = 0
 	await _espera(1.0)
 	if _frase < FRASES.size():
 		juego.hud.aviso_corto("La canción sigue   %d / %d" % [_frase, FRASES.size()])
@@ -372,14 +446,23 @@ func aclarar() -> void:
 func _process(d: float) -> void:
 	if juego.jugador.global_position.distance_squared_to(global_position) > 14400.0:
 		return
+	_calla = move_toward(_calla, 1.0 if sonando and juego.hud.cine else 0.0, d * 3.0)
+	_pulso += d
+	var toca: int = CANTO[_voy] if _fallos >= AYUDA and not sonando and not abierto and _voy < CANTO.size() else -1
 	for i in 5:
 		_brillo[i] = move_toward(_brillo[i] * exp(-2.2 * d), 0.0, d * 0.05)
 		# el que se va a tocar se enciende un poco
 		var cerca := 0.35 if juego.cerca != null and is_same(juego.cerca, _usos[i]) else 0.0
-		_mats[i].emission_energy_multiplier = QUIETO + cerca + 2.0 * _brillo[i]
+		if i == toca:
+			cerca += 0.75 + 0.35 * sin(_pulso * 4.0)
+		var b: float = minf(1.0, _brillo[i] * 1.6)
+		_mats[i].emission_energy_multiplier = (QUIETO + cerca) * (1.0 - _calla * 0.8) + 2.6 * b
+		_mats[i].albedo_color = _colores[i].darkened(0.65 * _calla * (1.0 - b))
+		_halos[i].visible = b > 0.02
+		_halos[i].material_override.albedo_color = Color.from_hsv(_mats[i].emission.h, 0.45, 1.0) * b
 	if _claro.visible:
 		_claro.rotation.y += d * 0.8
 
 func muestras() -> Array:
 	# para calentar.gd: lo que solo existe aquí
-	return [[_claro.mesh, _claro.material_override]]
+	return [[_claro.mesh, _claro.material_override], [_halos[0].mesh, _halos[0].material_override]]

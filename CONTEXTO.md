@@ -192,8 +192,8 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `estacion.gd`, `armar.gd` | Interior de la estación. `armar.gd` junta piezas simples en una malla por material: usarlo para llenar lugares sin gastar órdenes de dibujo |
 | `cueva.gd` | Cueva tras la cascada, con su reto. Lo del mismo material va en una sola malla. `mundo.despejar()` quita la maleza de un lugar nuevo y hace que animales y huellas lo rodeen, sin rehacer el valle horneado del celular |
 | `ruinas.gd` | Ruinas hundidas en x -364, z 292: plataforma, cabezas que giran y estanque cuyo piso baja en escalones (choca como una sola rampa) |
-| `pantano.gd` | Pantano de cristal en x 328, z 218: pasarela, grabadora y cinco cristales que suenan (`nota_cristal`, una sola nota que se sube). Las notas no usan `son3d` porque ese desafina a propósito |
-| `ruta.gd` | Camino a pie para la brújula: cuadros de 4 m sobre todo el valle, evita nadar, los caimanes, las cuestas y las rocas. `historia.rumbo()` da a dónde apunta y los metros por ese camino; `historia.marca()` sigue siendo el destino real, el que sale en el mapa |
+| `pantano.gd` | Pantano de cristal en x 328, z 218: pasarela, grabadora y cinco cristales que suenan (`nota_cristal`, una sola nota que se sube). Las notas no usan `son3d` porque ese desafina a propósito. Mientras suena la cinta hay cámara propia y los que no cantan se apagan; bajo el agua hay cuestas invisibles para volver a subir |
+| `ruta.gd` | Camino a pie para la brújula: cuadros de 4 m sobre todo el valle, evita nadar, los caimanes, las cuestas y las rocas. `historia.rumbo()` da a dónde apunta y los metros por ese camino; `historia.marca()` sigue siendo el destino real, el que sale en el mapa. Lo que no se puede subir (más de 50 grados) se busca por pedazos después de calcular el camino, en `_repasar`, y se cierra solo para ese viaje. Lo grande que no es árbol (nidos, estación, cueva) va en `bultos` |
 | `mundo.gd`, `plantas.gd` | Terreno, agua, selva, pasto; árboles hechos por código |
 | `jugador.gd`, `arquero.gd`, `pies.gd`, `piernas.gd`, `sacude.gd` | Cazador, brazos del arco, pies sobre el terreno, piernas que andan durante el machetazo o de lado al apuntar, y cuerpo que se dobla con los golpes |
 | `animal.gd` | Tipos, vida, conducta y ataques |
@@ -281,7 +281,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba7` | Marchas del cazador sin resbalar, tres golpes y piernas que siguen andando |
 | `prueba8` | Sonido y música: pasos según el suelo, voces de animales y música que cambia |
 | `prueba9` | El cazador reacciona: golpes sin dar la espalda, esquivar, curarse, caer vencido y apuntar caminando a los ocho lados |
-| `prueba_brujula` | Corre siguiendo solo la brújula en cuatro viajes largos: llega, casi no nada y no topa |
+| `prueba_brujula` | Corre siguiendo solo la brújula en seis viajes largos, dos desde donde antes se atoraba: llega, casi no nada y casi no topa |
 | `prueba_botones` | Mover los botones y el modo zurdo, solo con toques: no se enciman, se guardan y responden en su lugar nuevo |
 | `prueba_marca` | La marca propia del mapa: se pone con un toque, la brújula lleva hasta ella y se quita al llegar |
 | `prueba_regreso` | El resumen al volver tras tres días o más: sale cuando toca, enseña lo que menos se usó y se quita al primer toque |

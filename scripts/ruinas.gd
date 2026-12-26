@@ -30,6 +30,7 @@ var _mat_agua: ShaderMaterial
 var _concha: MeshInstance3D
 var _toma: Dictionary
 var _k := 0
+var _giros := 0
 
 func _alt(x: float, z: float) -> float:
 	return juego.mundo.altura(global_position.x + x, global_position.z + z)
@@ -369,6 +370,15 @@ func _girar(i: int) -> void:
 	if range(3).all(func(k): return _mira[k] == CABEZAS[k][4]):
 		_abrir()
 		return
+	_giros += 1
+	if _giros == 8:
+		juego.hud.decir("La piedra de la entrada dice a dónde mira cada una.", 5)
+	elif _giros >= 14 and _giros % 6 == 2:
+		# lleva rato: se dice completa la de la primera que falta
+		for c in 3:
+			if _mira[c] != CABEZAS[c][4]:
+				juego.hud.decir("%s debe mirar al %s." % [CABEZAS[c][1].capitalize(), RUMBOS[CABEZAS[c][4]]], 6)
+				break
 	for u in _usos:
 		u.activo = true
 
