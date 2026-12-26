@@ -5,6 +5,7 @@ uniform sampler2D color : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D dato : hint_default_black, filter_linear_mipmap;
 global uniform float lluvia;
+global uniform float luna; // celular: 1 de noche, la luna le marca la orilla para que no se pierda en lo oscuro
 uniform vec4 brillo : source_color = vec4(0.45, 0.12, 1.0, 1.0);
 uniform float fuerza = 0.0;
 uniform float luz = 1.0;
@@ -22,5 +23,5 @@ void fragment() {
 	NORMAL_MAP = texture(normal, UV).rgb; NORMAL_MAP_DEPTH = relieve;
 	ROUGHNESS = mix(d.g, 0.32, lluvia * 0.7); METALLIC = d.b; SPECULAR = 0.4;
 	if (!FRONT_FACING) { ALBEDO *= 0.45; }
-	EMISSION = c * 0.06 + brillo.rgb * d.r * fuerza * (0.8 + 0.2 * sin(TIME * 2.2 + UV.y * 20.0)) + vec3(1.0, 0.62, 0.15) * bo * marcado * 2.5 + vec3(0.6, 0.08, 0.04) * golpe + vec3(1.0, 0.13, 0.04) * (bo * 2.6 + 0.10) * aviso;
+	EMISSION = c * (0.06 + luna * 0.10) + vec3(0.35, 0.50, 0.85) * bo * luna * 0.12 + brillo.rgb * d.r * fuerza * (0.8 + 0.2 * sin(TIME * 2.2 + UV.y * 20.0)) + vec3(1.0, 0.62, 0.15) * bo * marcado * 2.5 + vec3(0.6, 0.08, 0.04) * golpe + vec3(1.0, 0.13, 0.04) * (bo * 2.6 + 0.10) * aviso;
 }

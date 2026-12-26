@@ -331,6 +331,9 @@ Se publica en https://angelian128.github.io/selva-mutante/ desde la rama `main` 
 | "Cerrar" y la venda no respondían en iPhone | En iOS cada toque trae un número nuevo; el ratón que Godot imita se atoraba tras cerrar un menú | Los menús leen `InputEventScreenTouch` y `emulate_mouse_from_touch=false`. **No volver a activarlo.** Probar con `navegador.sh ios`, no con toques comunes |
 | No se podía hacer la venda | La fogata gastaba la fibra y nada lo decía | Fibra junto al fuego, rombo que guía, botón iluminado y texto "Te falta" |
 | Tirones en el celular | 14 efectos se preparaban a media partida | `calentar.gd` los dibuja durante la carga. **Todo efecto nuevo debe agregarse ahí** |
+| De noche con lluvia no se veía al cazador (celular) | La lluvia le quitaba a la luna 72 % de su luz, igual que al sol, y la bruma salía negra | `juego._luz`: de noche la lluvia quita 20 %, luna y bruma más claras; `criatura.gdshader` marca la orilla de personajes con `luna` |
+| Rocas y troncos flotando en los cerros (celular) | Se apoyaban en un solo punto y el suelo se dibuja cada 4 m, no cada 2 | `mundo._al_aire` mide la orilla contra `suelo_visto` y los hunde; las que no caben se hacen chicas o no se ponen |
+| `tirones` se corta a los 110 s | A veces la prueba empieza a esperar cuando la partida ya arrancó y espera de más; no es el juego | Correr `node traba3.js` con más tiempo |
 | Tirón al alejarse de una fogata o un nido | Los árboles nunca se ensayaban sin luces cerca, y al borrar las muestras se olvidaban efectos | `calentar.gd` pone el valle en su lugar, apaga todos los focos en la mitad de las vueltas y guarda un uso de cada efecto |
 | Lentitud en el celular | Demasiadas órdenes de dibujo | Perfil propio: de 552 a 229 estando quieto (medido en navegador simulado) |
 | Pasto muy pesado en PC | Un solo bloque que nunca se recortaba | Cuadros con versión ligera de lejos: 47 a 49 % menos triángulos visibles |
