@@ -380,6 +380,10 @@ func _nido(i: int, p: Vector3) -> void:
 	l.global_position = p + Vector3(0, 2.6, 0)
 	_nidos.append({"i": i, "pos": p, "nodo": n, "vida": 220.0, "luz": l, "aviso": false})
 
+func a_la_vista() -> Array:
+	# lo que ninguna planta debe tapar: lo que se usa y las huellas
+	return juego.interactivos.map(func(u): return u.pos) + _huellas.map(func(h): return h.global_position)
+
 func _hacer_huellas() -> void:
 	_mat_huella = ShaderMaterial.new()
 	_mat_huella.shader = load("res://shaders/huella.gdshader")

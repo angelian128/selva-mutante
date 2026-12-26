@@ -96,7 +96,6 @@ func _ready() -> void:
 	_poner_cosas()
 	if Estado.movil:
 		mundo.penascos(_celdas)
-		mundo.matorrales(_celdas)
 	manadas = load("res://scripts/manadas.gd").new()
 	manadas.juego = self
 	add_child(manadas)
@@ -110,6 +109,8 @@ func _ready() -> void:
 	historia.juego = self
 	add_child(historia)
 	historia.montar()
+	if Estado.movil:
+		mundo.matorrales(_celdas, historia.a_la_vista())
 	if Estado.partida.pos.size() == 3:
 		var p: Array = Estado.partida.pos
 		jugador.global_position = Vector3(p[0], maxf(p[1], mundo.altura(p[0], p[2])) + 0.3, p[2])

@@ -154,7 +154,7 @@ Quien pidió el juego habla español, juega en un **iPhone 16** y tiene una PC c
 2. Si el número es bajo, fluidez antes que nada.
 3. **Primeros 10 minutos impecables:** que nunca haya duda de qué hacer.
 4. Animaciones del cazador que siguen siendo de la 0.2: quieto, saltar, caer y las piernas al apuntar. Caminar, trotar, correr, agacharse y machete ya se rehicieron (falta que Ángel diga si le gustan).
-5. Selva del celular: ya van sombras claras, pasto tupido, hojas más finas y rocas en laderas. Falta textura en los cerros grandes y más especies de árboles.
+5. Selva del celular: ya van sombras claras, pasto tupido, hojas más finas, rocas en laderas, monte pintado en suelo lejano y cerros (`terreno_movil`), arbustos (`mundo.matorrales`) y hojas sin amarillo de noche (dato global `luna`, solo celular). Los arbustos se apartan de recursos, de lo que se usa y de las huellas (`historia.a_la_vista`). Faltan más especies de árboles.
 6. Combate: más enemigos y ataques, jefes con su propia zona (pantano, cueva), más armas.
 7. Mundo: cuevas, cascadas, ruinas, zonas distintas.
 8. Voces y personajes en persona. Física en las caídas (*ragdoll*), que en celular puede costar.

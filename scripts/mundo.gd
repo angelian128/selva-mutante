@@ -689,9 +689,14 @@ func penascos(cosas: Dictionary) -> void:
 		m.surface_set_material(0, Plantas.solido("rock_moss_set_01", Color(0.66, 0.69, 0.66)))
 		_cerca.append(_conjunto(m, celdas[k], 32.0, 0.0, 85.0, false))
 
-func matorrales(cosas: Dictionary) -> void:
+func matorrales(cosas: Dictionary, libres: Array) -> void:
 	# arbustos sueltos en llano y laderas: rompen el suelo parejo donde ya no se dibuja el pasto.
-	# Sin choque, y lejos de los recursos para no esconderlos
+	# Sin choque, y lejos de los recursos y de lo que hay que ver (libres) para no esconderlo
+	var puntos := {}
+	for ce in cosas:
+		puntos[ce] = cosas[ce].map(func(c): return c.pos)
+	for p in libres:
+		puntos.get_or_add(Vector2i(floori(p.x / 32.0), floori(p.z / 32.0)), []).append(p)
 	var r := RandomNumberGenerator.new()
 	r.seed = 2718
 	var celdas := {}
@@ -706,8 +711,8 @@ func matorrales(cosas: Dictionary) -> void:
 				continue
 			var tapa := false
 			for v in range(9):
-				for c in cosas.get(Vector2i(floori(x / 32.0) + v % 3 - 1, floori(z / 32.0) + v / 3 - 1), []):
-					tapa = tapa or Vector2(c.pos.x - x, c.pos.z - z).length() < 1.2 + 1.2 * esc
+				for p in puntos.get(Vector2i(floori(x / 32.0) + v % 3 - 1, floori(z / 32.0) + v / 3 - 1), []):
+					tapa = tapa or Vector2(p.x - x, p.z - z).length() < 1.2 + 1.2 * esc
 			if tapa:
 				continue
 			var b := Basis(Vector3.UP, giro) * Basis.from_scale(Vector3(esc, esc * r.randf_range(0.8, 1.15), esc))
