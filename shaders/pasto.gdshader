@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap;
+global uniform float luna; // celular: 1 de noche, la hoja pierde el amarillo del sol
 global uniform float lluvia;
 // El pasto vive en cuadros fijos del valle; la altura y la densidad se leen del mapa
 uniform sampler2D alturas : repeat_disable, filter_linear;
@@ -51,5 +52,6 @@ void vertex() {
 	col = mix(col, vec3(dot(col, vec3(0.6))) * vec3(1.2, 0.5, 1.6), c * 0.5);
 }
 void fragment() {
+	vec3 c = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))) * vec3(0.86, 1.0, 0.76), luna * 0.6);
 	float dc = smoothstep(0.5, 1.7, -VERTEX.z); if (dc < 1.0 && fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.98, 78.23))) * 43758.5) > dc * 1.35 - 0.35) { discard; }
-	ALBEDO = col; ROUGHNESS = mix(0.62, 0.3, lluvia); SPECULAR = 0.16; BACKLIGHT = col * vec3(0.95, 0.9, 0.35); AO = mix(0.5, 1.0, smoothstep(0.0, 0.6, alto)); AO_LIGHT_AFFECT = 0.3; if (!FRONT_FACING) { NORMAL = -NORMAL; } }
+	ALBEDO = c; ROUGHNESS = mix(0.62, 0.3, lluvia); SPECULAR = 0.16; BACKLIGHT = c * mix(vec3(0.95, 0.9, 0.35), vec3(0.7, 0.8, 0.5), luna); AO = mix(0.5, 1.0, smoothstep(0.0, 0.6, alto)); AO_LIGHT_AFFECT = 0.3; if (!FRONT_FACING) { NORMAL = -NORMAL; } }

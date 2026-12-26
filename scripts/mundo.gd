@@ -689,6 +689,38 @@ func penascos(cosas: Dictionary) -> void:
 		m.surface_set_material(0, Plantas.solido("rock_moss_set_01", Color(0.66, 0.69, 0.66)))
 		_cerca.append(_conjunto(m, celdas[k], 32.0, 0.0, 85.0, false))
 
+func matorrales(cosas: Dictionary, libres: Array) -> void:
+	# arbustos sueltos en llano y laderas: rompen el suelo parejo donde ya no se dibuja el pasto.
+	# Sin choque, y lejos de los recursos y de lo que hay que ver (libres) para no esconderlo
+	var puntos := {}
+	for ce in cosas:
+		puntos[ce] = cosas[ce].map(func(c): return c.pos)
+	for p in libres:
+		puntos.get_or_add(Vector2i(floori(p.x / 32.0), floori(p.z / 32.0)), []).append(p)
+	var r := RandomNumberGenerator.new()
+	r.seed = 2718
+	var celdas := {}
+	for cz in range(-106, 106):
+		for cx in range(-106, 106):
+			var x := (cx + r.randf()) * 4.6
+			var z := (cz + r.randf()) * 4.6
+			var esc := lerpf(0.55, 1.5, pow(r.randf(), 1.6))
+			var giro := r.randf() * TAU
+			var h := altura(x, z)
+			if h < 1.4 or pendiente(x, z) > 0.52 or en_claro(x, z, 4.0) or _d.get_noise_2d(x * 1.7 - 250.0, z * 1.7) < -0.12:
+				continue
+			var tapa := false
+			for v in range(9):
+				for p in puntos.get(Vector2i(floori(x / 32.0) + v % 3 - 1, floori(z / 32.0) + v / 3 - 1), []):
+					tapa = tapa or Vector2(p.x - x, p.z - z).length() < 1.2 + 1.2 * esc
+			if tapa:
+				continue
+			var b := Basis(Vector3.UP, giro) * Basis.from_scale(Vector3(esc, esc * r.randf_range(0.8, 1.15), esc))
+			celdas.get_or_add(Vector2i(floori(x / 32.0), floori(z / 32.0)), []).append_array(_doce(Transform3D(b, Vector3(x, h - 0.1, z))))
+	for ce in celdas:
+		celdas[ce] = PackedFloat32Array(celdas[ce])
+	_cerca.append(_conjunto(Plantas.arbusto(), celdas, 32.0, 0.0, 62.0, false))
+
 func _seguidor(m: Mesh, clave: String, desde: float, hasta: float, sombra: bool) -> void:
 	var celdas := {}
 	for ce in arboles:

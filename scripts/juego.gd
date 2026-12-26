@@ -118,6 +118,8 @@ func _ready() -> void:
 	historia.juego = self
 	add_child(historia)
 	historia.montar()
+	if Estado.movil:
+		mundo.matorrales(_celdas, historia.a_la_vista())
 	if Estado.partida.pos.size() == 3:
 		var p: Array = Estado.partida.pos
 		jugador.global_position = Vector3(p[0], maxf(p[1], mundo.altura(p[0], p[2])) + 0.3, p[2])
@@ -346,6 +348,8 @@ func _luz(d: float) -> void:
 	lluvia = move_toward(lluvia, _llueve_meta, d * 0.05)
 	_mojado = move_toward(_mojado, lluvia, d * (0.05 if lluvia > _mojado else 0.012))  # el suelo tarda en secarse
 	RenderingServer.global_shader_parameter_set("lluvia", _mojado)
+	if Estado.movil:
+		RenderingServer.global_shader_parameter_set("luna", 1.0 - smoothstep(0.0, 0.35, dia))  # de noche las hojas pierden el amarillo
 	if _gotas:
 		_gotas.emitting = lluvia > 0.25
 		if _gotas is GPUParticles3D:
