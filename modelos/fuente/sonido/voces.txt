@@ -1,0 +1,123 @@
+# Lo que se oye hablado: i = Inés por la radio, c = el cazador. El texto debe ser idéntico al del juego (\n incluido)
+c|Trampas de hierro, nuevas. Alguien más sabe de este valle y no viene a curarlo.
+c|La libreta habla de un guía que se fue al oeste. Prometió dejar marcas.
+c|En el pueblo contaban de tres animales que nadie ha podido cazar. Los tres viven aquí.
+c|Hay antenas apagadas en los cerros. Alguien las puso para ver el valle entero.
+c|Quedaron barriles abiertos junto al agua. Cada gota llega hasta donde vive Nela.
+c|Hay una cueva detrás de la cascada. Alguien encendía fuegos ahí, mucho antes que la doctora.
+c|Hay una plataforma de piedra a la orilla del lago. Tres cabezas la vigilan, y ninguna mira a donde debe.
+c|Hay una pasarela sobre el agua morada. Al final, los cristales zumban como si esperaran algo.
+c|La carta que nunca se envió es para Inés. Tiene que escucharla.
+c|Eso... ¿es la radio?
+c|Techo y fuego. Ahora, esta herida.
+c|Pisa con las cuatro, pero arrastra una. Está cansado.
+c|Aquí se echó a dormir. La hierba sigue tibia.
+c|Pasó junto a los venados y no tocó a ninguno. No tiene hambre.
+c|Se detiene cada tanto. Como si me esperara.
+c|Primero enfermó el río. Después, mi hermana.
+c|Junto al agua siempre aparecían las mismas huellas.\nUn animal que nadie ha podido nombrar.
+c|Le prometí a Nela volver con la cura.\nLo seguí tres semanas, río arriba, hasta donde se acaban los mapas.
+c|Esta noche, él me encontró primero.
+c|Sin bote no hay regreso. Veamos qué quedó.
+c|Con esto alcanza. Ese claro de arriba sirve.
+c|Algo grande pasó por aquí mientras cazaba. Son sus huellas.
+c|Mejor. Con algo de comer aguanto otro día.
+c|Es la misma luz que Nela tiene bajo la piel. Hay una antena al norte del lago.
+c|Está cansado. No aparta la mirada.
+i|Solo hay uno. Nadie te va a culpar si es para ella.
+i|Pero si es para él, el agua se limpia. Para Nela y para todos. Solo que tarda.
+c|Un frasco. Una dosis.
+i|Él vuelve siempre al claro del este. Ahí le enseñé a traer la pelota.
+c|Paredes, en medio de la nada. Alguien trabajaba aquí.
+c|Ahí estás.
+c|Pudo matarme. ¿Por qué no lo hizo?
+c|No se defendió.
+c|Nela abrió los ojos a los dos días.\nMe preguntó cuánto me había costado.
+c|No supe qué contestarle.
+c|El río sigue brillando. Cada semana llega alguien nuevo con fiebre,\ny ya no queda nada que darle.
+c|Inés no volvió a llamar.
+c|La radio sigue encendida. No me atrevo a contestar.
+c|Bajé el arco.
+c|La luz de su lomo se fue apagando, despacio,\ncomo una brasa bajo la lluvia.
+c|Al amanecer se levantó, me miró una última vez y se fue hacia los árboles.
+c|Cuando llegué a casa, el río ya bajaba claro.\nNela tardó todo el invierno en sanar. Pero sanó.
+c|Inés vino en primavera, con la carta de su mamá en el bolsillo.\nTrajo una manta vieja, por si él quería volver a dormir en ella.
+c|En el pueblo todavía preguntan si lo encontré.\nLes digo que no existe.
+i|La lectura del agua está bajando. ¡Lo lograste!
+i|Ahora el antídoto. Tres muestras y cuatro hierbas azules. Tú decides para quién.
+c|Dos más, y el río deja de recibir veneno.
+c|Uno más.
+i|¡Te veo! Bueno, veo un puntito verde. Hola, puntito.
+i|Mi mamá subió esa antena sola. Tenía miedo a las alturas.
+i|Desde ahí se escucha el río. Déjame oírlo un momento.
+c|La luz cambió a verde. Sé que del otro lado alguien la vio. Nadie dijo nada.
+i|...frecuencia de siempre... si alguien...
+i|...once años... ¿me escuchan?...
+i|...mamá, soy yo otra vez...
+c|Una voz de mujer, entre la estática. No me oye.
+c|Otra vez esa voz. Llama a alguien, y nadie contesta.
+c|Se cortó. Debe haber una radio de verdad en alguna parte.
+c|Solo estática. Tal vez el cuaderno de la mesa diga algo.
+i|Entonces fuiste tú. En mi tablero se prendieron luces que llevaban once años apagadas.
+i|Son tres. Rómpelos y luego hablamos de para quién es.
+c|Había tres nidos. Ya los rompí.
+i|¿Tú solo? ...Entonces falta el antídoto. Tres muestras y cuatro hierbas azules. Luego hablamos de para quién es.
+i|Entonces queda uno. Rómpelo y luego hablamos de para quién es.
+i|En la mesa debe haber una radio de mano. Llévatela, así te sigo escuchando.
+i|...aquí Inés Montiel, en la frecuencia de siempre. Once años llamando. Si alguien me escucha...
+c|Te escucho.
+i|¿Quién habla? ¿Dónde está mi mamá?
+c|Aquí no hay nadie desde hace mucho. Dejó su cuaderno.
+i|...El cachorro que menciona dormía a los pies de mi cama. Yo le puse Primero.
+c|Mi hermana tiene la fiebre. ¿El antídoto la cura?
+i|Sí. Pero alcanza para uno. Y mientras haya nidos, el agua va a seguir enfermando gente.
+c|Inés. No cuelgues. Encontré una carta de tu mamá.
+c|"Tu cachorro creció. Cuando canto lo que te cantaba a ti, se acuesta y cierra los ojos".
+i|Gracias por leérmela. No vuelvas a llamar.
+c|Solo estática. Del otro lado ya no hay nadie.
+c|La luz de la radio parpadea. Es ella. Bajo el volumen.
+c|Encontré una carta de tu mamá. Dice: "Inés: el valle es hermoso. Quise que lo vieras y no supe cuidarlo".
+i|Gracias. Llevaba once años preguntándome si se acordaba de mí.
+i|Si ves zopilotes dando vueltas, hay carne abajo. O problemas.
+i|Los animales bajan a beber al amanecer y al atardecer. Mi mamá los contaba desde la ventana.
+i|Cuando un mutante brille en rojo, quítate de enfrente. Eso me lo enseñó Tomás.
+i|Ayer lo escuché por la radio. Estaba ronroneando.
+i|El agua sale limpia. Voy a ir. Esta vez sí voy a ir.
+i|Puedo ver el valle entero. Es... es como en las fotos de mi mamá.
+i|Te voy marcando las manadas en el mapa.
+c|Me miró. No atacó. Creo que entendió.
+c|Se apagaron. El orden importa.
+c|Con los tres fuegos aparece otra pintura. Alguien baja su arco frente a un jaguar.
+c|Los dos beben de la misma agua.
+c|Abajo hay tres cabezas de piedra junto a un lago redondo. Al suroeste.
+c|Los cristales repiten la canción de la cinta. Puedo contestarles, en el mismo orden.
+c|Ahora cantan todos.
+c|Este no es morado. Es claro, como era el agua antes.
+i|¿Qué es eso que suena? Espera. No lo apagues.
+i|Mi mamá me cantaba eso para dormir.
+c|Es una canción de cuna. Alguien la cantó aquí, y el pantano no la olvidó.
+c|El agua se está yendo. El piso baja.
+c|Una concha de mar, tan lejos del mar. Alguien la trajo hasta aquí.
+c|Pesa poco. Con ella en la mano, el agua se siente menos fría.
+c|Se cubre con el cristal que brilla. Si lo rompo, se queda sin coraza.
+c|Ahora son dos cristales. Tengo que romper los dos.
+c|De noche el valle cambia de dueño.
+c|Con la lluvia no me oyen llegar. A ellos tampoco.
+c|Un tapir. Enorme, tranquilo y casi ciego.
+c|Una pantera. Si la vi, es porque quiso.
+c|Un venado no ataca. Ese sí. Se prepara antes de embestir.
+c|El cristal lo cubre entero. Primero hay que romperlo.
+c|El cristal le hace de coraza. La cabeza es lo que más le duele.
+c|El agua morada quema. Tengo que salir de aquí.
+c|Va herido. Si lo sigo, caerá.
+c|Levantó la cabeza. Si me agacho o me alejo, se le pasa.
+c|Embiste en línea recta. Si me quito, se estrella.
+c|Cuando golpea el suelo hay que saltar la onda.
+c|Escupe agua morada. El círculo marca dónde cae.
+c|Se encoge antes de saltar. Hay que moverse de ahí.
+c|La piara se me vino encima. Juntos no le temen a nada.
+c|Aquí todos comen. Yo solo soy uno más.
+c|Se retira herido. También quiere vivir.
+c|Ya rompí uno.
+c|Ya rompí dos.
+i|Entonces quedan dos. Rómpelos y luego hablamos de para quién es.

@@ -842,7 +842,7 @@ func _silueta(p: Vector3) -> void:
 	_escena = true
 	Estado.partida.silueta = true
 	var jug = juego.jugador
-	create_tween().tween_property(juego.sonido, "calla", 0.0, 1.2)
+	create_tween().tween_property(juego.sonido, "fondo", 0.0, 1.2)
 	juego.hud.decir("De pronto se callaron todos los pájaros.", 3)
 	await get_tree().create_timer(2.4, false).timeout
 	var a = juego.crear_animal("alfa", p)
@@ -882,7 +882,7 @@ func _silueta(p: Vector3) -> void:
 	jug.libre = true
 	_escena = false
 	juego.hud.decir("Eso no era un jaguar. Los jaguares no brillan.", 5)
-	create_tween().tween_property(juego.sonido, "calla", 1.0, 5.0)
+	create_tween().tween_property(juego.sonido, "fondo", 1.0, 5.0)
 	juego.guardar()
 	await get_tree().create_timer(3.0, false).timeout
 	juego.animales.erase(a)
@@ -1085,7 +1085,7 @@ func _hablar() -> void:
 	Estado.son("radio", -4)
 	var hud = juego.hud
 	if paso() < 9:
-		hud.decir("Solo estática. Tal vez la bitácora diga algo.", 4)
+		hud.decir("Solo estática. Tal vez el cuaderno de la mesa diga algo.", 4)
 		return
 	if paso() == 9:
 		_avanzar()
@@ -1105,7 +1105,7 @@ func _hablar() -> void:
 			orden = [["Tú", "Ya rompí %s." % ("uno" if faltan == 2 else "dos")], ["Inés", "Entonces %s. Rómpelos y luego hablamos de para quién es." % "quedan dos" if faltan == 2 else "Entonces queda uno. Rómpelo y luego hablamos de para quién es."]]
 		# por esto se le oye en todo el valle y no solo junto a la mesa
 		orden = orden + [["Inés", "En la mesa debe haber una radio de mano. Llévatela, así te sigo escuchando."]]
-		hud.platica([["Radio", "...aquí Inés Montiel, en la frecuencia de siempre. Once años llamando. Si alguien me escucha..."], ["Tú", "Te escucho."], ["Inés", "¿Quién habla? ¿Dónde está mi mamá?"], ["Tú", "Aquí no hay nadie desde hace mucho. Dejó su bitácora."]] + luces + [["Inés", "...El cachorro que menciona dormía a los pies de mi cama. Yo le puse Primero."], ["Tú", "Mi hermana tiene la fiebre. ¿El antídoto la cura?"], ["Inés", "Sí. Pero alcanza para uno. Y mientras haya nidos, el agua va a seguir enfermando gente."]] + orden, func():
+		hud.platica([["Radio", "...aquí Inés Montiel, en la frecuencia de siempre. Once años llamando. Si alguien me escucha..."], ["Tú", "Te escucho."], ["Inés", "¿Quién habla? ¿Dónde está mi mamá?"], ["Tú", "Aquí no hay nadie desde hace mucho. Dejó su cuaderno."]] + luces + [["Inés", "...El cachorro que menciona dormía a los pies de mi cama. Yo le puse Primero."], ["Tú", "Mi hermana tiene la fiebre. ¿El antídoto la cura?"], ["Inés", "Sí. Pero alcanza para uno. Y mientras haya nidos, el agua va a seguir enfermando gente."]] + orden, func():
 				empezar_encargo("radio")
 				empezar_encargo("agua")
 				if "oeste" in Estado.partida.notas:

@@ -33,7 +33,7 @@ func _initialize():
 		if g.hud.cine and not vista: vista = true; solo = root.get_camera_3d() != g.jugador.cam; var lejos: float = g.animales.back().global_position.distance_to(g.jugador.global_position); ok(solo and g.animales.back().tipo == "alfa" and lejos > 20.0, "la silueta aparece a %d m, con cámara propia" % lejos)
 		if vista and not h._escena: break
 	await espera(4.0); ok(vista and not h._escena and g.jugador.libre and root.get_camera_3d() == g.jugador.cam and g.jugador.vida >= vida and not g.animales.any(func(x): return x.tipo == "alfa"), "se va sola, sin pelea, y regresa la cámara"); dicho()
-	h._t_silueta = 0.2; await espera(5.0); ok(not h._escena and h.paso() == 4 and g.sonido.calla > 0.9, "sale una sola vez y vuelven los sonidos"); dicho(); h._t_silueta = 7.0
+	h._t_silueta = 0.2; await espera(5.0); ok(not h._escena and h.paso() == 4 and g.sonido.fondo > 0.9, "sale una sola vez y vuelven los sonidos"); dicho(); h._t_silueta = 7.0
 	# huellas
 	var agua := 0; var salto := 0.0; var empina := 0.0
 	for k in h._huellas.size():

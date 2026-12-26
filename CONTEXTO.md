@@ -292,6 +292,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba_guardado` | La partida no se pierde aunque el archivo quede a medias, vacío o con basura, ni si el juego se cierra mientras guarda |
 | `prueba_pantano` | El pantano de cristal: llegar con la brújula, subir a las tablas, equivocarse, contestar la canción entera, premio, agua morada sin daño, salir del agua, y que siga hecho al volver |
 | `prueba_lugares` | Lo que solo se oye en la cueva, la estación, las ruinas y el pantano: ambiente, pisadas y sonidos sueltos |
+| `prueba_voces` | Voces: que existan, que el letrero las espere, que se corten, que se apaguen y que cambien de tono |
 | `prueba_cueva` | La cueva: entrar y salir caminando, orden equivocado, orden correcto, premio, y que siga hecha al volver |
 | `prueba_historia` | La historia fuera de orden: recorre corriendo todo el rastro de huellas sin nadar, el Primero a la vista desde 24 lados, nidos y antenas antes de conocer a Inés, y la radio después de cada final |
 | `prueba_gestos` | El cazador parado (pies quietos, respira, voltea), saltando parado y corriendo, cayendo de alto con la mano en la cuerda al apuntar, y usando las manos: tocar, empujar y recoger. **Una cosa nueva que se use con el botón** recibe su gesto según las primeras palabras del letrero (`_con_las_manos` en `juego.gd`) o con `u.gesto` |
@@ -440,6 +441,7 @@ Cañón Rojo instala un programa (`sw.js`) que guarda copias de todo lo que hay 
 - Un animal nuevo necesita su línea en `VOCES`. Las variantes se llaman `nombre`, `nombre1`, `nombre2`... y nunca se repite la misma dos veces seguidas.
 - Cada lugar suena distinto (`lugar()`, `pisada()` y `_del_lugar()` en `sonido.gd`). Un lugar nuevo necesita su medida en `lugar()`. `bash oir.sh oir_lugares` los graba. Tope de memoria: 135 MB, y ya se llegó: lo que se agregue obliga a quitar algo.
 - Cada ataque especial tiene su aviso, `va_` más el nombre del ataque (`va_embiste`, `va_pisa`, `va_escupe`, `va_salta`). Un ataque nuevo en `ESPECIALES` necesita el suyo; `prueba8` lo revisa.
+- **Voces** (`voces/`, 122 líneas): las graba `modelos/fuente/sonido/voces.py` con Piper desde `voces.txt`. El archivo se busca por el texto exacto (`sonido.archivo_voz`): si cambias una frase del juego, se queda sin voz hasta grabarla otra vez; `prueba_voces` lo avisa sin fallar. El cazador se guarda una vez y `GRAVE` lo baja; en Ajustes, Sonido se elige grave o joven y se apagan con el volumen en 0. En el navegador todas usan la misma pista, así que solo una ocupa memoria: `node modelos/fuente/pruebas/voces.js <dirección>` lo mide.
 - En el navegador cada segundo de sonido ocupa unos 0.38 MB ya descomprimido, sin importar cuánto pese el archivo: cuidar la **duración**. `node modelos/fuente/pruebas/sonido.js <dirección>` lo mide.
 - `modelos/fuente/pruebas/oir.sh` graba lo que de verdad sale del juego.
 
