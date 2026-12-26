@@ -640,8 +640,7 @@ func _process(_d: float) -> void:
 			n.aviso = true
 			for k in 2:
 				var a: float = k * PI + n.pos.x
-				var g = juego.crear_animal("jaguar_mutante", juego.mundo.suelo(n.pos.x + cos(a) * 9.0, n.pos.z + sin(a) * 9.0))
-				g.casa = n.pos
+				juego.manadas.agregar("jaguar_mutante", juego.mundo.suelo(n.pos.x + cos(a) * 9.0, n.pos.z + sin(a) * 9.0)).unico = true
 
 func _ojo_escena(p: Vector3) -> Vector3:
 	# detrás del hombro del cazador, mirando hacia p
@@ -773,9 +772,7 @@ func _refuerzos(a) -> void:
 			return
 		Estado.son3d("rugido", a.global_position, 8.0)
 		juego.hud.aviso_corto("Llama a los suyos")
-		for k in 2:
-			var p: Vector3 = juego.mundo.suelo(a.global_position.x + cos(k * PI) * 14.0, a.global_position.z + 12.0)
-			juego.crear_animal("jaguar_mutante", p).despertar()
+		juego.pelea.llamar(a, 2)
 
 func _final(como: String, u: Dictionary) -> void:
 	juego.interactivos.erase(u)

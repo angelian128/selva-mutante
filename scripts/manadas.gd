@@ -195,20 +195,21 @@ func _process(d: float) -> void:
 				s.nodo = null
 			continue
 		var l := s.pos.distance_to(j)
-		if l < cerca_:
-			cerca_ = l
+		if l < r and l - (r if s.unico else 0.0) < cerca_:
+			# las leyendas y los guardianes de los nidos pasan antes que los demás
+			cerca_ = l - (r if s.unico else 0.0)
 			gana = s
 		_andar(s, dt)
 	if gana != null and vivos >= tope:
 		# ya hay muchos: el más lejano le deja su lugar al que está más cerca
 		var peor = null
-		var lp := cerca_ + 8.0
+		var lp := gana.pos.distance_to(j) + 8.0
 		for s in seres:
 			if s.nodo != null and is_instance_valid(s.nodo) and s.nodo.estado in ["calma", "alerta", "huye"] and not s.nodo.fijo and s.pos.distance_to(j) > lp:
 				lp = s.pos.distance_to(j)
 				peor = s
 		if peor == null:
-			gana = null
+			gana = gana if gana.unico else null
 		else:
 			juego.quitar_animal(peor.nodo)
 			peor.nodo = null
@@ -249,6 +250,8 @@ func _andar(s: Ser, d: float) -> void:
 
 func _pisa(s: Ser, p: Vector3) -> bool:
 	if absf(p.x) > 440 or absf(p.z) > 440:
+		return false
+	if juego.pelea.en_casa(p, 1.5):
 		return false
 	var h: float = juego.mundo.altura(p.x, p.z)
 	return h < 1.4 and h > -3.5 if s.t.get("agua", false) else h > 0.2 and h < 40.0
