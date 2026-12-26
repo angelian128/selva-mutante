@@ -309,6 +309,7 @@ func _activos(si: bool) -> void:
 
 func _nota(i: int, db := 0.0) -> void:
 	# va directo y no por son3d, que desafina un poco cada sonido a propósito
+	juego.sonido.corta_voz()  # que nadie hable encima de las notas
 	_brillo[i] = 1.0
 	var p := AudioStreamPlayer3D.new()
 	p.bus = "Efectos"
