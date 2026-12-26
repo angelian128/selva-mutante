@@ -23,6 +23,8 @@ const LEJOS := [
 ]
 const LARGO_MUSICA := 80.0   # segundos que suena la música de explorar antes de dejar sola a la selva
 
+const GRAVE := 0.88   # las líneas del cazador se guardan una sola vez; más lentas suenan más graves
+
 var juego
 var _t := 0.0
 var _vol := {}
@@ -45,8 +47,14 @@ var _explora := ""
 var _hubo_jefe := false
 var _jefe_listo := false
 var _fuego: AudioStreamPlayer3D
+var _voz: AudioStreamPlayer
+var _dicho := AudioStreamOggVorbis.new()
+var _baja := 0.0         # 1 mientras alguien habla: música y selva le dejan lugar
 
 func _ready() -> void:
+	_voz = AudioStreamPlayer.new()
+	_voz.bus = "Voces"
+	add_child(_voz)
 	_fuego = AudioStreamPlayer3D.new()
 	_fuego.stream = Estado.en_bucle("fuego")
 	_fuego.bus = "Efectos"
@@ -66,8 +74,9 @@ func _process(d: float) -> void:
 	for n in _vol:
 		_vol[n][0] = move_toward(_vol[n][0], _vol[n][1], d * 0.35)
 	var v := {}
+	_dejar_oir(d)
 	for n in _vol:
-		v[n] = _vol[n][0]
+		v[n] = _vol[n][0] * (1.0 - 0.4 * _baja)
 	Estado.ambiente(v)
 	_sueltos(d)
 	_cuerpo(d)
@@ -226,6 +235,7 @@ func paso(rapidez: float, agachado: bool) -> void:
 func _cuerpo(d: float) -> void:
 	var j = juego.jugador
 	if j.muerto:
+		calla()
 		return
 	var aire: bool = not j.is_on_floor() and not j.nadando
 	if aire:
@@ -242,6 +252,34 @@ func _cuerpo(d: float) -> void:
 	if parte < 0.3 and _t_corazon < 0.0:
 		_t_corazon = lerpf(0.65, 1.1, parte / 0.3)
 		Estado.son("corazon", -5.0)
+
+# ---------- voces ----------
+func archivo_voz(t: String) -> String:
+	return "res://voces/" + t.md5_text().left(10) + ".ogg"
+
+func habla(t: String, ines := false) -> float:
+	# dice la línea si está grabada y devuelve cuánto dura; 0 si solo queda el texto
+	calla()
+	if Estado.config.voces <= 0 or not ResourceLoader.exists(archivo_voz(t)):
+		return 0.0
+	# siempre se reusa la misma pista: en el navegador la línea nueva ocupa el lugar de la anterior y no se juntan en memoria
+	_dicho.packet_sequence = load(archivo_voz(t)).packet_sequence
+	if OS.has_feature("web"):
+		AudioServer.register_stream_as_sample(_dicho)
+	_voz.stream = _dicho
+	_voz.pitch_scale = GRAVE if not ines and int(Estado.config.cazador) == 0 else 1.0
+	_voz.play()
+	return _dicho.get_length() / _voz.pitch_scale
+
+func calla() -> void:
+	if _voz.playing:
+		_voz.stop()
+
+func _dejar_oir(d: float) -> void:
+	var antes := _baja
+	_baja = move_toward(_baja, 1.0 if _voz.playing else 0.0, d * 2.5)
+	if _baja != antes:
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Musica"), linear_to_db(maxf(Estado.config.musica / 100.0, 0.0001)) - 4.0 - 6.0 * _baja)
 
 # ---------- animales ----------
 func voz(a, cual: String) -> void:
