@@ -193,8 +193,8 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `estacion.gd`, `armar.gd` | Interior de la estación. `armar.gd` junta piezas simples en una malla por material: usarlo para llenar lugares sin gastar órdenes de dibujo |
 | `cueva.gd` | Cueva tras la cascada, con su reto. Lo del mismo material va en una sola malla. `mundo.despejar()` quita la maleza de un lugar nuevo y hace que animales y huellas lo rodeen, sin rehacer el valle horneado del celular |
 | `ruinas.gd` | Ruinas hundidas en x -364, z 292: plataforma, cabezas que giran y estanque cuyo piso baja en escalones (choca como una sola rampa) |
-| `pantano.gd` | Pantano de cristal en x 328, z 218: pasarela, grabadora y cinco cristales que suenan (`nota_cristal`, una sola nota que se sube). Las notas no usan `son3d` porque ese desafina a propósito |
-| `ruta.gd` | Camino a pie para la brújula: cuadros de 4 m sobre todo el valle, evita nadar, los caimanes, las cuestas y las rocas. `historia.rumbo()` da a dónde apunta y los metros por ese camino; `historia.marca()` sigue siendo el destino real, el que sale en el mapa |
+| `pantano.gd` | Pantano de cristal en x 328, z 218: pasarela, grabadora y cinco cristales que suenan (`nota_cristal`, una sola nota que se sube). Las notas no usan `son3d` porque ese desafina a propósito. Mientras suena la cinta hay cámara propia y los que no cantan se apagan; bajo el agua hay cuestas invisibles para volver a subir |
+| `ruta.gd` | Camino a pie para la brújula: cuadros de 4 m sobre todo el valle, evita nadar, los caimanes, las cuestas y las rocas. `historia.rumbo()` da a dónde apunta y los metros por ese camino; `historia.marca()` sigue siendo el destino real, el que sale en el mapa. Lo que no se puede subir (más de 50 grados) se busca por pedazos después de calcular el camino, en `_repasar`, y se cierra solo para ese viaje. Lo grande que no es árbol (nidos, estación, cueva) va en `bultos` |
 | `mundo.gd`, `plantas.gd` | Terreno, agua, selva, pasto; árboles hechos por código |
 | `jugador.gd`, `arquero.gd`, `pies.gd`, `piernas.gd`, `sacude.gd` | Cazador, brazos del arco, pies sobre el terreno, piernas que andan durante el machetazo o de lado al apuntar, y cuerpo que se dobla con los golpes |
 | `animal.gd` | Tipos, vida, conducta y ataques |
@@ -267,7 +267,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba12` 20 en móvil, `prueba_historia` 25 en móvil, `prueba_cueva` 16 en móvil, `prueba_ruinas` 18 en móvil, `prueba_recoger` 3 en móvil, `prueba_brujula` 5 en móvil, `prueba_pantano` 23 en móvil, `prueba_camara` 6 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
+**Resultado esperado:** `prueba` 37 en PC y 37 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 64, `prueba7` 16 en PC y 16 en móvil, `prueba8` 17, `prueba9` 27 en PC y 27 en móvil, `prueba10` 20, `prueba11` 20, `prueba12` 20 en móvil, `prueba_historia` 25 en móvil, `prueba_cueva` 18 en móvil, `prueba_ruinas` 19 en móvil, `prueba_recoger` 3 en móvil, `prueba_brujula` 7 en móvil, `prueba_pantano` 26 en móvil, `prueba_camara` 6 en móvil, y 0 FALLA. `prueba6` puede fallar en "la guía enseña: habilidad" si una presa se acerca justo antes; se repite sola.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -280,7 +280,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba7` | Marchas del cazador sin resbalar, tres golpes y piernas que siguen andando |
 | `prueba8` | Sonido y música: pasos según el suelo, voces de animales y música que cambia |
 | `prueba9` | El cazador reacciona: golpes sin dar la espalda, esquivar, curarse, caer vencido y apuntar caminando a los ocho lados |
-| `prueba_brujula` | Corre siguiendo solo la brújula en cuatro viajes largos: llega, casi no nada y no topa |
+| `prueba_brujula` | Corre siguiendo solo la brújula en seis viajes largos, dos desde donde antes se atoraba: llega, casi no nada y casi no topa |
 | `prueba_camara` | La cámara no atraviesa los muros de la estación, ni el cazador tapa la pantalla de espaldas a uno |
 | `prueba_recoger` | Lo que se recoge siempre se puede tomar: la fibra junto al fuego, a donde manda la brújula para la venda, y lo que crece cerca de un letrero |
 | `prueba_ruinas` | Las ruinas: subir, cruzar y salir caminando, girar las cabezas, bajar con el piso, premio, nadar más rápido, y que siga abierto al volver |

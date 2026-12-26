@@ -46,8 +46,9 @@ func _initialize():
 		await ante(i); g._buscar_cerca()
 		if g.cerca == null or not is_same(g.cerca, p._usos[i]): mal.append(i)
 	ok(mal.is_empty(), "los cinco se alcanzan desde las tablas %s" % [mal])
-	await andar(o, 4); await andar(o + Vector3(1.0, 0, 1.0), 4); ok(usar("Oír la cinta"), "la cinta"); ok(p.sonando and not p._usos[0].activo, "mientras suena no se toca"); ok(await quieto(8), "termina")
+	await andar(o, 4); await andar(o + Vector3(1.0, 0, 1.0), 4); ok(usar("Oír la cinta"), "la cinta"); ok(p.sonando and not p._usos[0].activo, "mientras suena no se toca"); await espera(1.15); ok(p._mats[2].emission_energy_multiplier > 4.0 * p._mats[0].emission_energy_multiplier and p._halos[2].visible and p._mats[0].albedo_color.v < 0.5 * p._colores[0].v and not g.jugador.cam.current, "brilla el que canta y los demás se apagan"); ok(await quieto(8) and g.jugador.cam.current and g.jugador.libre, "termina y devuelve la cámara")
 	await ante(0); usar("Tocar el cristal"); await espera(0.1); ok(p.sonando and p._frase == 0, "se equivoca y la cinta repite"); await espera(2.0); ok(await quieto(9) and p._oyo, "y deja intentarlo otra vez")
+	p._fallos = 3; await espera(0.6); ok(p._mats[p.CANTO[0]].emission_energy_multiplier > 2.5 * p._mats[1].emission_energy_multiplier, "tras tres errores el que sigue se enciende solo"); p._fallos = 0
 	for f in 3:
 		var bien := true
 		for k in p.FRASES[f]: await ante(p.CANTO[k]); bien = usar("Tocar el cristal") and bien; await espera(0.2)
@@ -62,6 +63,13 @@ func _initialize():
 	ok(vidas[0] < 86.0 and vidas[1] >= 89.0, "tres segundos nadando: %.0f sin él, %.0f con él" % vidas)
 	# quien cae al agua junto a la plataforma puede salir
 	g.jugador.global_position = o + Vector3(-1, -0.5, 6.5); await espera(0.5); await andar(o + Vector3(8, 0, 9), 12); d = await andar(o + Vector3(21, 0, 5), 14); ok(d < 0.8 and not g.jugador.nadando, "del agua se sale caminando a la orilla")
+	var atora := []
+	for k in 8:
+		# desde el agua, por los ocho lados, derecho a la plataforma
+		var v := Vector3(cos(TAU * k / 8 + 0.2), 0, sin(TAU * k / 8 + 0.2))
+		g.jugador.global_position = o + v * 7.0 + Vector3(0, -0.6, 0); g.jugador.velocity = Vector3.ZERO; g.jugador.vida = 100.0; await espera(0.3); await andar(o, 6)
+		if g.jugador.global_position.y < 0.45: atora.append([k, (g.jugador.global_position - o).snapped(Vector3.ONE * 0.1)])
+	ok(atora.is_empty(), "se vuelve a subir a las tablas por los ocho lados %s" % [atora])
 	E.partida.equipo = ["claro"]; g.guardar(); change_scene_to_file("res://main.tscn"); await process_frame; await process_frame; E.nueva(); E.cargar(); await entrar()
 	ok(p.hecho and not p._toma.activo and not p._claro.visible and p._mitades[0].rotation.x > 0.3, "sigue abierto al volver")
 	g.historia._sin_cristales(); ok(p._mats[0].albedo_color.s < 0.4 and p.visible, "al curarse el valle quedan claros"); DirAccess.remove_absolute(ProjectSettings.globalize_path("user://partida.json")); quit()

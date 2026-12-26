@@ -32,7 +32,8 @@ func _initialize():
 	await andar(T * Vector3(2.3, 0, -2.3), 6); ok(usar("Mirar la pintura"), "pintura"); await espera(0.7); g.hud._nota = []; g.jugador.libre = true; ok("cueva" in E.partida.notas, "queda en las notas")
 	# mal: primero el jaguar
 	d = await andar(T * Vector3(-1.0, 0, 1.6), 8); ok(usar("Encender el fuego: el jaguar"), "enciende el jaguar (%.1f)" % d); await espera(1.6)
-	ok(c._fuegos == [null, null, null] and not "mano" in E.partida.equipo, "fuera de turno se apagan"); g.usar_instinto(); var antes: float = g.instinto_max
+	ok(c._fuegos == [null, null, null] and not "mano" in E.partida.equipo, "fuera de turno se apagan"); ok(c._fallos == 1 and c.PISTAS.size() == 3 and c.PISTAS[2].find("venado") < c.PISTAS[2].find("serpiente") and c.PISTAS[2].find("serpiente") < c.PISTAS[2].find("jaguar"), "cada error da una pista más clara")
+	E.partida.paso = 7; var r = g.historia.rumbo(); E.partida.paso = 6; ok(r[0].distance_to(c.boca()) < 0.1 and not c.adentro(r[0]), "adentro, la brújula lleva a la salida"); g.usar_instinto(); var antes: float = g.instinto_max
 	# bien
 	for q in [[Vector3(2.3, 0, 0.3), "el venado"], [Vector3(-2.3, 0, 0.0), "la serpiente"], [Vector3(-1.0, 0, 1.6), "el jaguar"]]:
 		d = await andar(T * q[0], 8); ok(usar("Encender el fuego: " + q[1]), "enciende %s (%.1f)" % [q[1], d]); await espera(0.4)

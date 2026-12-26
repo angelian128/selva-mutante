@@ -6,6 +6,7 @@ const SITIO := Vector2(-29.7, -229.54)
 const ADENTRO := Vector2(-0.3827, 0.9239)
 const RADIO := 9.0
 const FUEGOS := [[Vector3(-3.5, 0, 0.4), "la serpiente", 1], [Vector3(-1.2, 0, 3.2), "el jaguar", 2], [Vector3(3.4, 0, 1.2), "el venado", 0]]   # lugar, animal, turno
+const PISTAS := ["Se apagaron. El orden importa.", "Se apagaron. La pintura de la entrada dice quién baja primero al agua.", "Se apagaron. Primero el venado, luego la serpiente y al final el jaguar."]
 const VUELTAS := 48
 const PISOS := 13
 
@@ -14,6 +15,7 @@ var hecho := false
 var al_lograr: Callable
 var _n := FastNoiseLite.new()
 var _prendidos := []
+var _fallos := 0
 var _fuegos := [null, null, null]
 var _usos := []
 var _piso_y := 0.0
@@ -33,6 +35,13 @@ func colocar() -> void:
 	global_transform = Transform3D(Basis(Vector3(ADENTRO.y, 0, -ADENTRO.x), Vector3.UP, Vector3(ADENTRO.x, 0, ADENTRO.y)), Vector3(SITIO.x, y, SITIO.y))
 	juego.mundo.despejar(global_position, RADIO)
 	juego.mundo.despejar(global_transform * Vector3(0, 0, -9.5), 3.6)
+
+func adentro(p: Vector3) -> bool:
+	var q := global_transform.affine_inverse() * p
+	return absf(q.x) < 6.5 and q.z > -6.0 and q.z < 7.0 and q.y < 6.0
+
+func boca() -> Vector3:
+	return global_transform * Vector3(0, _alt(0, -9.5), -9.5)
 
 func a_la_vista() -> Array:
 	# puntos donde no debe nacer ningún arbusto
@@ -372,7 +381,8 @@ func _encender(i: int) -> void:
 			u.activo = false
 		await get_tree().create_timer(1.1, false).timeout
 		Estado.son("no", -4)
-		juego.hud.decir("Se apagaron. El orden importa.", 4)
+		_fallos += 1
+		juego.hud.decir(PISTAS[mini(_fallos, PISTAS.size()) - 1], 4 if _fallos == 1 else 6)
 		_prendidos.clear()
 		for k in 3:
 			_usos[k].activo = true

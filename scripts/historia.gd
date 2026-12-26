@@ -226,6 +226,11 @@ func rumbo(encargo := false):
 		return null
 	if not encargo and paso() == 5:
 		return [m, m.distance_to(juego.jugador.global_position)]
+	var j: Vector3 = juego.jugador.global_position
+	if _cueva.adentro(j) and not _cueva.adentro(m):
+		# primero hay que salir: la boca es el único hueco
+		var boca: Vector3 = _cueva.boca()
+		return [boca, j.distance_to(boca) + boca.distance_to(m)]
 	return _ruta.hacia("encargo" if encargo else "mision", juego.jugador.global_position, m)
 
 func marca_encargo():
@@ -325,7 +330,10 @@ func montar() -> void:
 	_pantano.construir(_hecho("pantano", 0))
 	_pantano.al_lograr = cumplir.bind("pantano", 0)
 	_lugar("pantano", 0, _pantano.entrada(), "", Callable())
-	_ruta.preparar(m, juego.manadas.seres.filter(func(x): return x.t.get("agua", false)).map(func(x): return x.pos))
+	var bultos := [Vector3(_cueva.global_position.x, _cueva.global_position.z, 8.0), Vector3(m.sitios.estacion.x - 3.5, m.sitios.estacion.z, 5.5), Vector3(m.sitios.estacion.x + 3.5, m.sitios.estacion.z, 5.5)]
+	for n in m.sitios.nidos:
+		bultos.append(Vector3(n.x, n.z, 2.2))
+	_ruta.preparar(m, juego.manadas.seres.filter(func(x): return x.t.get("agua", false)).map(func(x): return x.pos), bultos)
 	_hacer_huellas()
 	_despegar_cosas()
 	if paso() == 3:
