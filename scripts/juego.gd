@@ -723,11 +723,12 @@ func _buscar_cerca() -> void:
 func usar_instinto() -> void:
 	if _enf_instinto > 0:
 		return
-	instinto_max = 16.0 if Estado.tiene("ojo") else 8.0
+	var mano: float = 1.5 if Estado.lleva("mano") else 1.0
+	instinto_max = (16.0 if Estado.tiene("ojo") else 8.0) * mano
 	instinto = instinto_max
 	_enf_instinto = 4.0
 	Estado.son("instinto", -5)
-	var r := 85.0 if Estado.tiene("vista") else 42.0
+	var r := (85.0 if Estado.tiene("vista") else 42.0) * mano
 	for a in animales:
 		if a.vivo() and a.global_position.distance_to(jugador.global_position) < r:
 			a.marcado = instinto_max
@@ -1011,6 +1012,10 @@ func jefe_vencido(a) -> void:
 	historia.evento("jefe", a)
 
 # ---------- fuego, guardado y muerte ----------
+func apagar(f: Node3D) -> void:
+	_fuegos = _fuegos.filter(func(l): return l.get_parent() != f)
+	f.queue_free()
+
 func fogata(p: Vector3) -> Node3D:
 	var n := Modelo.objeto(self, ["fogata_piedras", "fogata_lenos"])
 	n.global_position = p

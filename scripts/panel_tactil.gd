@@ -204,16 +204,13 @@ func _inventario_dedo() -> void:
 		if n > 0:
 			texto(r.position + Vector2(lado - 12, 42), str(n), 42, ORO, "rajdhani-700", 2)
 		i += 1
-	# equipo que ya lleva puesto y premios de los encargos
+	# premios de los encargos; lo que se fabrica ya dice "Lo llevas puesto" en su receta
 	var equipo := []
-	for r in Estado.RECETAS:
-		if r[1] == 0:
-			equipo.append([r[0], r[2], r[3], r[5]])
 	for id in Estado.REGALOS:
 		var g: Array = Estado.REGALOS[id]
 		equipo.append([id, g[0], g[1], g[2]])
-	texto(Vector2(_x0, 894), "Equipo", 34, APAGADO)
-	var paso := (4 * lado + 36) / equipo.size()
+	texto(Vector2(_x0, 894), "Premios de encargos", 34, APAGADO)
+	var paso := minf((4 * lado + 36) / equipo.size(), lado + 12)
 	i = 0
 	for q in equipo:
 		var t: bool = Estado.lleva(q[0])
@@ -505,16 +502,23 @@ func _misiones_dedo() -> void:
 		texto(r.get_center() + Vector2(0, 14), q[1], 42, HUESO if act else APAGADO, "rajdhani-700", 1)
 		i += 1
 	i = 0
+	# en tres columnas, para que cada botón siga del tamaño de un dedo
+	var a3 := (an - 24) / 3
 	if _lista == "NOTAS":
 		for id in h.NOTAS:
 			var t: bool = id in Estado.partida.notas
-			var r := Rect2(x + (i % 2) * (an + 12) / 2, 304 + (i / 2) * 118, (an - 12) / 2, 108)
+			var r := Rect2(x + (i % 3) * (a3 + 12), 304 + (i / 3) * 118, a3, 108)
 			if t:
 				zona(r, "t_" + id, func():
 					_leyendo = id
 					Estado.son("pagina", -4))
 			placa(r, Color(0.2, 0.145, 0.1) if t else Color(0.075, 0.06, 0.05, 0.8), Color(HUESO, 0.35 if t else 0.08), 2)
-			cabe(r.position + Vector2(28, 68), h.NOTAS[id][0] if t else "Sin encontrar", r.size.x - 56, 38, HUESO if t else APAGADO, "barlow-500")
+			var titulo: String = h.NOTAS[id][0] if t else "Sin encontrar"
+			# los títulos largos van en dos renglones
+			if fuente("barlow-500").get_string_size(titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x > a3 - 40:
+				parrafo(r.position + Vector2(22, 46), titulo, a3 - 36, 34, HUESO, "barlow-500")
+			else:
+				texto(r.position + Vector2(22, 66), titulo, 36, HUESO if t else APAGADO, "barlow-500")
 			i += 1
 		return
 	if not h.ENCARGOS.has(_fila):
@@ -523,7 +527,7 @@ func _misiones_dedo() -> void:
 		var e: Array = h.ENCARGOS[id]
 		var va: bool = Estado.partida.encargos.has(id)
 		var hecho: bool = id in Estado.partida.encargos_hechos
-		var r := Rect2(x + (i % 2) * (an + 12) / 2, 304 + (i / 2) * 138, (an - 12) / 2, 126)
+		var r := Rect2(x + (i % 3) * (a3 + 12), 304 + (i / 3) * 138, a3, 126)
 		if va or hecho:
 			zona(r, "e_" + id, func():
 				_fila = id
@@ -531,10 +535,10 @@ func _misiones_dedo() -> void:
 					Estado.partida.sigue = id
 				Estado.son("equipa", -6))
 		placa(r, Color(0.2, 0.145, 0.1) if va or hecho else Color(0.075, 0.06, 0.05, 0.8), ORO if _fila == id else Color(HUESO, 0.3 if va or hecho else 0.08), 3 if _fila == id else 2)
-		icono(e[1] if va or hecho else "uncertainty", r.position + Vector2(58, 63), 66, ORO if hecho else (AZUL if va else APAGADO.darkened(0.3)))
-		cabe(r.position + Vector2(106, 56), e[0] if va or hecho else "Por descubrir", r.size.x - 126, 38, HUESO if va or hecho else APAGADO)
+		icono(e[1] if va or hecho else "uncertainty", r.position + Vector2(48, 63), 62, ORO if hecho else (AZUL if va else APAGADO.darkened(0.3)))
+		cabe(r.position + Vector2(90, 56 if va or hecho else 75), e[0] if va or hecho else "Por descubrir", r.size.x - 104, 38, HUESO if va or hecho else APAGADO)
 		if va or hecho:
-			texto(r.position + Vector2(106, 98), "Cumplido" if hecho else "%d / %d%s" % [h.hechos(id), e[3], "  ·  En la brújula" if Estado.partida.sigue == id else ""], 33, ORO if hecho else AZUL, "rajdhani-500")
+			cabe(r.position + Vector2(90, 98), "Cumplido" if hecho else "%d / %d%s" % [h.hechos(id), e[3], "  ·  En la brújula" if Estado.partida.sigue == id else ""], r.size.x - 104, 33, ORO if hecho else AZUL, "rajdhani-500")
 		i += 1
 	var y := 744.0
 	if Estado.partida.encargos.has(_fila) or _fila in Estado.partida.encargos_hechos:

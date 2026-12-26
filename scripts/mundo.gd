@@ -813,6 +813,40 @@ func _multi(m: Mesh, trs: Array, o: Vector3, desde: float, hasta: float, sombra:
 	add_child(mi)
 	return mi
 
+func despejar(c: Vector3, r: float) -> void:
+	# quita pasto, plantas y piedras chicas de un lugar construido, y hace que animales y huellas lo rodeen
+	var im: Image = sitios.tex_densidad.get_image()
+	var n := ceili(r / PASO) + 1
+	var ci := roundi((c.x + TAM / 2) / PASO)
+	var cj := roundi((c.z + TAM / 2) / PASO)
+	for j in range(cj - n, cj + n + 1):
+		for i in range(ci - n, ci + n + 1):
+			if Vector2(i * PASO - TAM / 2 - c.x, j * PASO - TAM / 2 - c.z).length() < r:
+				im.set_pixel(i, j, Color.BLACK)
+				_densidad[j * N + i] = 0
+	sitios.tex_densidad.update(im)
+	for q in _cerca:
+		if q.has("rol"):
+			continue
+		for x in range(floori((c.x - r) / q.lado), floori((c.x + r) / q.lado) + 1):
+			for z in range(floori((c.z - r) / q.lado), floori((c.z + r) / q.lado) + 1):
+				var l: PackedFloat32Array = q.celdas.get(Vector2i(x, z), PackedFloat32Array())
+				var b := PackedFloat32Array()
+				for i in range(0, l.size(), 12):
+					if Vector2(l[i + 3] - c.x, l[i + 11] - c.z).length() > r:
+						b.append_array(l.slice(i, i + 12))
+				if b.size() != l.size():
+					q.celdas[Vector2i(x, z)] = b
+	for p in _plantas:
+		if Vector2(p[0].position.x - c.x, p[0].position.z - c.z).length() < CELDA + r:
+			for i in p[0].multimesh.instance_count:
+				var t: Transform3D = p[0].multimesh.get_instance_transform(i)
+				if Vector2(p[0].position.x + t.origin.x - c.x, p[0].position.z + t.origin.z - c.z).length() < r:
+					p[0].multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), t.origin - Vector3(0, 5, 0)))
+	for x in range(floori((c.x - r) / 16.0), floori((c.x + r) / 16.0) + 1):
+		for z in range(floori((c.z - r) / 16.0), floori((c.z + r) / 16.0) + 1):
+			troncos.get_or_add(Vector2i(x, z), []).append(Vector3(c.x, c.z, r))
+
 func _hacer_pasto() -> void:
 	mat_pasto = ShaderMaterial.new()
 	mat_pasto.shader = load("res://shaders/pasto.gdshader")
