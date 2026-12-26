@@ -11,6 +11,7 @@ var guia
 var historia
 var manadas
 var fauna
+var pelea
 var tactil
 var animales := []
 var cosas := []          # recursos en el suelo
@@ -85,6 +86,9 @@ func _ready() -> void:
 	mundo = load("res://scripts/mundo.gd").new()
 	add_child(mundo)
 	await mundo.construir(_avance)
+	pelea = load("res://scripts/pelea.gd").new()
+	pelea.juego = self
+	add_child(pelea)
 	hora = Estado.partida.hora
 	jugador = load("res://scripts/jugador.gd").new()
 	jugador.juego = self
@@ -997,6 +1001,7 @@ func chapoteo(p: Vector3, fuerza: float) -> void:
 
 func jefe_vencido(a) -> void:
 	a.rendirse()
+	pelea.despedir()
 	jefe = null
 	hud.jefe = null
 	historia.evento("jefe", a)
@@ -1107,6 +1112,7 @@ func _murio() -> void:
 				a.aviso = 0.0
 				a.estado = "calma"
 				a.alerta = 0
+		pelea.despedir(true)
 		jugador.revivir(mundo.suelo(p.x, p.z) + Vector3(0, 0.3, 0))
 		historia.evento("revive", null)
 		guardar())

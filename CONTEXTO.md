@@ -190,6 +190,7 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 | `mundo.gd`, `plantas.gd` | Terreno, agua, selva, pasto; árboles hechos por código |
 | `jugador.gd`, `arquero.gd`, `pies.gd`, `piernas.gd` | Cazador, brazos del arco, pies sobre el terreno, y piernas que andan durante el machetazo |
 | `animal.gd` | Tipos, vida, conducta y ataques |
+| `pelea.gd` | Orden en las peleas: turnos para atacar, animales fuera de la estación, los que llama el Primero y las flechas que se le caen |
 | `inercia.gd`, `mirada.gd` | Curva del cuerpo y cola; cabeza que mira. En ese orden |
 | `manadas.gd`, `fauna.gd` | Animales lejanos como datos; aves, peces y demás |
 | `modelo.gd` | Carga modelos y materiales |
@@ -256,7 +257,7 @@ bash modelos/fuente/pruebas/pelicula.sh jaguar:attack+die         # o: nado
 bash modelos/fuente/pruebas/medir.sh pc base inicio,campamento,mirador
 bash modelos/fuente/pruebas/navegador.sh ios                      # después de exportar la web
 ```
-**Resultado esperado en la 0.9:** `prueba` 33 en PC y 33 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 58, `prueba7` 16 en PC y 16 en móvil, y 0 FALLA. `prueba --movil` falla a veces en "encargos" (también en la 0.7): con muchos animales persiguiendo, el tope del celular impide que aparezca una leyenda.
+**Resultado esperado en la 0.9:** `prueba` 33 en PC y 33 en móvil, `prueba2` 14, `prueba3` 18, `prueba4` 25, `prueba5` 15, `prueba6` 58, `prueba7` 16 en PC y 16 en móvil, `prueba9` 20, y 0 FALLA.
 
 | Prueba | Qué cubre |
 |---|---|
@@ -267,6 +268,8 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba5` | Animaciones nuevas dentro del juego |
 | `prueba6` | Los primeros minutos en un iPhone solo con toques: la guía, la venda, y que en cada menú los botones quepan, no se encimen y se puedan tocar |
 | `prueba7` | Marchas del cazador sin resbalar, tres golpes y piernas que siguen andando |
+| `prueba9` | Peleas justas: turnos, estación, aturdidos, los del Primero, leyendas y nidos con el valle lleno |
+| `duelo.gd` | No es prueba, mide: un jugador simulado pelea y dice cuánto dura, cuántas flechas pide y cuánto lastima (`--quien=alfa --mano=normal --equipo=nada --flechas=12`) |
 | `estudio.sh toma.json` | Retrata animaciones sin cargar el valle (tiras o cuadros para video) |
 | `navegador.sh ios` | Abre y cierra la mochila tres veces con toques como los del iPhone. **Hay que mirar `ios.png`**: arriba el panel, abajo el juego |
 | `navegador.sh partida`, `tirones`, `guarda` | Partida corta, tirones por efectos, y si la partida sobrevive al cambio de dirección |

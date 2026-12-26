@@ -68,6 +68,11 @@ var _esc := 1.0
 var _ruge := 0.0        # segundos de rugido antes de lanzarse
 var _brinco := 0.0      # velocidad del salto final
 var _rumbo_a := 0.0
+var llamado := false    # lo trajo el Primero: se va cuando él se rinde
+var descansa := 0.0     # acaba de atacar: le deja el turno a otro
+var _ronda := 1.0 if randf() < 0.5 else -1.0  # hacia qué lado rodea mientras espera
+var _sin_paso := 0.0    # segundos sin poder llegar al cazador
+var _retirado := false  # ya huyó herido una vez
 
 func preparar(j, que: String, p: Vector3, escala := 0.0) -> void:
 	juego = j
@@ -189,9 +194,16 @@ func _process(d: float) -> void:
 	if aturdido > 0:
 		aturdido -= d
 		_vel = 0
+		if estado == "ataca":
+			# aturdirlo le corta el golpe: si no, pegaría al despertar y sin avisar
+			estado = "persigue"
+			_pega = -1.0
+			_enfria = 0.8
+			aviso = 0.0
 		_anima("idle", 0.4)
 		_pegar_suelo(d)
 		return
+	descansa -= d
 	_pensar(d, dist, j)
 	_mover(d)
 
@@ -267,6 +279,10 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 				_girar(hacia, d, 5.0)
 				_anima("roar", 1.6)
 				return
+			if not juego.pelea.le_toca(self):
+				_esperar(j, d, dist)
+				return
+			_sin_paso = 0.0
 			_embiste -= d
 			var vel: float = t.corre * (1.0 if jefe else lerpf(1.0, herido(), 0.5))
 			if jefe and vida < vida_total() * 0.5:
@@ -312,6 +328,7 @@ func _pensar(d: float, dist: float, j: Vector3) -> void:
 						jug.golpe_de(self, t.dano * [0.6, 1.0, 1.4][int(Estado.config.dificultad)])
 			if _saco <= 0:
 				estado = "persigue"
+				descansa = 2.5
 				_enfria = randf_range(0.5, 1.2) if not jefe else randf_range(0.25, 0.8)
 		"caza":
 			if presa == null or not is_instance_valid(presa) or not presa.vivo() or _come <= 0:
@@ -375,6 +392,39 @@ func _cazar(d: float, dist: float) -> void:
 		_come = 16.0
 		_rapido = 1.45 if randf() < 0.6 else 1.0  # no siempre lo logra
 
+func _esperar(j: Vector3, d: float, dist: float) -> void:
+	# no es su turno: rodea al cazador sin quitarle la vista, listo para entrar
+	var lejos: float = 5.0 + t.alcance * 1.4
+	if juego.pelea.en_casa(j) and juego.jugador.libre:
+		# no entra a la estación: da vueltas afuera y al rato se cansa
+		lejos = 13.0
+		_sin_paso += d
+		if _sin_paso > 14.0:
+			_sin_paso = 0.0
+			retirarse()
+			return
+	if dist > lejos + 6.0:
+		_ir(j, t.corre * 0.8, d, 1.0)
+		return
+	var v := (global_position - j) * Vector3(1, 0, 1)
+	var meta := j + v.normalized().rotated(Vector3.UP, 0.45 * _ronda) * lejos
+	if not _se_puede(meta):
+		_ronda = -_ronda
+	if dist < lejos * 0.6:
+		_ir(global_position + v.normalized() * 4.0, 3.2, d, 0.5)  # se abre rápido para dejar espacio
+	else:
+		_ir(meta, 2.3 * _esc, d, 0.6)
+
+func retirarse() -> void:
+	if not vivo() or fijo:
+		return
+	estado = "huye"
+	alerta = 0.0
+	aviso = 0.0
+	_pega = -1.0
+	_susto_de = null
+	_espera = 6.0
+
 func _golpe_de(brinca: bool) -> String:
 	# de lejos se avienta; de cerca muerde o tira el zarpazo
 	if brinca:
@@ -423,6 +473,8 @@ func _se_puede(p: Vector3) -> bool:
 	var h: float = juego.mundo.altura(p.x, p.z)
 	if absf(p.x) > 440 or absf(p.z) > 440:
 		return false
+	if juego.pelea.en_casa(p, 1.5):
+		return false
 	return h < 1.4 and h > -3.5 if t.get("agua", false) else h > 0.5
 
 func _girar(hacia: Vector3, d: float, vel: float) -> void:
@@ -449,7 +501,7 @@ func _ir(meta: Vector3, vel: float, d: float, cerca: float, paso := "walk") -> v
 func _mover(d: float) -> void:
 	if _vel > 0.02:
 		var p := global_position + Vector3(-sin(_rumbo), 0, -cos(_rumbo)) * _vel * d
-		p = juego.mundo.empujar(p, t.radio * 0.6)
+		p = juego.pelea.fuera(juego.mundo.empujar(p, t.radio * 0.6), t.radio)
 		var h: float = juego.mundo.altura(p.x, p.z)
 		if absf(p.x) < 470 and absf(p.z) < 470 and (h > -0.6 or t.get("agua", false) or jefe):
 			global_position.x = p.x
@@ -521,6 +573,14 @@ func recibir(cuanto: float, desde: Vector3, golpe := true, critico := false) -> 
 		despertar()
 		if t.has("dano") and estado in ["caza", "come"]:
 			estado = "persigue"
+		if t.get("caza", false) and not _retirado and not jefe and estado != "atrapado":
+			# no es una máquina: malherido prefiere vivir, y desde donde no alcanza no se queda a que le peguen
+			var teme: bool = not t.get("mutante", false) and not t.get("leyenda", false) and not t.get("agua", false) and vida < vida_total() * 0.28
+			if teme or (juego.pelea.en_casa(juego.jugador.global_position) and estado == "persigue"):
+				_retirado = teme
+				retirarse()
+				if teme:
+					juego.primera("se_va", "Se retira herido. También quiere vivir.")
 		juego.avisar_grupo(self)
 
 func _morir() -> void:
