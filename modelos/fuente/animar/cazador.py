@@ -35,6 +35,7 @@ def pisada(ph,ap,S,adel,alto,gc,gl,gs):
     if ph<ap: u=ph/ap; g=K(u,(0,gc),(.20,0),(.52,0),(1,gl)); return adel-S*u,0.,g,max(g,0)
     u=(ph-ap)/(1-ap); m=-S*(1-ap)/ap; z=(2*u**3-3*u*u+1)*(adel-S)+(u**3-2*u*u+u)*m+(-2*u**3+3*u*u)*adel+(u**3-u*u)*m
     return z,K(u,(0,0),(.36,alto),(.72,alto*.42),(1,0)),K(u,(0,gl),(.22,gs),(.58,gs*.35),(.86,gc),(1,gc)),K(u,(0,gl),(.3,0),(1,0))
+AGARRE=np.array([-.022,-.095,.06]); EJE=np.array([0,.17,.985])  # medidas de la lanza, acordadas con scripts/jugador.gd
 class Cuerpo:
     # traduce ángulos y apoyos sencillos a una postura entera. l = izquierda (+X), r = derecha
     def __init__(s,g):
@@ -49,11 +50,23 @@ class Cuerpo:
             z,al,gi,de=f['pie_'+l]; an,talon,punta=s.pie[l]; D=ry(np.radians(m*v('abre_pie')+f.get('yp_'+l,0)))@rx(np.radians(gi)); ej=punta if gi>0 else talon; b=np.array([m*v('ancho')+f.get('xp_'+l,0.),al,z]); r0=np.array([0,an[1],an[2]])
             meta=b+ej-np.array([0,0,an[2]])+D@(r0-ej); q=P.dir('hips')@np.array([m*v('rodilla'),0,1.]); P.dos('thigh_'+l,'shin_'+l,'foot_'+l,meta,D,polo=q,eje=(1,0,0)); P.pon('toes_'+l,giro(-de))
             P.pon('shoulder_'+l,giro(0,-m*v('sz_'+l),m*v('su_'+l))); a,b2,c=('arm_'+l,'forearm_'+l,'hand_'+l); mu=f.get('mu_'+l,(0,0,0))
-            if 'mano_'+l in f:
+            if 'lanza' in f: s.empuna(P,l,m,f)
+            elif 'mano_'+l in f:
                 P.dos(a,b2,c,f['mano_'+l],None,polo=f['codo_'+l],eje=(-1,0,0)); i=g.id[b2]; P.D[i]=P.D[i]@ry(np.radians(mu[1]*.45)); P.pon(c,giro(mu[0],mu[1]*.55,mu[2]))
             else: P.pon(a,giro(-v('ax_'+l),-m*v('ay_'+l),m*v('az_'+l))); P.pon(b2,giro(-v('ex_'+l),-m*v('ey_'+l))); P.pon(c,giro(*mu))
             P.pon('fingers_'+l,giro(0,0,-m*f.get('de_'+l,35)))
         return P
+    def empuna(s,P,l,m,f):
+        # lanza = (punto que agarra la derecha, dirección hacia la punta). Cuelga de hand_r: el puño la toma en AGARRE y, en reposo, apunta a EJE. La izquierda va medio metro más adelante
+        A,u=(np.array(x,float) for x in f['lanza']); u/=np.linalg.norm(u); e=EJE/np.linalg.norm(EJE); a,b,c='arm_'+l,'forearm_'+l,'hand_'+l; off=AGARRE*(-m,1,1); q=A+u*(.5 if l=='l' else 0); an=P.dir('chest')@np.array([0,-1.,0])
+        for _ in range(6):
+            # el puño gira sobre el asta hasta seguir la línea del antebrazo
+            y=-(an-u*(an@u)); y/=np.linalg.norm(y); y0=np.array([0,1.,0]); y0=y0-e*(y0@e); y0/=np.linalg.norm(y0); D=np.stack([np.cross(y,u),y,u],1)@np.stack([np.cross(y0,e),y0,e],1).T
+            if l=='l':
+                # esta mano solo acompaña: el asta le cruza la palma en diagonal y la muñeca no se quiebra
+                w=np.cross(-y,an); se=np.linalg.norm(w); w/=max(se,1e-6); q9=np.radians(np.clip(np.degrees(np.arctan2(se,-(y@an)))-15,0,42)); X=np.array([[0,-w[2],w[1]],[w[2],0,-w[0]],[-w[1],w[0],0]]); D=(np.eye(3)+np.sin(q9)*X+(1-np.cos(q9))*X@X)@D
+            P.dos(a,b,c,q-D@off,D,polo=f['codo_'+l],eje=(-1,0,0)); an=P.donde(c)-P.donde(b); an/=np.linalg.norm(an)
+        s.dobla=max(getattr(s,'dobla',0),float(np.degrees(np.arccos(np.clip(-(D@np.array([0,1.,0]))@an,-1,1))))); s.hueco=max(getattr(s,'hueco',0),float(np.linalg.norm(P.donde(c)+D@off-q)))
     def clip(s,nom,dur,fn,ciclo=False,blandos=(('ex_l',3.2,.55),('ex_r',3.2,.55),('mp',4,.3),('mr',3,.3)),FPS=FPS):
         n=int(round(dur*FPS)); F=[fn(0. if ciclo and i==n else i/FPS) for i in range(n+1)]
         for k,fr,am in blandos:
@@ -240,6 +253,16 @@ def manos(c):
         d['mano_r']=np.array(k((0,lado),(.12,(-.30,.66,.30)),(.24,(-.10,.17,.47)),(.33,(-.08,.18,.46)),(.48,(-.20,.72,.34)),(.68,lado))); d['codo_r']=k((0,(-.8,-1,-.35)),(.24,(-1,-.2,-.4)),(.36,(-1,-.2,-.4)),(.68,(-.8,-1,-.35))); d['mu_r']=(k((0,5),(.24,18),(.33,10),(.68,5)),0,0); d['de_r']=k((0,44),(.20,10),(.31,85),(.5,85),(.68,44)); return d
     for n,T,h in(('touch',.58,tocar),('pick',.68,toma)): c.clip(n,T,h); c.clip(n+'_l',T,lambda t,h=h: espejo(h(t)))
     c.clip('push',.88,empuja)
+def lanza(c):
+    # estocada a dos manos (llega a los .22 s) y plantada: rodilla doblada, el regatón en el suelo detrás y la punta a la altura del pecho
+    def pica(t):
+        k=lambda *q:K(t,*q); at=k((0,.2),(.11,1),(.22,0),(.55,0)); g=k((0,0),(.11,0),(.22,1),(.31,1),(.55,.0)); u=np.clip((t-.10)/.11,0,1); v=np.clip((t-.36)/.15,0,1)
+        d=dict(pie_l=(.14+.24*(u-v),.05*(np.sin(np.pi*u)+np.sin(np.pi*v)),0.,0.),pie_r=(-.22-.05*g,0.,8+30*g,8+30*g),xp_r=-.03,yp_r=-24,ancho=.12,abre_pie=8,rodilla=.12,x=0.,y=-.08-.03*at-.09*g,z=-.05*at+.17*g,rp=4-3*at+10*g,ry=-14-10*at+20*g,sp=3+6*g,sy=-6-8*at+14*g,cp=3-2*at+7*g,cy=-8-8*at+16*g,kp=3+4*g,ky=0.,mp=0.,mr=0.,su_l=0.,su_r=0.,sz_l=8*g,sz_r=12*g,de_l=120,de_r=112)
+        d['lanza']=(k((0,(-.21,1.0,.02)),(.11,(-.25,1.05,-.17)),(.22,(-.13,1.12,.38)),(.31,(-.13,1.11,.37)),(.55,(-.21,1.0,.04))),k((0,(.16,.10,1)),(.11,(.19,.03,1)),(.22,(.09,.03,1)),(.31,(.09,.03,1)),(.55,(.16,.10,1)))); d['codo_r']=np.array([-1,-.15,-.35]); d['codo_l']=np.array([.9,-1,-.1]); return d
+    def planta(t):
+        s=np.sin(pi2*t/2.4); d=dict(pie_l=(.30,0.,0.,0.),pie_r=(-.24,0.,52,48),xp_r=-.03,ancho=.13,abre_pie=9,rodilla=.20,x=0.,y=-.41+.006*s,z=.0,rp=19+.6*s,ry=-14,sp=10+.8*s,sy=-6,cp=6-1.2*s,cy=-8,kp=2+.6*s,ky=0.,mp=0.,mr=0.,su_l=0.,su_r=-8.,sz_l=6.,sz_r=0.,de_l=120,de_r=112)
+        reg=np.array([-.28,.03,-.31]); u=np.array([.15,.64,.75]); u/=np.linalg.norm(u); d['lanza']=(reg+u*.60,u); d['codo_r']=np.array([-1,-.3,-.8]); d['codo_l']=np.array([.9,-1,.0]); return d
+    for n,T,h,ci in(('lance',.55,pica,False),('lance_hold',2.4,planta,True)): c.dobla=c.hueco=0; c.clip(n,T,h,ci,(),30 if not ci else 10); print('           muñeca doblada hasta %.0f grados, el puño se separa del asta hasta %.3f m'%(c.dobla,c.hueco))
 def vencido(c):
     # el golpe lo echa atrás, se le doblan las piernas, cae de rodillas y se va de lado hasta quedar tendido
     def f(t):
@@ -273,5 +296,5 @@ if __name__=='__main__':
     marcha(c,'crouch_walk',27/30,1.7,.62,.37,.10,-14,42,56,dict(ancho=.11,lado=.030,y=-.30,bota=.012,z=-.02,abre=8,lean=17,cabecea=1,cadera=8,cae=3,pecho=6,hombros=6,mira=5,salta=1,ax0=20,ax=13,az=2,arco=30,ex0=52,ex=8,ey=14,sz=6,muneca=12,dedos=50)); agacha(c)
     for n,Ps in corta(c): filo(g,n,Ps)
     quieto(c); apunta(c); salta(c)
-    d,p=maroma(g); n=int(round(d*60)); g.anims['dodge']=(n/d,[p(i*d/n).fin() for i in range(n+1)]); salta_atras(c); cura(c); manos(c); vencido(c)
+    d,p=maroma(g); n=int(round(d*60)); g.anims['dodge']=(n/d,[p(i*d/n).fin() for i in range(n+1)]); salta_atras(c); cura(c); manos(c); lanza(c); vencido(c)
     g.guardar(sys.argv[2],quitar=("aim_walk","shoot"))

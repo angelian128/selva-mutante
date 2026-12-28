@@ -1,6 +1,6 @@
 extends SceneTree
-# todas: = 28
-# todas: --movil = 28
+# todas: = 30
+# todas: --movil = 30
 # el cazador parado, saltando y apuntando: pies quietos, respiración, saltos que suben lo de siempre, caída con las rodillas y mano en la cuerda
 var E
 var g
@@ -72,4 +72,12 @@ func _initialize():
 	j.poner_arma(1); vuelve.call(); Input.action_press("adelante"); await cuadros(25); g._agacha_y_recoge(j.global_position); await cuadros(3); var r: float = await resbala(12); ok(j._clip == "pick" and j.plano_dir() > 3.3 and gira.call() < 0.1 and r < 1.0, "recoge al pasar sin frenar: %.1f m/s, resbala %.2f" % [j.plano_dir(), r]); Input.action_release("adelante"); await cuadros(30)
 	var t := Time.get_ticks_usec()
 	for i in 2000: j._piernas._t_hunde = 0.1; j._piernas._process_modification_with_delta(0.0001)
-	print("recibir la caída: %.4f ms por cuadro" % ((Time.get_ticks_usec() - t) / 2000000.0)); quit()
+	print("recibir la caída: %.4f ms por cuadro" % ((Time.get_ticks_usec() - t) / 2000000.0));
+	# lanza: los dos puños sobre el asta (medidas en cazador.py) y la punta en su sitio
+	var jl = load("res://scripts/modelo.gd").cazador(); root.add_child(jl.raiz); var sl: Skeleton3D = jl.raiz.find_children("*", "Skeleton3D", true, false)[0]
+	var puno := func(h: String, m: float) -> Array:
+		var i := sl.find_bone(h); var b: Basis = sl.get_bone_global_pose(i).basis * sl.get_bone_global_rest(i).basis.inverse(); return [sl.get_bone_global_pose(i).origin + b * Vector3(-0.022 * m, -0.095, 0.06), b * Vector3(0, 0.17, 0.985).normalized()]
+	for q in [["lance", 0.22, 1.0, 1.4, 1.5], ["lance_hold", 0.0, 1.1, 1.5, 0.9]]:
+		jl.anim.play(q[0], 0); jl.anim.seek(q[1], true); jl.anim.advance(0); var de_: Array = puno.call("hand_r", 1.0); var iz: Array = puno.call("hand_l", -1.0); var lejos: float = Geometry3D.get_closest_point_to_segment_uncapped(iz[0], de_[0], de_[0] + de_[1]).distance_to(iz[0]); var punta: Vector3 = de_[0] + de_[1] * 1.3; var reg: Vector3 = de_[0] - de_[1] * 0.6
+		ok(lejos < 0.04 and punta.y > q[2] and punta.y < q[3] and punta.z > q[4], "%s: la izquierda a %.0f cm del asta, punta a %.2f m de alto y %.2f al frente, regatón a %.2f" % [q[0], lejos * 100, punta.y, punta.z, reg.y])
+	quit()
