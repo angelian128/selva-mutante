@@ -377,7 +377,7 @@ func _girar(i: int) -> void:
 		# lleva rato: se dice completa la de la primera que falta
 		for c in 3:
 			if _mira[c] != CABEZAS[c][4]:
-				juego.hud.decir("%s debe mirar al %s." % [CABEZAS[c][1].capitalize(), RUMBOS[CABEZAS[c][4]]], 6)
+				juego.hud.decir("%s debe mirar al %s." % [CABEZAS[c][1][0].to_upper() + CABEZAS[c][1].substr(1), RUMBOS[CABEZAS[c][4]]], 6)
 				break
 	for u in _usos:
 		u.activo = true

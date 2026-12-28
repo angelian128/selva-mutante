@@ -188,7 +188,7 @@ Las rutas son desde la raíz del repositorio, que es la carpeta del proyecto de 
 |---|---|
 | `estado.gd` | Siempre cargado. Partida, habilidades, recetas, configuración, perfiles, sonido. `Estado.movil` y `Estado.tactil` |
 | `juego.gd` | Une todo: luz, clima, combate, objetos, guardado |
-| `historia.gd` | Pasos, notas, encargos, consejos, brújula, nidos, jefe, finales |
+| `historia.gd` | Pasos, notas, encargos, consejos, brújula, nidos, jefe, finales. En el paso 4 (cazar) sale una vez la silueta: `_esperar_silueta` busca un momento tranquilo y un lugar a la vista, y `partida.silueta` evita que se repita |
 | `estacion.gd`, `armar.gd` | Interior de la estación. `armar.gd` junta piezas simples en una malla por material: usarlo para llenar lugares sin gastar órdenes de dibujo |
 | `cueva.gd` | Cueva tras la cascada, con su reto. Lo del mismo material va en una sola malla. `mundo.despejar()` quita la maleza de un lugar nuevo y hace que animales y huellas lo rodeen, sin rehacer el valle horneado del celular |
 | `ruinas.gd` | Ruinas hundidas en x -364, z 292: plataforma, cabezas que giran y estanque cuyo piso baja en escalones (choca como una sola rampa) |
@@ -284,6 +284,7 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba_brujula` | Corre siguiendo solo la brújula en seis viajes largos, dos desde donde antes se atoraba: llega, casi no nada y casi no topa |
 | `prueba_botones` | Mover los botones y el modo zurdo, solo con toques: no se enciman, se guardan y responden en su lugar nuevo |
 | `prueba_marca` | La marca propia del mapa: se pone con un toque, la brújula lleva hasta ella y se quita al llegar |
+| `prueba_llamadas` | Inés llama por la radio de mano según el lugar o el momento: nunca a media pelea, ni seguido, ni repetido, y calla si cazaste al Primero |
 | `prueba_regreso` | El resumen al volver tras tres días o más: sale cuando toca, enseña lo que menos se usó y se quita al primer toque |
 | `prueba_letra` | Letra grande (Ajustes, General): ninguna misión con ningún encargo llega a la palanca, la frase más larga cabe con botones de 80 a 120 % y todas las notas entran en su hoja |
 | `prueba_camara` | La cámara no atraviesa los muros de la estación, ni el cazador tapa la pantalla de espaldas a uno |
