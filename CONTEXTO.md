@@ -304,7 +304,8 @@ bash modelos/fuente/pruebas/navegador.sh ios                      # después de 
 | `prueba14` | Guardianes (`scripts/guardianes.gd`): el jaguar ciego de la cueva y el caimán de cristal del pantano, vencidos peleando y resolviendo el reto |
 | `prueba_avisos` | Cada golpe especial con su propio movimiento de aviso, que termina justo cuando sale el golpe |
 | `ataques.sh tapir_mutante:pisa:5` | Retrata los golpes especiales de lado, dentro del juego (animal:golpe:metros) |
-| `duelo.gd` | No es prueba, mide: un jugador simulado pelea y dice cuánto dura, cuántas flechas pide y cuánto lastima (`--quien=alfa --mano=normal --equipo=nada --flechas=12`) |
+| `prueba15` | Lanza (`scripts/lanza.gd`): receta, cambio de arma, estocada larga y derecha, plantada contra embestidas y saltos |
+| `duelo.gd` | No es prueba, mide: un jugador simulado pelea y dice cuánto dura, cuántas flechas pide y cuánto lastima (`--quien=alfa --mano=normal --equipo=nada --flechas=12`; `--arma=lanza` para pelear con ella) |
 | `cruce.gd` | No es prueba, mide: cuánta vida cuesta cruzar el pantano nadando, con o sin impulso (`--esquiva`) |
 | `estudio.sh toma.json` | Retrata animaciones sin cargar el valle (tiras o cuadros para video) |
 | `navegador.sh ios` | Abre y cierra la mochila tres veces con toques como los del iPhone. **Hay que mirar `ios.png`**: arriba el panel, abajo el juego |

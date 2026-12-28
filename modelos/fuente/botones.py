@@ -41,6 +41,14 @@ def machete():
     s += pol([(-30, -17), (-21, -17), (-21, 17), (-30, 17)])
     s += cam('M-32,-10 C-46,-7 -58,-12 -78,-12 C-90,-8 -90,14 -78,17 C-72,10 -50,11 -32,11 Z', N)
     return s + cir(-46, 1, 3.4, O) + cir(-66, 1, 3.4, O) + '</g>'
+def lanza():
+    s = '<g transform="rotate(-48) translate(-4,0)">'
+    s += lin([(-104, 0), (52, 0)], 9)
+    s += pol([(104, 0), (84, -11), (70, -18), (54, -14), (44, -7), (44, 7), (54, 15), (68, 18), (86, 10)])
+    s += lin([(54, 0), (92, 0)], 2.6, O, 'stroke-opacity="0.45"')
+    for x in (22, 31, 40): s += lin([(x, -9), (x + 3, 9)], 6.5, N)
+    for x in (-42, -33): s += lin([(x, -7), (x + 3, 7)], 6, N)
+    return s + '</g>'
 def ojo():
     s = cam('M-66,0 Q0,-56 66,0 Q0,56 -66,0 Z', H, 7) + cir(0, 0, 19) + cir(0, 0, 8.5, O) + cir(6, -6, 3.4)
     for a in range(-150, -29, 20):
@@ -112,11 +120,13 @@ b = cir(0, 0, 160, 'url(#piz)', 'fill-opacity="0.62"') + aro(150, 1.6, H, .3) + 
 for a in (0, 90, 180, 270): b += f'<g transform="rotate({a})">' + pol([(0, -146), (15, -114), (0, -123), (-15, -114)], H, 'fill-opacity="0.85"') + pol([(0, -112), (6, -102), (0, -92), (-6, -102)], N) + '</g>'
 for a in (45, 135, 225, 315): b += lin([P(a, 122), P(a, 138)], 4, H, 'stroke-opacity="0.6"')
 pon(960, 192, b)
-pon(1344, 192, aro(160, 13, '#FFC04D', .95) + aro(176, 7, N, .35) + aro(146, 6, N, .3))
+pon(1344, 192, grande(lanza()))
 for i, f in enumerate((ojo, correr, saltar, trampa, machete, flecha_arco, agachado, curar, craneo, mochila, rama, mapa, engrane)):
     pon(128 + i % 6 * 256, 512 + i // 6 * 256, disco(116) + f'<g transform="scale(0.98)">{f()}</g>')
 k = cir(0, 0, 112, 'url(#mad)') + ''.join(aro(r, 3, '#7A4312', .4) for r in (28, 46, 64, 82, 98)) + aro(112, 6, '#FFD58A', .9)
 pon(128 + 256, 512 + 512, k)
+pon(128 + 512, 512 + 512, disco(116) + f'<g transform="scale(0.98)">{lanza()}</g>')
+pon(128 + 768, 512 + 512, '<g transform="scale(0.667)">' + aro(160, 13, '#FFC04D', .95) + aro(176, 7, N, .35) + aro(146, 6, N, .3) + '</g>')
 open('ui/botones.svg', 'w').write('<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1152" viewBox="0 0 1536 1152"><defs>'
     '<radialGradient id="piz" cx="0.42" cy="0.34" r="0.75"><stop offset="0" stop-color="#3A3D38" stop-opacity="0.86"/><stop offset="1" stop-color="#121310" stop-opacity="0.9"/></radialGradient>'
     '<radialGradient id="mad" cx="0.42" cy="0.36" r="0.75"><stop offset="0" stop-color="#F6BC69"/><stop offset="1" stop-color="#B56A22"/></radialGradient></defs>' + ''.join(piezas) + '</svg>')

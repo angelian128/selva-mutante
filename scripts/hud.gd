@@ -545,7 +545,7 @@ func _barras(j, inv: Dictionary) -> void:
 	if Estado.tactil:
 		return
 	# arma
-	icono("bow-arrow" if j.arma == 1 else "machete", Vector2(1800, 972), 92, Color(HUESO, 0.95))
+	icono(["machete", "bow-arrow", "stone-spear"][j.arma], Vector2(1800, 972), 92, Color(HUESO, 0.95))
 	if j.arma == 1:
 		texto(Vector2(1738, 1000), str(inv.flechas), 46, HUESO if inv.flechas > 0 else Color(0.95, 0.3, 0.2), "rajdhani-700", 2)
 	var x := 520.0

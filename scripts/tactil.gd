@@ -3,6 +3,7 @@ extends Control
 
 const ORO := Color(0.95, 0.76, 0.3)
 const HUESO := Color(0.96, 0.94, 0.88)
+const ARMAS := ["machete", "arco", "lanza"]  # el dibujo de jugador.arma
 # botón: [desde la derecha, desde abajo, radio, dibujo, acción]; medidas en puntos de pantalla
 const BOTONES := {"fuego": [96, 98, 43, "", ""], "saltar": [34, 40, 25, "saltar", "saltar"], "esquivar": [164, 42, 26, "correr", "esquivar"], "agacharse": [34, 156, 25, "agachado", "agacharse"],
 	"cambiar": [92, 180, 25, "", "cambiar"], "instinto": [177, 102, 25, "ojo", "instinto"], "curar": [222, 38, 24, "curar", "curar"], "trampa": [150, 158, 24, "trampa", "trampa"], "rugir": [208, 152, 23, "craneo", "rugir"]}
@@ -324,11 +325,11 @@ func _draw() -> void:
 		var r: float = BOTONES[b][2] * _u
 		var on: bool = b in usados or (b == "agacharse" and j.agachado) or (b == "instinto" and juego.instinto > 0)
 		if b == "fuego":
-			_grande("arco" if j.arma == 1 else "machete", p, r * (0.96 if on else 1.0))
+			_grande(ARMAS[j.arma], p, r * (0.96 if on else 1.0))
 			if j.tension > 0:
 				draw_arc(p, r + 3 * _u, -PI / 2, -PI / 2 + TAU * j.tension, 48, ORO if j.tension >= 1 else HUESO, 5 * _u, true)
 		elif b == "cambiar":
-			_boton("machete" if j.arma == 1 else "arco", p, r, on)
+			_boton(ARMAS[j.siguiente()], p, r, on)
 		else:
 			_boton(BOTONES[b][3], p, r, on)
 		if b == "instinto" and juego.instinto > 0:

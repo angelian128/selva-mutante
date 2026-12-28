@@ -37,6 +37,7 @@ const RECETAS := [
 	["peto", 0, "Peto de cuero", "animal-hide", {"cuero": 6, "fibra": 5}, "Recibes 20% menos daño."],
 	["botas", 0, "Botas suaves", "sprint", {"cuero": 3, "fibra": 4}, "Haces 20% menos ruido."],
 	["filo", 0, "Filo de cristal", "machete", {"muestra": 3, "piedra": 6}, "El machete hace 30% más daño."],
+	["lanza", 0, "Lanza", "stone-spear", {"madera": 6, "piedra": 3, "fibra": 2}, "Plantada, frena al que embiste."],
 ]
 const REGALOS := {"arco_guia": ["Arco de Tomás", "high-shot", "25% más daño con el arco."], "manto": ["Manto de leyenda", "tiger-head", "12% menos daño."], "raiz": ["Raíz del valle", "health-normal", "25 puntos más de vida."], "mano": ["Mano pintada", "grab", "Tu instinto dura más y llega más lejos."], "concha": ["Concha del lago", "drop", "Nadas más rápido."], "claro": ["Cristal claro", "crystal-growth", "El agua morada ya no te quema."]}
 const RECURSOS := {

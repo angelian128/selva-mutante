@@ -309,7 +309,7 @@ func escupir(de, dano: float) -> void:
 
 func _golpear(s: Dictionary, quien) -> void:
 	if is_instance_valid(quien) and juego.jugador.libre:
-		juego.jugador.golpe_de(quien, s.dano)
+		juego.jugador.golpe_de(quien, s.dano, false)
 
 func _mover_golpes(d: float) -> void:
 	var j = juego.jugador
