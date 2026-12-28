@@ -235,7 +235,7 @@ func paso(rapidez: float, agachado: bool) -> void:
 func _cuerpo(d: float) -> void:
 	var j = juego.jugador
 	if j.muerto:
-		calla()
+		corta_voz()
 		return
 	var aire: bool = not j.is_on_floor() and not j.nadando
 	if aire:
@@ -259,7 +259,7 @@ func archivo_voz(t: String) -> String:
 
 func habla(t: String, ines := false) -> float:
 	# dice la línea si está grabada y devuelve cuánto dura; 0 si solo queda el texto
-	calla()
+	corta_voz()
 	if Estado.config.voces <= 0 or not ResourceLoader.exists(archivo_voz(t)):
 		return 0.0
 	# siempre se reusa la misma pista: en el navegador la línea nueva ocupa el lugar de la anterior y no se juntan en memoria
@@ -271,7 +271,7 @@ func habla(t: String, ines := false) -> float:
 	_voz.play()
 	return _dicho.get_length() / _voz.pitch_scale
 
-func calla() -> void:
+func corta_voz() -> void:
 	if _voz.playing:
 		_voz.stop()
 

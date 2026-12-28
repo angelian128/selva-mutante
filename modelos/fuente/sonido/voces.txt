@@ -121,3 +121,14 @@ c|Se retira herido. También quiere vivir.
 c|Ya rompí uno.
 c|Ya rompí dos.
 i|Entonces quedan dos. Rómpelos y luego hablamos de para quién es.
+c|Se apagaron. La pintura de la entrada dice quién baja primero al agua.
+c|Se apagaron. El venado baja primero. El último es al que los otros dos le temen.
+c|La piedra de la entrada dice a dónde mira cada una.
+c|El venado debe mirar al este.
+c|El jaguar debe mirar al oeste.
+c|La serpiente debe mirar al sur.
+c|Suena como una campana. En la mesa hay una grabadora.
+c|Si me fijo bien, el que sigue brilla un poco.
+c|Se va. Ya no quiere pelear.
+c|De pronto se callaron todos los pájaros.
+c|Eso no era un jaguar. Los jaguares no brillan.
